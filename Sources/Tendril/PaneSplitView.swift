@@ -1,0 +1,90 @@
+import SwiftUI
+
+/// 4 ペインの土台。幅は自動で保存される。
+struct PaneSplitView: NSViewControllerRepresentable {
+    let model: AppModel
+    func makeNSViewController(context: Context) -> PaneController { PaneController(model: model) }
+    func updateNSViewController(_ controller: PaneController, context: Context) {}
+}
+
+final class PaneController: NSSplitViewController {
+    static weak var current: PaneController?
+    private static let autosaveName = "TendrilPanes"
+    private var needsInitialWidths = false
+
+    init(model: AppModel) {
+        super.init(nibName: nil, bundle: nil)
+        splitView = PaneSplit()
+        needsInitialWidths = UserDefaults.standard.object(forKey: "NSSplitView Subview Frames \(Self.autosaveName)") == nil
+        add(WorkspaceList().environment(model), minimum: 170, priority: 260)
+        add(SidebarList().environment(model), minimum: 170, priority: 259)
+        add(HistoryPane().environment(model), minimum: 240, priority: 258)
+        add(DiffPane().environment(model), minimum: 280, priority: 250)
+        splitView.isVertical = true
+        splitView.dividerStyle = .thin
+        splitView.identifier = NSUserInterfaceItemIdentifier(Self.autosaveName)
+        splitView.autosaveName = Self.autosaveName
+        Self.current = self
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func add(_ view: some View, minimum: CGFloat, priority: Float) {
+        let host = NSHostingController(rootView: view)
+        host.sizingOptions = []
+        let item = NSSplitViewItem(viewController: host)
+        item.minimumThickness = minimum
+        item.canCollapse = false
+        item.holdingPriority = NSLayoutConstraint.Priority(priority)
+        addSplitViewItem(item)
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        guard needsInitialWidths, view.bounds.width > 860 else { return }
+        needsInitialWidths = false
+        DispatchQueue.main.async { [self] in
+            for (index, x) in [220.0, 440, 800].enumerated() { splitView.setPosition(x, ofDividerAt: index) }
+        }
+    }
+
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        DispatchQueue.main.async { self.focusPane(0) }
+    }
+
+    func focusPane(_ index: Int) {
+        guard splitViewItems.indices.contains(index) else { return }
+        let pane = splitViewItems[index].viewController.view
+        let target: NSView? = index < 2 ? Self.first(KeyCatcherView.self, in: pane) : Self.first(NSTableView.self, in: pane)
+        if let target { view.window?.makeFirstResponder(target) }
+    }
+
+    func table(inPane index: Int) -> NSTableView? {
+        Self.first(NSTableView.self, in: splitViewItems[index].viewController.view)
+    }
+
+    private static func first<T: NSView>(_ type: T.Type, in view: NSView) -> T? {
+        if let found = view as? T { return found }
+        for child in view.subviews { if let found = first(type, in: child) { return found } }
+        return nil
+    }
+
+    /// ⌘A：文字の入力中と④では普通の「すべてを選択」、それ以外では全ファイルのステージを切り替える
+    fileprivate func handleSelectAll() -> Bool {
+        guard AppModel.shared.sidebarItem == .workingCopy, let responder = view.window?.firstResponder,
+              !(responder is NSText) else { return false }
+        if let focused = responder as? NSView, focused.isDescendant(of: splitViewItems[3].viewController.view) { return false }
+        AppModel.shared.toggleAllFiles()
+        return true
+    }
+}
+
+/// メニューの「すべてを選択」より先に ⌘A を受け取るための分割ビュー
+private final class PaneSplit: NSSplitView {
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.type == .keyDown, event.charactersIgnoringModifiers == "a",
+           event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
+           PaneController.current?.handleSelectAll() == true { return true }
+        return super.performKeyEquivalent(with: event)
+    }
+}

@@ -1,0 +1,309 @@
+import Observation
+import SwiftUI
+import TendrilCore
+
+/// ①②で共通の寸法。システム設定の「サイドバーのアイコンサイズ」（小・中・大）に合わせる。
+struct SidebarMetrics {
+    let rowHeight: CGFloat
+    let headerHeight: CGFloat
+    let iconWidth: CGFloat
+    let text: Font
+    let detail: Font
+
+    init(_ size: SidebarRowSize) {
+        switch size {
+        case .small: (rowHeight, headerHeight, iconWidth, text, detail) = (24, 20, 16, .subheadline, .subheadline)
+        case .large: (rowHeight, headerHeight, iconWidth, text, detail) = (32, 26, 21, .title3, .body)
+        default: (rowHeight, headerHeight, iconWidth, text, detail) = (28, 22, 18, .body, .subheadline)
+        }
+    }
+}
+
+/// ①②のキーボード操作の状態
+@MainActor @Observable
+final class PaneFocus {
+    static let shared = PaneFocus()
+    /// ①②のうち、今キー入力を受けているペイン
+    fileprivate(set) var focused: Int?
+    /// ペインごとの、キーボードで今いる見出し・フォルダ
+    var cursors: [Int: String] = [:]
+}
+
+/// キー入力を受け取る、見えない部品。
+/// SwiftUI の onKeyPress には長押しの 2 回目以降が届かないので、AppKit で受ける。
+final class KeyCatcherView: NSView {
+    var pane = 0
+    var onKey: (NSEvent) -> Bool = { _ in false }
+
+    override var acceptsFirstResponder: Bool { true }
+    override func becomeFirstResponder() -> Bool {
+        PaneFocus.shared.focused = pane
+        return true
+    }
+    override func resignFirstResponder() -> Bool {
+        if PaneFocus.shared.focused == pane { PaneFocus.shared.focused = nil }
+        return true
+    }
+    override func keyDown(with event: NSEvent) {
+        if !onKey(event) { super.keyDown(with: event) }
+    }
+}
+
+private struct KeyCatcher: NSViewRepresentable {
+    let pane: Int
+    let onKey: (NSEvent) -> Bool
+    func makeNSView(context: Context) -> KeyCatcherView { KeyCatcherView() }
+    func updateNSView(_ view: KeyCatcherView, context: Context) {
+        view.pane = pane
+        view.onKey = onKey
+    }
+}
+
+/// 矢印キーで動かせる一覧
+struct SidebarScroll<ID: Hashable, Content: View>: View {
+    let pane: Int
+    /// 長押し中は描き直しより先に次のキーが来るので、そのつど最新の値を読む
+    let nodes: () -> [OutlineNavigator<ID>.Node]
+    let selection: () -> ID?
+    /// 折りたたんでいる見出しとフォルダ
+    @Binding var collapsed: Set<String>
+    let onSelect: (ID) -> Void
+    var onReturn: (ID) -> Void = { _ in }
+    @ViewBuilder let content: Content
+    @Environment(\.controlActiveState) private var windowState
+
+    /// 見出しやフォルダの上にいるときだけ値を持つ。それ以外は選択中の行にいる
+    private var cursor: String? {
+        get { PaneFocus.shared.cursors[pane] }
+        nonmutating set { PaneFocus.shared.cursors[pane] = newValue }
+    }
+
+    var body: some View {
+        let isFocused = PaneFocus.shared.focused == pane && windowState != .inactive
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 1) { content }
+                    .padding(.horizontal, 8).padding(.vertical, 8)
+            }
+            .background(KeyCatcher(pane: pane) { handle($0, proxy) })
+            .onChange(of: selection()) { cursor = nil }
+        }
+        .environment(\.sidebarFocused, isFocused)
+        .environment(\.sidebarCursor, isFocused ? cursor : nil)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .simultaneousGesture(TapGesture().onEnded {
+            PaneController.current?.focusPane(pane)
+            cursor = nil
+        })
+    }
+
+    private func handle(_ event: NSEvent, _ proxy: ScrollViewProxy) -> Bool {
+        // ⌘ や ⇧ との組み合わせは、メニューなどに任せる
+        guard event.modifierFlags.isDisjoint(with: [.command, .control, .shift]) else { return false }
+        let selection = selection()
+        let key: OutlineNavigator<ID>.Key
+        switch event.specialKey {
+        case .upArrow: key = .up
+        case .downArrow: key = .down
+        case .leftArrow: key = event.modifierFlags.contains(.option) ? .collapse : .left
+        case .rightArrow: key = .right
+        case .carriageReturn, .enter:
+            if let cursor { collapsed.formSymmetricDifference([cursor]) } else if let selection { onReturn(selection) }
+            return true
+        default: return false
+        }
+        let position = cursor.map { .group($0) } ?? selection.map { OutlineNavigator<ID>.Position.item($0) }
+        let action = OutlineNavigator(nodes: nodes(), hasPreviousPane: pane > 0).action(for: key, at: position)
+        // 長押しでは、ペインの移動や開閉まで一気に進まないようにする
+        if event.isARepeat, key == .left || key == .right || key == .collapse { return true }
+        switch action {
+        case .move(.item(let id)):
+            cursor = nil
+            onSelect(id)
+            proxy.scrollTo(id)
+        case .move(.group(let key)):
+            cursor = key
+            proxy.scrollTo("group:" + key)
+        case .open(let key): collapsed.remove(key)
+        case .close(let key):
+            collapsed.insert(key)
+            cursor = key
+        case .previousPane: PaneController.current?.focusPane(pane - 1)
+        case .nextPane: PaneController.current?.focusPane(pane + 1)
+        case .none: break
+        }
+        return true
+    }
+}
+
+/// 選択の見た目。③のファイル一覧（macOS 標準の一覧）と同じ色にする
+private enum SelectionStyle {
+    case none, inactive, active
+
+    var background: Color {
+        switch self {
+        case .none: .clear
+        case .inactive: Color(nsColor: .unemphasizedSelectedContentBackgroundColor)
+        case .active: Color(nsColor: .selectedContentBackgroundColor)
+        }
+    }
+    func text(_ normal: Color) -> Color {
+        self == .active ? Color(nsColor: .alternateSelectedControlTextColor) : normal
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var sidebarFocused = false
+    /// 行が強調色で選択されているか。右端の印の色を、背景に埋もれないように変える
+    @Entry var sidebarRowIsActive = false
+    /// キーボードで今いる見出し・フォルダ
+    @Entry var sidebarCursor: String?
+}
+
+extension Image {
+    /// "git." で始まるものは、取り込んだカスタムのアイコン（scripts/import_icon.py）。ほかは SF Symbols
+    init(icon: String) {
+        self = icon.hasPrefix("git.") ? Image(icon) : Image(systemName: icon)
+    }
+}
+
+struct SidebarRow<Trailing: View>: View {
+    let icon: String
+    let title: String
+    var isSelected = false
+    var isDisabled = false
+    var indent = 0
+    /// フォルダの行のときの、開閉のキー
+    var groupKey: String?
+    let action: () -> Void
+    @ViewBuilder var trailing: Trailing
+    @State private var isHovering = false
+    @Environment(\.sidebarFocused) private var isFocused
+    @Environment(\.sidebarCursor) private var cursor
+    @Environment(\.sidebarRowSize) private var rowSize
+    private var metrics: SidebarMetrics { SidebarMetrics(rowSize) }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Image(icon: icon).font(metrics.text.weight(.medium)).foregroundStyle(style.text(.secondary))
+                    .frame(width: metrics.iconWidth)
+                Text(title).font(metrics.text)
+                    .foregroundStyle(style.text(.primary))
+                    .lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 4)
+                trailing.font(metrics.detail.monospacedDigit()).foregroundStyle(style.text(.secondary))
+                    .environment(\.sidebarRowIsActive, style == .active)
+            }
+            .padding(.leading, 8 + CGFloat(indent) * metrics.iconWidth).padding(.trailing, 8)
+            .frame(height: metrics.rowHeight)
+            .background(background, in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .disabled(isDisabled)
+        .opacity(isDisabled ? 0.45 : 1)
+        .onHover { isHovering = $0 }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var style: SelectionStyle {
+        if groupKey != nil, groupKey == cursor { return .active }
+        if isSelected { return isFocused && cursor == nil ? .active : .inactive }
+        return .none
+    }
+
+    private var background: Color {
+        style == .none && isHovering && !isDisabled ? .primary.opacity(0.05) : style.background
+    }
+}
+
+/// 未コミットの変更がある印。テーマカラー（アクセントカラー）で示す
+struct DirtyDot: View {
+    @Environment(\.sidebarRowIsActive) private var isActive
+    var body: some View {
+        Circle().fill(isActive ? Color(nsColor: .alternateSelectedControlTextColor) : .accentColor)
+            .frame(width: 7, height: 7).accessibilityLabel("Has uncommitted changes")
+    }
+}
+
+/// 現在のブランチの印。③のブランチのラベルと同じ見た目にする
+struct HeadChip: View {
+    @Environment(\.sidebarRowIsActive) private var isActive
+    var body: some View {
+        Text(verbatim: "HEAD").font(.subheadline.weight(.medium))
+            .foregroundStyle(isActive ? Color(nsColor: .alternateSelectedControlTextColor) : .primary)
+            .padding(.horizontal, 5).frame(height: 17)
+            .background(isActive ? Color.white.opacity(0.25) : .accentColor.opacity(0.2), in: RoundedRectangle(cornerRadius: 4))
+            .fixedSize()
+            .accessibilityLabel("Current branch")
+    }
+}
+
+/// クリックで折りたためる見出し。矢印は、折りたたみ中かマウスを重ねたときだけ出す。
+struct SidebarHeader<Trailing: View>: View {
+    let key: String
+    let title: String
+    var count: Int?
+    @Binding var isExpanded: Bool
+    @ViewBuilder var trailing: Trailing
+    @State private var isHovering = false
+    @Environment(\.sidebarCursor) private var cursor
+    @Environment(\.sidebarRowSize) private var rowSize
+    private var metrics: SidebarMetrics { SidebarMetrics(rowSize) }
+
+    private var style: SelectionStyle { cursor == key ? .active : .none }
+
+    var body: some View {
+        Button { isExpanded.toggle() } label: {
+            HStack(spacing: 5) {
+                Text(title).font(metrics.detail.weight(.medium)).lineLimit(1).truncationMode(.middle)
+                if let count, !isExpanded { Text(verbatim: "\(count)").font(metrics.detail.monospacedDigit()).foregroundStyle(.tertiary) }
+                Image(systemName: "chevron.right").font(metrics.detail.weight(.semibold)).imageScale(.small)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .opacity(isHovering || !isExpanded || cursor == key ? 1 : 0)
+                Spacer(minLength: 4)
+                trailing
+            }
+            .foregroundStyle(style.text(.secondary))
+            .padding(.horizontal, 8)
+            .frame(height: metrics.headerHeight)
+            .background(style.background, in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovering = $0 }
+        .accessibilityValue(isExpanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
+        .id("group:" + key)
+    }
+}
+
+struct AheadBehind: View {
+    let ahead: Int, behind: Int
+    var body: some View {
+        if ahead > 0 || behind > 0 {
+            HStack(spacing: 3) {
+                if ahead > 0 { Text(verbatim: "↑\(ahead)") }
+                if behind > 0 { Text(verbatim: "↓\(behind)") }
+            }
+            .fixedSize()
+        }
+    }
+}
+
+struct EmptyLabel: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text).foregroundStyle(.secondary).multilineTextAlignment(.center).padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// 折りたたみ状態（折りたたんだものの集合）を、展開中かどうかの Binding に変える
+func expansion(_ set: Binding<Set<String>>, _ key: String) -> Binding<Bool> {
+    Binding(get: { !set.wrappedValue.contains(key) },
+            set: { if $0 { set.wrappedValue.remove(key) } else { set.wrappedValue.insert(key) } })
+}

@@ -1,0 +1,184 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ failed: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ に失敗しました：%2$@"
+          }
+        }
+      }
+    },
+    "@@ New file (%lld lines) @@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "@@ New file (%lld line) @@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "@@ New file (%lld lines) @@"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@@ 新しいファイル（%lld 行） @@"
+          }
+        }
+      }
+    },
+    "Binary file" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バイナリファイル"
+          }
+        }
+      }
+    },
+    "Can’t display this file (too large or unreadable)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルは表示できません（大きすぎるか、読み取れません）"
+          }
+        }
+      }
+    },
+    "Empty file" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空のファイル"
+          }
+        }
+      }
+    },
+    "Image (not displayed)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像（表示を省略）"
+          }
+        }
+      }
+    },
+    "Large diff: showing the first %lld lines" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diff が大きいため、%lld 行までを表示しています"
+          }
+        }
+      }
+    },
+    "Large file: showing the first %lld lines" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルが大きいため、%lld 行までを表示しています"
+          }
+        }
+      }
+    },
+    "No content changes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容の変更はありません"
+          }
+        }
+      }
+    },
+    "No diff to display" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示できる Diff はありません"
+          }
+        }
+      }
+    },
+    "No newline at end of file" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイル末尾に改行なし"
+          }
+        }
+      }
+    },
+    "Symbolic link → %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シンボリックリンク → %@"
+          }
+        }
+      }
+    },
+    "This change is too large to display" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更が大きいため、内容の表示を省略しています"
+          }
+        }
+      }
+    },
+    "This folder is another Git repository" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の Git Repository のフォルダです"
+          }
+        }
+      }
+    },
+    "exit code %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了コード %lld"
+          }
+        }
+      }
+    },
+    "… (long line truncated)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…（長い行のため省略）"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

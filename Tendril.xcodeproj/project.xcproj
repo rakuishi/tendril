@@ -1,0 +1,146 @@
+{
+  "default-configuration": "Release",
+  "configurations": [
+    "Debug",
+    "Release",
+  ],
+  "localizations": {
+    "development": "en",
+    "supported": [
+      "Base",
+      "ja",
+    ],
+  },
+  "files": [
+    { "path": "SPEC.md" },
+    { "path": "Makefile" },
+    {
+      "kind": "group",
+      "path": "Sources",
+      "children": [
+        { "kind": "folder", "path": "Tendril", "target-membership": [ "Tendril" ] },
+        { "kind": "folder", "path": "TendrilCore", "target-membership": [ "TendrilCore" ] },
+      ],
+    }, {
+      "kind": "group",
+      "path": "Tests",
+      "children": [
+        { "kind": "folder", "path": "TendrilCoreTests", "target-membership": [ "TendrilCoreTests" ] },
+      ],
+    }, {
+      "kind": "group",
+      "name": "Products",
+      "children": [
+        { "path": "<PRODUCTS>/Tendril.app", "id": "7E4D00000000000000000011", "type": "wrapper.application", "index": false },
+        {
+          "path": "<PRODUCTS>/TendrilCore.framework",
+          "id": "7E4D00000000000000000021",
+          "type": "wrapper.framework",
+          "index": false,
+          "target-membership": [
+            "Tendril/frameworks",
+            { "build-phase": "Tendril/copy/Embed Frameworks", "code-sign-on-copy": true, "header-preservation": "remove-on-copy" },
+            "TendrilCoreTests/frameworks",
+          ],
+        },
+        { "path": "<PRODUCTS>/TendrilCoreTests.xctest", "id": "7E4D00000000000000000031", "type": "wrapper.cfbundle", "index": false },
+      ],
+    },
+  ],
+  "targets": [
+    {
+      "name": "Tendril",
+      "id": "7E4D00000000000000000010",
+      "product": "Products/Tendril.app",
+      "product-type": "application",
+      "dependencies": [
+        "TendrilCore",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Frameworks",
+          "bundle-base-path": "frameworks-directory",
+        },
+      ],
+      "build-settings": {
+        "COMBINE_HIDPI_IMAGES": "YES",
+        "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.developer-tools",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER[config=Debug]": "com.rakuishi.Tendril.debug",
+        "PRODUCT_BUNDLE_IDENTIFIER[config=Release]": "com.rakuishi.Tendril",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+      },
+    }, {
+      "name": "TendrilCore",
+      "id": "7E4D00000000000000000020",
+      "product": "Products/TendrilCore.framework",
+      "product-type": "framework",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "DEFINES_MODULE": "YES",
+        "DYLIB_INSTALL_NAME_BASE": "@rpath",
+        "INSTALL_PATH": "$(LOCAL_LIBRARY_DIR)/Frameworks",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.rakuishi.TendrilCore",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "TendrilCoreTests",
+      "id": "7E4D00000000000000000030",
+      "product": "Products/TendrilCoreTests.xctest",
+      "product-type": "bundle.unit-test",
+      "dependencies": [
+        "TendrilCore",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.rakuishi.TendrilCoreTests",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+      },
+    },
+  ],
+  "build-settings": {
+    "ALWAYS_SEARCH_USER_PATHS": "NO",
+    "CLANG_ENABLE_MODULES": "YES",
+    "CLANG_ENABLE_OBJC_ARC": "YES",
+    "CODE_SIGN_IDENTITY": "-",
+    "CODE_SIGN_STYLE": "Manual",
+    "COPY_PHASE_STRIP": "NO",
+    "CURRENT_PROJECT_VERSION": "1",
+    "DEBUG_INFORMATION_FORMAT[config=Debug]": "dwarf",
+    "DEBUG_INFORMATION_FORMAT[config=Release]": "dwarf-with-dsym",
+    "ENABLE_TESTABILITY[config=Debug]": "YES",
+    "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
+    "GCC_OPTIMIZATION_LEVEL[config=Debug]": "0",
+    "GENERATE_INFOPLIST_FILE": "YES",
+    "LOCALIZATION_PREFERS_STRING_CATALOGS": "YES",
+    "MACOSX_DEPLOYMENT_TARGET": "15.0",
+    "MARKETING_VERSION": "0.1.0",
+    "ONLY_ACTIVE_ARCH": "YES",
+    "SDKROOT": "macosx",
+    "STRING_CATALOG_GENERATE_SYMBOLS": "NO",
+    "SWIFT_ACTIVE_COMPILATION_CONDITIONS[config=Debug]": "DEBUG $(inherited)",
+    "SWIFT_COMPILATION_MODE[config=Release]": "wholemodule",
+    "SWIFT_EMIT_LOC_STRINGS": "YES",
+    "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
+    "SWIFT_OPTIMIZATION_LEVEL[config=Release]": "-O",
+    "SWIFT_VERSION": "6.0",
+  },
+  "last-upgrade": "27.3",
+  "last-swift-update": "27.3",
+}

@@ -1,0 +1,123 @@
+import SwiftUI
+
+@main
+struct TendrilApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var model = AppModel.shared
+
+    var body: some Scene {
+        Window("Tendril", id: "main") {
+            MainView().environment(model)
+        }
+        .defaultSize(width: 1360, height: 820)
+        .commands {
+            CommandGroup(after: .toolbar) {
+                Button("Reload") { model.rescan() }.keyboardShortcut("r")
+                Divider()
+                ForEach(0..<4) { index in
+                    Button("Go to Pane \(index + 1)") { PaneController.current?.focusPane(index) }
+                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
+                }
+                Divider()
+            }
+            CommandGroup(replacing: .printItem) {}
+            CommandMenu("Workspace") {
+                Button("Open in Finder") { if let path = model.worktreePath { model.revealInFinder(path) } }
+                    .keyboardShortcut("f", modifiers: [.command, .shift])
+                Button("Open in Terminal") { if let path = model.worktreePath { model.open(path, with: model.terminalApp) } }
+                    .keyboardShortcut("t", modifiers: [.command, .shift])
+                Button("Open in Editor") { if let path = model.worktreePath { model.open(path, with: model.editorApp) } }
+                    .keyboardShortcut("e", modifiers: [.command, .shift])
+                Divider()
+                Button("Pin / Unpin") { if let repo = model.repository { model.togglePin(repo) } }
+                Picker("Sort By", selection: Bindable(model).order) {
+                    ForEach(RepositoryOrder.allCases, id: \.self) { Text($0.title) }
+                }
+                Divider()
+                Button("Stage / Unstage All (⌘A)") { model.toggleAllFiles() }
+            }
+        }
+        Settings { SettingsView().environment(model) }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate()
+        AppModel.shared.rescan()
+        #if DEBUG
+        Snapshot.runIfRequested()
+        #endif
+    }
+    func applicationWillBecomeActive(_ notification: Notification) {
+        if !AppModel.shared.repositories.isEmpty { AppModel.shared.rescan() }
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
+struct MainView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        PaneSplitView(model: model)
+            .ignoresSafeArea(edges: .bottom)
+            .frame(minWidth: 900, minHeight: 480)
+            .navigationTitle(model.repository?.name ?? "Tendril")
+            .navigationSubtitle(model.worktree?.title ?? "")
+            .toolbar {
+                ToolbarItem {
+                    Button { model.rescan() } label: { Label("Reload", systemImage: "arrow.clockwise") }
+                        .help("Reload repositories and status (⌘R)")
+                }
+            }
+            .alert("Something Went Wrong", isPresented: Binding(
+                get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+                Button("OK") {}
+            } message: { Text(model.errorMessage ?? "") }
+    }
+}
+
+struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Form {
+            Section("Root Folders") {
+                ForEach(model.roots, id: \.self) { root in
+                    HStack {
+                        Text((root as NSString).abbreviatingWithTildeInPath)
+                        Spacer()
+                        Button("Remove", systemImage: "minus.circle") { model.roots.removeAll { $0 == root }; model.rescan() }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless)
+                    }
+                }
+                Button("Add Folder…", action: addRoot)
+                Stepper("Search depth: \(model.scanDepth) levels", value: $model.scanDepth, in: 1...5)
+                    .onChange(of: model.scanDepth) { model.rescan() }
+            }
+            Section("External Apps") {
+                TextField("Editor", text: $model.editorApp)
+                TextField("Terminal", text: $model.terminalApp)
+                TextField("Path to git", text: $model.gitPath)
+            }
+            Section {
+                Toggle("Get author avatars from GitHub", isOn: Bindable(AvatarStore.shared).isEnabled)
+            } footer: {
+                Text("Only the repository name is sent to GitHub. Email addresses are never sent.")
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 480, height: 470)
+    }
+
+    private func addRoot() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        guard panel.runModal() == .OK, let path = panel.url?.path, !model.roots.contains(path) else { return }
+        model.roots.append(path)
+        model.rescan()
+    }
+}

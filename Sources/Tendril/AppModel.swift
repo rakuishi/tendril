@@ -1,0 +1,443 @@
+import AppKit
+import Observation
+import TendrilCore
+
+enum SidebarItem: Hashable {
+    case workingCopy
+    case stash(String)
+    /// refs/heads/... や refs/remotes/... の正式名。detached のときは HEAD
+    case ref(String)
+}
+
+enum RepositoryOrder: String, CaseIterable {
+    case name, recent
+    var title: String { self == .name ? String(localized: "By Name") : String(localized: "Recently Used") }
+}
+
+/// 続けて選択を動かしている間は、重い処理を最後の 1 回だけにする。単発の操作ではすぐ実行する。
+@MainActor
+final class Settler {
+    private var task: Task<Void, Never>?
+    private var last = ContinuousClock.now - .seconds(1)
+
+    func run(_ work: @escaping @MainActor () -> Void) {
+        task?.cancel()
+        let now = ContinuousClock.now
+        defer { last = now }
+        if now - last > .milliseconds(200) { return work() }
+        task = Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            if !Task.isCancelled { work() }
+        }
+    }
+    func cancel() { task?.cancel() }
+}
+
+@MainActor @Observable
+final class AppModel {
+    static let shared = AppModel()
+    private static let pageSize = 500
+    @ObservationIgnored private let defaults = UserDefaults.standard
+
+    // 設定
+    var roots: [String] { didSet { defaults.set(roots, forKey: "roots") } }
+    var scanDepth: Int { didSet { defaults.set(scanDepth, forKey: "scanDepth") } }
+    var gitPath: String { didSet { defaults.set(gitPath, forKey: "gitPath") } }
+    var editorApp: String { didSet { defaults.set(editorApp, forKey: "editorApp") } }
+    var terminalApp: String { didSet { defaults.set(terminalApp, forKey: "terminalApp") } }
+    var order: RepositoryOrder { didSet { defaults.set(order.rawValue, forKey: "order"); recentForOrder = recent } }
+    var pinned: Set<String> { didSet { defaults.set(Array(pinned), forKey: "pinned") } }
+    var collapsed: Set<String> { didSet { defaults.set(Array(collapsed), forKey: "collapsed") } }
+    /// ②で折りたたんでいるセクション
+    var collapsedSections: Set<String> { didSet { defaults.set(Array(collapsedSections), forKey: "collapsedSections") } }
+    private var recent: [String: Double] { didSet { defaults.set(recent, forKey: "recent") } }
+
+    /// 並び替えに使う控え。使っている最中に行が動かないよう、一覧の更新時にだけ取り直す
+    private var recentForOrder: [String: Double] = [:]
+
+    // ① 作業場所
+    private(set) var repositories: [Repository] = []
+    private(set) var statuses: [String: WorkingStatus] = [:]
+    private(set) var isScanning = false
+    private(set) var worktreePath: String?
+
+    // ② サイドバー
+    private(set) var refs = RefSnapshot()
+    private(set) var stashes: [Stash] = []
+    private(set) var sidebarItem: SidebarItem = .workingCopy
+
+    // ③ 履歴
+    private(set) var commits: [Commit] = []
+    private(set) var graph: [GraphRow] = []
+    private(set) var commitSHA: String?
+    private(set) var hasMoreCommits = false
+    private(set) var isLoadingCommits = false
+
+    // ④ コミット全体の差分。読み込み中は nil
+    private(set) var details: [FileDiffEntry]?
+
+    // ③④ Working Copy の変更ファイルと、選んだファイルの差分
+    private(set) var files: [WorkingFile] = []
+    private(set) var filePath: String?
+    private(set) var fileDiffs: [FileDiffEntry]?
+
+    var errorMessage: String?
+
+    @ObservationIgnored private var limit = pageSize
+    @ObservationIgnored private var scanTask: Task<Void, Never>?
+    @ObservationIgnored private var detailTask: Task<Void, Never>?
+    @ObservationIgnored private var historyTask: Task<Void, Never>?
+    @ObservationIgnored private var filesTask: Task<Void, Never>?
+    @ObservationIgnored private var diffTask: Task<Void, Never>?
+    @ObservationIgnored private let worktreeSettler = Settler()
+    @ObservationIgnored private let sidebarSettler = Settler()
+    @ObservationIgnored private let commitSettler = Settler()
+    @ObservationIgnored private let fileSettler = Settler()
+    @ObservationIgnored private var stageTask: Task<Void, Never>?
+    @ObservationIgnored private var watcher: FileWatcher?
+    @ObservationIgnored private var needsRefresh = false
+
+    private var client: GitClient { GitClient(executable: gitPath) }
+
+    private init() {
+        roots = defaults.stringArray(forKey: "roots") ?? [NSHomeDirectory() + "/Projects"]
+        scanDepth = defaults.object(forKey: "scanDepth") as? Int ?? 2
+        gitPath = defaults.string(forKey: "gitPath") ?? "/usr/bin/git"
+        editorApp = defaults.string(forKey: "editorApp") ?? "Visual Studio Code"
+        terminalApp = defaults.string(forKey: "terminalApp") ?? "Terminal"
+        order = RepositoryOrder(rawValue: defaults.string(forKey: "order") ?? "") ?? .name
+        pinned = Set(defaults.stringArray(forKey: "pinned") ?? [])
+        collapsed = Set(defaults.stringArray(forKey: "collapsed") ?? [])
+        collapsedSections = Set(defaults.stringArray(forKey: "collapsedSections") ?? ["stashes"])
+        recent = defaults.dictionary(forKey: "recent") as? [String: Double] ?? [:]
+        recentForOrder = recent
+    }
+
+    // MARK: 表示用の値
+
+    var worktree: Worktree? {
+        repositories.lazy.flatMap(\.worktrees).first { $0.path == worktreePath }
+    }
+    var repository: Repository? {
+        repositories.first { $0.worktrees.contains { $0.path == worktreePath } }
+    }
+    var status: WorkingStatus { worktreePath.flatMap { statuses[$0] } ?? WorkingStatus() }
+    var commit: Commit? { commits.first { $0.sha == commitSHA } }
+    var file: WorkingFile? { files.first { $0.path == filePath } }
+
+    /// 並び順・ピン留めを反映した一覧
+    var visibleRepositories: [Repository] {
+        func lastUsed(_ repo: Repository) -> Double { repo.worktrees.compactMap { recentForOrder[$0.path] }.max() ?? 0 }
+        let sorted = order == .name ? repositories : repositories.enumerated().sorted {
+            let (a, b) = (lastUsed($0.element), lastUsed($1.element))
+            return a == b ? $0.offset < $1.offset : a > b
+        }.map(\.element)
+        return sorted.filter { pinned.contains($0.path) } + sorted.filter { !pinned.contains($0.path) }
+    }
+
+    // MARK: ① 作業場所
+
+    func rescan() {
+        scanTask?.cancel()
+        isScanning = true
+        scanTask = Task {
+            let client = self.client
+            let result = await RepositoryScanner(client: client).scan(roots: roots, depth: scanDepth)
+            if Task.isCancelled { return }
+            repositories = result.repositories
+            recentForOrder = recent
+            isScanning = false
+            if !result.failures.isEmpty {
+                errorMessage = String(localized: "Some repositories couldn’t be read") + "\n" + result.failures.joined(separator: "\n")
+            }
+            if worktree == nil {
+                let last = defaults.string(forKey: "lastWorktree")
+                let all = repositories.flatMap(\.worktrees).filter { !$0.isMissing }
+                if let next = all.first(where: { $0.path == last }) ?? all.first { select(worktree: next.path) }
+                else { worktreePath = nil; clearDetail(); watcher = nil }
+            } else {
+                refresh()
+            }
+            let selected = worktreePath
+            await withTaskGroup(of: (String, WorkingStatus?).self) { group in
+                for tree in repositories.flatMap(\.worktrees) where !tree.isMissing && tree.path != selected {
+                    group.addTask { (tree.path, try? await client.status(in: tree.path)) }
+                }
+                for await (path, status) in group where !Task.isCancelled {
+                    if let status { statuses[path] = status }
+                }
+            }
+        }
+    }
+
+    func select(worktree path: String) {
+        guard path != worktreePath else { return }
+        guard let tree = repositories.flatMap(\.worktrees).first(where: { $0.path == path }), !tree.isMissing else { return }
+        worktreePath = path
+        clearDetail()
+        watcher = nil
+        worktreeSettler.run { [self] in
+            recent[path] = Date().timeIntervalSince1970
+            defaults.set(path, forKey: "lastWorktree")
+            watch(path)
+            refresh()
+            AvatarStore.shared.load(worktree: path, client: client)
+        }
+    }
+
+    private func clearDetail() {
+        for task in [detailTask, historyTask, filesTask, diffTask] { task?.cancel() }
+        detailTask = nil
+        needsRefresh = false
+        sidebarSettler.cancel()
+        refs = RefSnapshot(); stashes = []; sidebarItem = .workingCopy
+        clearHistory()
+    }
+
+    private func clearHistory() {
+        historyTask?.cancel(); filesTask?.cancel(); diffTask?.cancel()
+        commitSettler.cancel(); fileSettler.cancel()
+        commits = []; graph = []; commitSHA = nil; hasMoreCommits = false; isLoadingCommits = false
+        files = []; filePath = nil; fileDiffs = nil; details = nil
+        limit = Self.pageSize
+    }
+
+    private func watch(_ path: String) {
+        watcher = nil
+        Task {
+            let gitDirs = (try? await client.gitDirectories(in: path)) ?? []
+            guard worktreePath == path else { return }
+            watcher = FileWatcher(paths: [path] + gitDirs) { AppModel.shared.refresh() }
+        }
+    }
+
+    // MARK: 更新
+
+    /// 選んでいる作業場所を読み直す。実行中に呼ばれたら、終わったあとにもう一度だけ行う。
+    func refresh() {
+        guard let path = worktreePath else { return }
+        if detailTask != nil { needsRefresh = true; return }
+        detailTask = Task {
+            do {
+                async let status = client.status(in: path)
+                async let refs = client.refs(in: path)
+                async let stashes = client.stashes(in: path)
+                let (newStatus, newRefs, newStashes) = try await (status, refs, stashes)
+                try Task.checkCancellation()
+                apply(status: newStatus, refs: newRefs, stashes: newStashes, path: path)
+            } catch {
+                report(error)
+            }
+            if Task.isCancelled { return }
+            detailTask = nil
+            if needsRefresh { needsRefresh = false; refresh() }
+        }
+    }
+
+    private func apply(status: WorkingStatus, refs newRefs: RefSnapshot, stashes newStashes: [Stash], path: String) {
+        let historyChanged = newRefs != refs || newStashes != stashes || statuses[path]?.head != status.head
+        let branchChanged = worktree.map { $0.branch != status.branch } ?? false
+        if statuses[path] != status { statuses[path] = status }
+        if refs != newRefs { refs = newRefs }
+        if stashes != newStashes { stashes = newStashes }
+
+        let exists = switch sidebarItem {
+        case .workingCopy: true
+        case .stash(let sha): stashes.contains { $0.sha == sha }
+        case .ref(let ref): ref == "HEAD" ? status.branch == nil : (refs.locals + refs.remotes).contains { $0.refName == ref }
+        }
+        if !exists {
+            select(sidebar: .workingCopy)
+        } else if sidebarItem == .workingCopy {
+            showWorkingCopy()
+        } else if historyChanged {
+            loadHistory()
+        }
+        if branchChanged { reloadRepository() }
+    }
+
+    /// 外部でブランチが切り替わったとき、①の表示も合わせる
+    private func reloadRepository() {
+        guard let path = worktreePath else { return }
+        Task {
+            guard let updated = try? await client.repository(at: path),
+                  let index = repositories.firstIndex(where: { $0.path == updated.path }) else { return }
+            repositories[index] = updated
+        }
+    }
+
+    // MARK: ② → ③
+
+    func select(sidebar item: SidebarItem) {
+        guard item != sidebarItem else { return }
+        sidebarItem = item
+        clearHistory()
+        sidebarSettler.run { [self] in
+            if item == .workingCopy { showWorkingCopy() } else { loadHistory() }
+        }
+    }
+
+    /// 別の Worktree でチェックアウト中のブランチなら、その場所へ移動する
+    func jumpToWorktree(of refName: String) {
+        guard let path = refs.locals.first(where: { $0.refName == refName })?.worktreePath else { return }
+        select(worktree: path)
+    }
+
+    func loadMoreCommits() {
+        guard hasMoreCommits, !isLoadingCommits else { return }
+        limit += Self.pageSize
+        loadHistory()
+    }
+
+    private func showWorkingCopy() {
+        setFiles(status.files)
+    }
+
+    private func loadHistory() {
+        guard let path = worktreePath else { return }
+        let scope: GitClient.LogScope
+        let tip: String?
+        switch sidebarItem {
+        case .workingCopy: return
+        case .stash(let sha): (scope, tip) = (.stash(sha), sha)
+        case .ref(let ref):
+            scope = .ref(ref)
+            tip = ref == "HEAD" ? status.head : (refs.locals + refs.remotes).first { $0.refName == ref }?.sha
+        }
+        historyTask?.cancel()
+        isLoadingCommits = true
+        let limit = limit
+        historyTask = Task {
+            do {
+                let result = try await client.log(scope, limit: limit, in: path)
+                let isStash = if case .stash = scope { true } else { false }
+                let rows = await Task.detached { CommitGraph.layout(result, firstParentOnly: isStash) }.value
+                try Task.checkCancellation()
+                commits = result
+                graph = rows
+                hasMoreCommits = result.count >= limit
+                isLoadingCommits = false
+                if commit == nil {
+                    commitSHA = nil
+                    select(commit: result.first { $0.sha == tip }?.sha ?? result.first?.sha)
+                }
+            } catch {
+                if !Task.isCancelled { isLoadingCommits = false }
+                report(error)
+            }
+        }
+    }
+
+    // MARK: ③ → ④
+
+    func select(commit sha: String?) {
+        guard sha != commitSHA else { return }
+        commitSHA = sha
+        filesTask?.cancel()
+        details = nil
+        guard commit != nil else { return }
+        commitSettler.run { [self] in loadDetails() }
+    }
+
+    private func loadDetails() {
+        guard let commit, let path = worktreePath else { return }
+        let isStash = stashes.contains { $0.sha == commit.sha }
+        filesTask = Task {
+            do {
+                let result = try await client.details(of: commit, isStash: isStash, in: path)
+                try Task.checkCancellation()
+                details = result
+            } catch { report(error) }
+        }
+    }
+
+    private func setFiles(_ newFiles: [WorkingFile]) {
+        if files != newFiles { files = newFiles }
+        if file == nil { filePath = newFiles.first?.path; fileDiffs = nil }
+        loadDiff()
+    }
+
+    func select(file path: String?) {
+        guard path != filePath else { return }
+        filePath = path
+        fileDiffs = nil
+        diffTask?.cancel()
+        fileSettler.run { [self] in loadDiff() }
+    }
+
+    private func loadDiff() {
+        diffTask?.cancel()
+        guard let file, let path = worktreePath else { fileDiffs = nil; return }
+        diffTask = Task {
+            do {
+                var result: [FileDiffEntry] = []
+                for change in file.changes {
+                    let diff = try await client.diff(of: change, in: path)
+                    var added: Int?, removed: Int?
+                    if case .text(let lines) = diff {
+                        added = lines.count { $0.kind == .added }
+                        removed = lines.count { $0.kind == .removed }
+                    }
+                    result.append(FileDiffEntry(file: change, added: added, removed: removed, diff: diff))
+                }
+                try Task.checkCancellation()
+                if fileDiffs != result { fileDiffs = result }
+            } catch { report(error) }
+        }
+    }
+
+    // MARK: ステージ
+
+    /// 続けて操作しても git がぶつからないよう、1 つずつ順番に行う
+    func setStaged(_ isStaged: Bool, _ targets: [WorkingFile]) {
+        let targets = targets.filter { $0.canToggle && (isStaged ? $0.unstaged != nil : $0.staged != nil) }
+        guard !targets.isEmpty, let path = worktreePath else { return }
+        let previous = stageTask
+        stageTask = Task {
+            await previous?.value
+            do {
+                if isStaged { try await client.stage(targets, in: path) } else { try await client.unstage(targets, in: path) }
+            } catch { report(error) }
+            if worktreePath == path { refresh() }
+        }
+    }
+
+    /// 選んでいるファイルのチェックを切り替える（Space キー）
+    func toggleSelectedFile() {
+        if let file { setStaged(file.unstaged != nil, [file]) }
+    }
+
+    private func report(_ error: Error) {
+        if error is CancellationError || Task.isCancelled { return }
+        errorMessage = error.localizedDescription
+    }
+
+    func togglePin(_ repo: Repository) { pinned.formSymmetricDifference([repo.path]) }
+
+    /// すべてステージ済みなら解除し、そうでなければすべてステージする
+    func toggleAllFiles() {
+        guard sidebarItem == .workingCopy else { return }
+        let targets = files.filter(\.canToggle)
+        setStaged(targets.contains { $0.unstaged != nil }, targets)
+    }
+
+    // MARK: 外部アプリ
+
+    func revealInFinder(_ path: String) {
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+    }
+
+    func open(_ path: String, with app: String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        process.arguments = ["-a", app, path]
+        process.standardError = FileHandle.nullDevice
+        process.terminationHandler = { process in
+            guard process.terminationStatus != 0 else { return }
+            Task { @MainActor in
+                AppModel.shared.errorMessage = String(localized: "Couldn’t open with “\(app)”. Check the app name in Settings (⌘,).")
+            }
+        }
+        do { try process.run() } catch { errorMessage = error.localizedDescription }
+    }
+}

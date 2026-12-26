@@ -1,0 +1,207 @@
+import Foundation
+
+public struct Repository: Identifiable, Hashable, Sendable {
+    /// メインの作業ツリー（bare の場合はリポジトリ自体）のパス
+    public let path: String
+    public let worktrees: [Worktree]
+    /// メインの作業ツリーと path が同じなので、一覧で区別できるようにする
+    public var id: String { "repo:" + path }
+    public var name: String { (path as NSString).lastPathComponent }
+
+    public init(path: String, worktrees: [Worktree]) {
+        self.path = path
+        self.worktrees = worktrees
+    }
+}
+
+public struct Worktree: Identifiable, Hashable, Sendable {
+    public let path: String
+    public let head: String?
+    /// refs/heads/ を除いた名前。detached のときは nil
+    public let branch: String?
+    public let isMain: Bool
+    public let isBare: Bool
+    /// フォルダが消えているなど、prune の対象
+    public let isMissing: Bool
+    public var id: String { path }
+
+    public init(path: String, head: String?, branch: String?, isMain: Bool, isBare: Bool, isMissing: Bool) {
+        self.path = path
+        self.head = head
+        self.branch = branch
+        self.isMain = isMain
+        self.isBare = isBare
+        self.isMissing = isMissing
+    }
+
+    public var title: String {
+        branch ?? head.map { "(\($0.prefix(7)))" } ?? (path as NSString).lastPathComponent
+    }
+}
+
+public struct WorkingStatus: Equatable, Sendable {
+    public var head: String?
+    public var branch: String?
+    public var upstream: String?
+    public var ahead = 0
+    public var behind = 0
+    public var staged: [FileChange] = []
+    public var unstaged: [FileChange] = []
+
+    public init() {}
+
+    public var changedFileCount: Int { Set((staged + unstaged).map(\.path)).count }
+    public var isDirty: Bool { !staged.isEmpty || !unstaged.isEmpty }
+}
+
+/// Working Copy の 1 ファイル。ステージ済みと未ステージの変更をまとめて扱う。
+public struct WorkingFile: Identifiable, Hashable, Sendable {
+    public let path: String
+    public let staged: FileChange?
+    public let unstaged: FileChange?
+    public var id: String { path }
+
+    /// 一覧に出す変更の種類
+    public var change: FileChange { staged ?? unstaged! }
+    public var changes: [FileChange] { [staged, unstaged].compactMap { $0 } }
+    /// 競合中のファイルと、中にある別のリポジトリは、チェックボックスでは扱わない
+    public var canToggle: Bool { unstaged?.kind != .conflicted && !path.hasSuffix("/") }
+
+    init?(path: String, staged: FileChange?, unstaged: FileChange?) {
+        guard staged != nil || unstaged != nil else { return nil }
+        self.path = path
+        self.staged = staged
+        self.unstaged = unstaged
+    }
+}
+
+extension WorkingStatus {
+    /// パスの順に並べた変更ファイル
+    public var files: [WorkingFile] {
+        let staged = Dictionary(self.staged.map { ($0.path, $0) }) { first, _ in first }
+        let unstaged = Dictionary(self.unstaged.map { ($0.path, $0) }) { first, _ in first }
+        return Set(staged.keys).union(unstaged.keys).sorted().compactMap {
+            WorkingFile(path: $0, staged: staged[$0], unstaged: unstaged[$0])
+        }
+    }
+}
+
+public struct Branch: Identifiable, Hashable, Sendable {
+    public let refName: String
+    public let name: String
+    public let sha: String
+    public let isHead: Bool
+    public let upstream: String?
+    public let ahead: Int
+    public let behind: Int
+    public let isUpstreamGone: Bool
+    /// このブランチをチェックアウトしている作業ツリー
+    public let worktreePath: String?
+    public var id: String { refName }
+}
+
+public struct RefLabel: Hashable, Sendable {
+    public enum Kind: Sendable { case head, local, remote, tag }
+    public let name: String
+    public let kind: Kind
+}
+
+public struct RefSnapshot: Equatable, Sendable {
+    public var locals: [Branch] = []
+    public var remotes: [Branch] = []
+    /// コミットの SHA → 付いているブランチ・タグ
+    public var labels: [String: [RefLabel]] = [:]
+    public init() {}
+}
+
+public struct Stash: Identifiable, Hashable, Sendable {
+    public let index: Int
+    public let sha: String
+    public let date: Date
+    public let message: String
+    public var id: String { sha }
+}
+
+public struct Commit: Identifiable, Hashable, Sendable {
+    public let sha: String
+    public let parents: [String]
+    public let author: String
+    public let email: String
+    public let date: Date
+    public let subject: String
+    public let body: String
+    public var id: String { sha }
+    public var shortSHA: String { String(sha.prefix(7)) }
+
+    public init(sha: String, parents: [String], author: String = "", email: String = "",
+                date: Date = .distantPast, subject: String = "", body: String = "") {
+        self.sha = sha
+        self.parents = parents
+        self.author = author
+        self.email = email
+        self.date = date
+        self.subject = subject
+        self.body = body
+    }
+}
+
+public struct FileChange: Identifiable, Hashable, Sendable {
+    public enum Kind: String, Sendable {
+        case added = "A", modified = "M", deleted = "D", renamed = "R", copied = "C"
+        case typeChanged = "T", untracked = "?", conflicted = "U"
+    }
+    public enum Source: Hashable, Sendable {
+        /// parent が nil なら最初のコミット（空との比較）
+        case commit(sha: String, parent: String?)
+        case staged, unstaged
+    }
+    public let path: String
+    public let oldPath: String?
+    public let kind: Kind
+    public let source: Source
+    public var id: String { "\(source)|\(path)" }
+
+    public init(path: String, oldPath: String? = nil, kind: Kind, source: Source) {
+        self.path = path
+        self.oldPath = oldPath
+        self.kind = kind
+        self.source = source
+    }
+}
+
+public struct DiffLine: Hashable, Sendable {
+    public enum Kind: Sendable { case hunk, context, added, removed, note }
+    public let kind: Kind
+    public let oldNumber: Int?
+    public let newNumber: Int?
+    public let text: String
+
+    public init(kind: Kind, oldNumber: Int? = nil, newNumber: Int? = nil, text: String) {
+        self.kind = kind
+        self.oldNumber = oldNumber
+        self.newNumber = newNumber
+        self.text = text
+    }
+}
+
+public enum FileDiff: Equatable, Sendable {
+    case text([DiffLine])
+    case image(old: Data?, new: Data?)
+    /// 差分の代わりに出す説明（バイナリ、内容の変更なし など）
+    case message(String)
+}
+
+/// 1 ファイル分の差分と、追加・削除の行数（バイナリは nil）
+public struct FileDiffEntry: Equatable, Sendable {
+    public let file: FileChange
+    public let added: Int?
+    public let removed: Int?
+    public let diff: FileDiff
+
+    public init(file: FileChange, added: Int?, removed: Int?, diff: FileDiff) {
+        self.file = file
+        self.added = added
+        self.removed = removed
+        self.diff = diff
+    }
+}

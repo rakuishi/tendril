@@ -1,0 +1,395 @@
+import Foundation
+import Testing
+@testable import TendrilCore
+
+/// 一時フォルダに本物のリポジトリを作って確かめる
+final class Sandbox {
+    let root: String
+    var repo: String { root + "/repo" }
+
+    init() throws {
+        let base = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("tendril-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: base.appendingPathComponent("repo"), withIntermediateDirectories: true)
+        root = String(cString: realpath(base.path, nil))
+        try git("init", "-q", "-b", "main")
+    }
+    deinit { try? FileManager.default.removeItem(atPath: root) }
+
+    @discardableResult
+    func git(_ args: String..., at dir: String? = nil) throws -> String {
+        let p = Process(), out = Pipe()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+        p.arguments = ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
+                       "-c", "core.hooksPath=/dev/null", "-c", "protocol.file.allow=always"] + args
+        p.currentDirectoryURL = URL(fileURLWithPath: dir ?? repo)
+        p.standardOutput = out
+        p.standardError = FileHandle.nullDevice
+        try p.run()
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    func write(_ path: String, _ text: String) throws {
+        let url = URL(fileURLWithPath: repo + "/" + path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: url)
+    }
+    func commit(_ message: String) throws {
+        try git("add", "-A")
+        try git("commit", "-q", "-m", message)
+    }
+}
+
+private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
+    guard case .text(let lines) = diff else { return [] }
+    return lines.filter { $0.kind == kind }.map(\.text)
+}
+
+@Suite struct GitReadingTests {
+    let client = GitClient()
+
+    @Test func worktreeAppearsOnceUnderItsRepository() async throws {
+        let s = try Sandbox()
+        try s.write("a.txt", "a\n"); try s.commit("first")
+        try s.git("worktree", "add", "-q", "-b", "feat/x", s.root + "/repo.worktrees/feat-x")
+        let result = await RepositoryScanner(client: client).scan(roots: [s.root], depth: 2)
+        #expect(result.failures.isEmpty)
+        #expect(result.repositories.count == 1)
+        #expect(result.repositories.first?.path == s.repo)
+        #expect(result.repositories.first?.worktrees.map(\.branch) == ["main", "feat/x"])
+        #expect(result.repositories.first?.worktrees.map(\.isMain) == [true, false])
+
+        try FileManager.default.removeItem(atPath: s.root + "/repo.worktrees/feat-x")
+        let again = try await client.repository(at: s.repo)
+        #expect(again?.worktrees.last?.isMissing == true)
+    }
+
+    @Test func scanRespectsDepth() async throws {
+        let s = try Sandbox()
+        let parent = (s.root as NSString).deletingLastPathComponent
+        #expect(RepositoryScanner.candidates(under: s.root, depth: 0).isEmpty)
+        #expect(RepositoryScanner.candidates(under: s.root, depth: 1) == [s.repo])
+        #expect(!parent.isEmpty)
+    }
+
+    @Test func statusWithOddNames() async throws {
+        let s = try Sandbox()
+        try s.write("old name.txt", "1\n2\n3\n4\n5\n"); try s.write("both.txt", "x\n"); try s.commit("first")
+        try s.git("mv", "old name.txt", "新しい 名前.txt")
+        try s.write("both.txt", "y\n"); try s.git("add", "both.txt"); try s.write("both.txt", "z\n")
+        try s.write("dir/*.txt", "star\n")
+        let status = try await client.status(in: s.repo)
+        #expect(status.branch == "main")
+        let renamed = try #require(status.staged.first { $0.kind == .renamed })
+        #expect(renamed.path == "新しい 名前.txt" && renamed.oldPath == "old name.txt")
+        #expect(status.unstaged.contains { $0.path == "dir/*.txt" && $0.kind == .untracked })
+        #expect(status.changedFileCount == 3)
+
+        let staged = try #require(status.staged.first { $0.path == "both.txt" })
+        let unstaged = try #require(status.unstaged.first { $0.path == "both.txt" })
+        #expect(texts(try await client.diff(of: staged, in: s.repo), .added) == ["y"])
+        #expect(texts(try await client.diff(of: unstaged, in: s.repo), .added) == ["z"])
+        #expect(texts(try await client.diff(of: unstaged, in: s.repo), .removed) == ["y"])
+    }
+
+    @Test func stageAndUnstage() async throws {
+        let s = try Sandbox()
+        // 最初のコミットの前でも、ステージと取り消しができる
+        try s.write("first.txt", "1\n")
+        try await client.stage(try await client.status(in: s.repo).files, in: s.repo)
+        #expect(try await client.status(in: s.repo).staged.count == 1)
+        try s.write("first.txt", "2\n")
+        try await client.unstage(try await client.status(in: s.repo).files, in: s.repo)
+        #expect(try await client.status(in: s.repo).staged.isEmpty)
+        try s.write("a.txt", "a\n"); try s.write("gone.txt", "g\n"); try s.write("old.txt", "1\n2\n3\n4\n"); try s.commit("first")
+
+        try s.write("a.txt", "b\n"); try s.write("*.txt", "star\n"); try s.write("-dash 日本.txt", "d\n")
+        try FileManager.default.removeItem(atPath: s.repo + "/gone.txt")
+        var files = try await client.status(in: s.repo).files
+        #expect(files.map(\.path) == ["*.txt", "-dash 日本.txt", "a.txt", "gone.txt"])
+        // "*.txt" という名前のファイルだけが対象になる
+        try await client.stage([files[0]], in: s.repo)
+        #expect(try await client.status(in: s.repo).staged.map(\.path) == ["*.txt"])
+        // 空の指定で全ファイルを巻き込まない
+        try await client.unstage([], in: s.repo)
+        #expect(try await client.status(in: s.repo).staged.count == 1)
+        try await client.stage(files, in: s.repo)
+        #expect(try await client.status(in: s.repo).unstaged.isEmpty)
+
+        // 一部だけステージした状態でも、1 行にまとまる
+        try s.write("a.txt", "c\n")
+        files = try await client.status(in: s.repo).files
+        let a = try #require(files.first { $0.path == "a.txt" })
+        #expect(files.count == 4 && a.changes.count == 2)
+        try await client.unstage(files, in: s.repo)
+        #expect(try await client.status(in: s.repo).staged.isEmpty)
+        #expect(try String(contentsOfFile: s.repo + "/a.txt", encoding: .utf8) == "c\n")  // 内容は変わらない
+
+        // 名前の変更は、元のファイルごと取り消す
+        try s.git("mv", "old.txt", "new.txt")
+        let renamed = try #require(try await client.status(in: s.repo).files.first { $0.path == "new.txt" })
+        #expect(renamed.change.kind == .renamed)
+        try await client.unstage([renamed], in: s.repo)
+        #expect(try await client.status(in: s.repo).staged.isEmpty)
+    }
+
+    /// ステージ済みの名前変更・削除のあとに、同じファイルをさらに変えた場合
+    @Test func stageAfterStagedRename() async throws {
+        let s = try Sandbox()
+        try s.write("old.txt", "1\n2\n3\n4\n"); try s.write("gone.txt", "g\n"); try s.commit("first")
+        try s.git("mv", "old.txt", "new.txt")
+        try s.git("rm", "-q", "gone.txt")
+        try s.write("new.txt", "1\n2\n3\n4\n5\n")
+        let files = try await client.status(in: s.repo).files
+        let renamed = try #require(files.first { $0.path == "new.txt" })
+        #expect(renamed.change.kind == .renamed && renamed.changes.count == 2)
+
+        // 元のパスはもう無いが、ステージできる。ステージ済みのファイルが混ざっていてもよい
+        try await client.stage(files, in: s.repo)
+        var status = try await client.status(in: s.repo)
+        #expect(status.unstaged.isEmpty && status.staged.count == 2)
+
+        // 取り消しは、元のパスごと戻す
+        try await client.unstage(status.files, in: s.repo)
+        status = try await client.status(in: s.repo)
+        #expect(status.staged.isEmpty)
+        #expect(Set(status.unstaged.map(\.path)) == ["old.txt", "new.txt", "gone.txt"])
+    }
+
+    @Test func emptyRepository() async throws {
+        let s = try Sandbox()
+        try s.write("a.txt", "a\n"); try s.git("add", "a.txt")
+        let status = try await client.status(in: s.repo)
+        #expect(status.head == nil && status.branch == "main")
+        #expect(texts(try await client.diff(of: status.staged[0], in: s.repo), .added) == ["a"])
+        #expect(try await client.refs(in: s.repo).locals.isEmpty)
+    }
+
+    @Test func refsTrackUpstreamAndWorktrees() async throws {
+        let s = try Sandbox()
+        try s.write("a.txt", "a\n"); try s.commit("first")
+        try s.git("clone", "-q", s.repo, s.root + "/clone")
+        let clone = s.root + "/clone"
+        try s.git("commit", "-q", "--allow-empty", "-m", "ahead", at: clone)
+        try s.git("tag", "-a", "v1", "-m", "tag", at: clone)
+        try s.git("worktree", "add", "-q", "-b", "other", s.root + "/wt", at: clone)
+        let refs = try await client.refs(in: clone)
+        let main = try #require(refs.locals.first { $0.name == "main" })
+        #expect(main.isHead && main.ahead == 1 && main.behind == 0 && main.upstream == "origin/main")
+        #expect(refs.locals.first { $0.name == "other" }?.worktreePath == s.root + "/wt")
+        #expect(refs.remotes.map(\.name) == ["origin/main"])  // origin/HEAD は出さない
+        #expect(refs.labels[main.sha]?.contains(RefLabel(name: "v1", kind: .tag)) == true)
+    }
+
+    @Test func logAndCommitDiff() async throws {
+        let s = try Sandbox()
+        try s.write("a.txt", "one\r\n-- dash\r\n"); try s.commit("first\n\nbody text")
+        try s.write("a.txt", "one\r\n"); try s.commit("日本語の件名")
+        let commits = try await client.log(.ref("refs/heads/main"), limit: 10, in: s.repo)
+        #expect(commits.map(\.subject) == ["日本語の件名", "first"])
+        #expect(commits[1].body == "body text")
+        let files = try await client.files(of: commits[0], in: s.repo)
+        // "--- dash" という行を、ファイル名の見出しと取り違えない
+        #expect(texts(try await client.diff(of: files[0], in: s.repo), .removed) == ["-- dash"])
+        let first = try await client.files(of: commits[1], in: s.repo)
+        #expect(first.map(\.kind) == [.added])
+        #expect(texts(try await client.diff(of: first[0], in: s.repo), .added) == ["one", "-- dash"])
+        #expect(try await client.log(.ref("HEAD"), limit: 1, in: s.repo).count == 1)
+    }
+
+    @Test func stashIncludesUntracked() async throws {
+        let s = try Sandbox()
+        try s.write("a.txt", "a\n"); try s.commit("first")
+        try s.write("a.txt", "b\n"); try s.write("new.txt", "new\n")
+        try s.git("stash", "push", "-q", "-u", "-m", "wip")
+        let stashes = try await client.stashes(in: s.repo)
+        #expect(stashes.count == 1 && stashes[0].message.contains("wip"))
+        let log = try await client.log(.stash(stashes[0].sha), limit: 10, in: s.repo)
+        #expect(log.count == 2)
+        let files = try await client.files(of: log[0], isStash: true, in: s.repo)
+        #expect(files.map(\.path) == ["a.txt", "new.txt"])
+        #expect(texts(try await client.diff(of: files[1], in: s.repo), .added) == ["new"])
+        let details = try await client.details(of: log[0], isStash: true, in: s.repo)
+        #expect(details.map { texts($0.diff, .added) } == [["b"], ["new"]])
+    }
+
+    @Test func detailsCoverAllFiles() async throws {
+        let s = try Sandbox()
+        try s.write("a b.txt", "1\n"); try s.write("old.txt", "1\n2\n3\n4\n5\n"); try s.write("gone.txt", "x\n")
+        try s.write("q\"uote.txt", "1\n"); try s.commit("first")
+        // 本文に、見出しとそっくりな行を入れる
+        try s.write("a b.txt", "1\ndiff --git a/x b/x\nrename to y\n")
+        try s.git("mv", "old.txt", "新しい.txt"); try s.write("新しい.txt", "1\n2\n3\n4\nfive\n")
+        try s.git("rm", "-q", "gone.txt"); try s.write("q\"uote.txt", "2\n"); try s.write("bin.dat", "a\0b")
+        try s.write("big.txt", String(repeating: "x\n", count: GitClient.maxFileLines + 1))
+        try s.commit("second")
+        let commit = try await client.log(.ref("HEAD"), limit: 1, in: s.repo)[0]
+        let entries = try await client.details(of: commit, in: s.repo)
+        #expect(entries.map(\.file) == (try await client.files(of: commit, in: s.repo)))
+        let byPath = Dictionary(uniqueKeysWithValues: entries.map { ($0.file.path, $0) })
+        #expect(texts(byPath["a b.txt"]!.diff, .added) == ["diff --git a/x b/x", "rename to y"])
+        #expect(byPath["a b.txt"]!.added == 2 && byPath["a b.txt"]!.removed == 0)
+        #expect(texts(byPath["新しい.txt"]!.diff, .added) == ["five"])
+        #expect(byPath["新しい.txt"]!.removed == 1)
+        #expect(texts(byPath["gone.txt"]!.diff, .removed) == ["x"])
+        #expect(texts(byPath["q\"uote.txt"]!.diff, .added) == ["2"])
+        #expect(byPath["bin.dat"]!.diff == .message("Binary file") && byPath["bin.dat"]!.added == nil)
+        #expect(byPath["big.txt"]!.added == GitClient.maxFileLines + 1)
+        if case .text = byPath["big.txt"]!.diff { Issue.record("大きいファイルは省略する") }
+    }
+
+    @Test func conflictShowsDiff() async throws {
+        let s = try Sandbox()
+        try s.write("a.txt", "base\n"); try s.commit("first")
+        try s.git("checkout", "-q", "-b", "side"); try s.write("a.txt", "side\n"); try s.commit("side")
+        try s.git("checkout", "-q", "main"); try s.write("a.txt", "main\n"); try s.commit("main")
+        try s.git("merge", "side")
+        let status = try await client.status(in: s.repo)
+        #expect(status.unstaged.map(\.kind) == [.conflicted])
+        #expect(texts(try await client.diff(of: status.unstaged[0], in: s.repo), .added).contains("side"))
+    }
+
+    @Test func binaryAndFailure() async throws {
+        let s = try Sandbox()
+        try s.write("a.bin", "a\0b"); try s.commit("first")
+        let commit = try await client.log(.ref("HEAD"), limit: 1, in: s.repo)[0]
+        let file = try await client.files(of: commit, in: s.repo)[0]
+        #expect(try await client.diff(of: file, in: s.repo) == .message("Binary file"))
+        await #expect(throws: GitError.self) { try await client.log(.ref("refs/heads/none"), limit: 1, in: s.repo) }
+    }
+
+    @Test func readingDoesNotTouchIndex() async throws {
+        let s = try Sandbox()
+        try s.write("a.txt", "a\n"); try s.commit("first")
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_000_000)], ofItemAtPath: s.repo + "/a.txt")
+        let before = try Data(contentsOf: URL(fileURLWithPath: s.repo + "/.git/index"))
+        _ = try await client.status(in: s.repo)
+        #expect(try Data(contentsOf: URL(fileURLWithPath: s.repo + "/.git/index")) == before)
+    }
+}
+
+@Suite struct LayoutTests {
+    @Test func graphOfMerge() {
+        let rows = CommitGraph.layout([
+            Commit(sha: "m", parents: ["a", "b"]), Commit(sha: "a", parents: ["r"]),
+            Commit(sha: "b", parents: ["r"]), Commit(sha: "r", parents: []),
+        ])
+        #expect(rows.map(\.lane) == [0, 0, 1, 0])
+        #expect(rows[0].bottom == [.init(from: 0, to: 0), .init(from: 0, to: 1)])
+        #expect(rows[2].bottom == [.init(from: 0, to: 0), .init(from: 1, to: 0)])
+        #expect(rows[3].bottom.isEmpty)
+    }
+
+    @Test func stashGraphHasNoDanglingLanes() {
+        let rows = CommitGraph.layout([Commit(sha: "s", parents: ["a", "i", "u"]), Commit(sha: "a", parents: [])], firstParentOnly: true)
+        #expect(rows.allSatisfy { $0.width == 1 })
+    }
+}
+
+@Suite struct OutlineNavigatorTests {
+    typealias Nav = OutlineNavigator<String>
+
+    private func nav(folderOpen: Bool) -> Nav {
+        Nav(nodes: [.item("wc"), .header("stashes", isOpen: false), .header("branches", isOpen: true),
+                    .folder("feat", isOpen: folderOpen, parent: "branches")]
+            + (folderOpen ? [.item("a", parent: "feat"), .item("b", parent: "feat")] : [])
+            + [.item("main", parent: "branches")], hasPreviousPane: true)
+    }
+
+    @Test func upAndDownSkipOpenHeaders() {
+        let n = nav(folderOpen: false)
+        #expect(n.action(for: .down, at: .item("wc")) == .move(.group("stashes")))
+        #expect(n.action(for: .down, at: .group("stashes")) == .move(.group("feat")))
+        #expect(n.action(for: .down, at: .group("feat")) == .move(.item("main")))
+        #expect(n.action(for: .down, at: .item("main")) == .none)
+        #expect(n.action(for: .up, at: .group("feat")) == .move(.group("stashes")))
+        #expect(n.action(for: .down, at: .item("a")) == .move(.item("wc")))  // 閉じたフォルダの中を選択中
+    }
+
+    @Test func rightOpensThenEntersThenLeaves() {
+        #expect(nav(folderOpen: false).action(for: .right, at: .group("feat")) == .open("feat"))
+        #expect(nav(folderOpen: true).action(for: .right, at: .group("feat")) == .move(.item("a")))
+        #expect(nav(folderOpen: true).action(for: .right, at: .item("a")) == .nextPane)
+    }
+
+    @Test func leftClosesOrLeaves() {
+        let n = nav(folderOpen: true)
+        #expect(n.action(for: .left, at: .item("b")) == .close("feat"))
+        #expect(n.action(for: .left, at: .group("feat")) == .close("feat"))
+        #expect(nav(folderOpen: false).action(for: .left, at: .group("feat")) == .previousPane)
+        #expect(n.action(for: .left, at: .item("main")) == .previousPane)
+        #expect(n.action(for: .collapse, at: .item("main")) == .close("branches"))
+        #expect(n.action(for: .collapse, at: .item("wc")) == .none)
+    }
+
+    @Test func leftInStashesClosesThenLeaves() {
+        func nav(_ isOpen: Bool) -> Nav {
+            Nav(nodes: [.header("stashes", isOpen: isOpen, closesOnLeft: true)] + (isOpen ? [.item("s", parent: "stashes")] : []),
+                hasPreviousPane: true)
+        }
+        #expect(nav(true).action(for: .left, at: .item("s")) == .close("stashes"))
+        #expect(nav(false).action(for: .left, at: .group("stashes")) == .previousPane)
+    }
+
+    @Test func firstPaneGoesUpToRepository() {
+        let n = Nav(nodes: [.header("repo", isOpen: true), .item("main", parent: "repo")], hasPreviousPane: false)
+        #expect(n.action(for: .left, at: .item("main")) == .move(.group("repo")))
+        #expect(n.action(for: .left, at: .group("repo")) == .close("repo"))
+        #expect(n.action(for: .right, at: .group("repo")) == .move(.item("main")))
+    }
+}
+
+@Suite struct BranchGroupTests {
+    private func branch(_ name: String) -> Branch {
+        Branch(refName: "refs/" + name, name: name, sha: "", isHead: false, upstream: nil, ahead: 0, behind: 0,
+               isUpstreamGone: false, worktreePath: nil)
+    }
+    private func describe(_ groups: [BranchGroup]) -> [String] {
+        groups.map {
+            switch $0 {
+            case .single(let item): item.title
+            case .folder(let name, let items): "\(name)[\(items.map(\.title).joined(separator: ","))]"
+            }
+        }
+    }
+
+    @Test func groupsOnlyWhenTwoOrMore() {
+        let names = ["feat/app/login", "feat/x", "fix/typo", "main"]
+        #expect(describe(BranchGroup.groups(names.map(branch))) == ["main", "feat[app/login,x]", "fix/typo"])
+    }
+
+    @Test func removesRemoteName() {
+        let names = ["origin/feat/a", "origin/feat/b", "origin/main"]
+        #expect(describe(BranchGroup.groups(names.map(branch), removing: "origin/")) == ["main", "feat[a,b]"])
+    }
+
+    @Test func putsNamesWithoutSlashFirst() {
+        let names = ["develop", "feat/m2-commit", "main"]
+        #expect(describe(BranchGroup.groups(names.map(branch))) == ["develop", "main", "feat/m2-commit"])
+    }
+}
+
+@Suite struct AvatarTests {
+    @Test func githubRepositoryFromRemoteURL() {
+        #expect(GitHubAvatars.repository(fromRemote: "git@github.com:owner/repo.git") == "owner/repo")
+        #expect(GitHubAvatars.repository(fromRemote: "https://github.com/owner/re.po") == "owner/re.po")
+        #expect(GitHubAvatars.repository(fromRemote: "ssh://git@github.com/owner/repo.git") == "owner/repo")
+        #expect(GitHubAvatars.repository(fromRemote: "https://example.com/github.com/owner/repo") == nil)
+        #expect(GitHubAvatars.repository(fromRemote: "https://github.com/owner/repo/../../x") == nil)
+    }
+
+    @Test func avatarFromNoreplyAddress() {
+        #expect(GitHubAvatars.url(forNoreply: "123+name@users.noreply.github.com")?.absoluteString
+                == "https://avatars.githubusercontent.com/u/123")
+        #expect(GitHubAvatars.url(forNoreply: "name@example.com") == nil)
+    }
+
+    @Test func parsesCommitsResponse() {
+        let json = """
+        [{"commit":{"author":{"email":"A@example.com"}},"author":{"avatar_url":"https://avatars.githubusercontent.com/u/1?v=4"}},
+         {"commit":{"author":{"email":"b@example.com"}},"author":null},
+         {"commit":{"author":{"email":"c@example.com"}},"author":{"avatar_url":"https://evil.example/u/1"}}]
+        """
+        #expect(GitHubAvatars.parse(Data(json.utf8)).keys.sorted() == ["a@example.com"])
+    }
+}
