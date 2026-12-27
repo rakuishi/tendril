@@ -24,15 +24,18 @@ test:
 
 # 起動中の Tendril を終了してから、ビルドしたものを開く。
 # 終了しないと、open しても古いほうが前に出るだけになる
+# touch は、Dock と Finder に古いアイコンが残らないようにするため（ditto は更新日時も写すので、変化に気づかれない）
 run: _build _quit
 	rm -rf "$(APP)"
 	ditto "$(BUILT_APP)" "$(APP)"
+	touch "$(APP)"
 	open "$(APP)"
 
 # ビルドしたものを /Applications に入れて開く
 install: _build _quit
 	rm -rf "$(INSTALLED_APP)"
 	ditto "$(BUILT_APP)" "$(INSTALLED_APP)"
+	touch "$(INSTALLED_APP)"
 	open "$(INSTALLED_APP)"
 	@echo "Installed $(INSTALLED_APP)"
 
