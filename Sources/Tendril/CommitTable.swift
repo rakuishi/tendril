@@ -6,6 +6,7 @@ struct CommitTable: NSViewRepresentable {
     let commits: [Commit]
     let graph: [GraphRow]
     let remoteOnly: Set<String>
+    let unpushed: Set<String>
     let labels: [String: [RefLabel]]
     /// ④に出しているコミット。複数選んでいるときは、最後に選んだもの
     let selection: String?
@@ -51,7 +52,7 @@ struct CommitTable: NSViewRepresentable {
         coordinator.parent = self
         coordinator.isUpdating = true
         defer { coordinator.isUpdating = false }
-        let isReloaded = !coordinator.isLoaded || old.commits != commits || old.labels != labels || old.remoteOnly != remoteOnly
+        let isReloaded = !coordinator.isLoaded || old.commits != commits || old.labels != labels || old.remoteOnly != remoteOnly || old.unpushed != unpushed
         if isReloaded {
             coordinator.isLoaded = true
             coordinator.authorWidth = CommitCell.authorWidth(commits)
@@ -94,7 +95,8 @@ struct CommitTable: NSViewRepresentable {
             let commit = parent.commits[row]
             cell.configure(commit: commit, graph: parent.graph[row], previous: row > 0 ? parent.graph[row - 1] : nil,
                            next: row + 1 < parent.graph.count ? parent.graph[row + 1] : nil, labels: parent.labels[commit.sha] ?? [],
-                           isRemoteOnly: parent.remoteOnly.contains(commit.sha), authorWidth: authorWidth)
+                           isRemoteOnly: parent.remoteOnly.contains(commit.sha),
+                           isUnpushed: parent.unpushed.contains(commit.sha), authorWidth: authorWidth)
             if row >= parent.commits.count - 30 {
                 DispatchQueue.main.async { self.parent.onReachEnd() }
             }
@@ -187,6 +189,7 @@ final class CommitCell: NSTableCellView {
     private var next: GraphRow?
     private var labels: [RefLabel] = []
     private var isRemoteOnly = false
+    private var isUnpushed = false
     private var authorWidth: CGFloat = 0
 
     private static var authorFont: NSFont { .style(.callout) }
@@ -201,15 +204,16 @@ final class CommitCell: NSTableCellView {
     override var backgroundStyle: NSView.BackgroundStyle { didSet { needsDisplay = true } }
 
     func configure(commit: Commit, graph: GraphRow, previous: GraphRow?, next: GraphRow?, labels: [RefLabel], isRemoteOnly: Bool,
-                   authorWidth: CGFloat) {
+                   isUnpushed: Bool, authorWidth: CGFloat) {
         self.commit = commit
         self.graph = graph
         self.previous = previous
         self.next = next
         self.labels = labels
         self.isRemoteOnly = isRemoteOnly
+        self.isUnpushed = isUnpushed
         self.authorWidth = authorWidth
-        let note = isRemoteOnly ? String(localized: "Only on the remote") : nil
+        let note = isRemoteOnly ? String(localized: "Only on the remote") : isUnpushed ? String(localized: "Not pushed yet") : nil
         let date = Self.dateFormatter.string(from: commit.date)
         toolTip = [commit.subject, commit.sha, "\(commit.author)　\(date)", note].compactMap { $0 }.joined(separator: "\n")
         setAccessibilityElement(true)
@@ -230,17 +234,23 @@ final class CommitCell: NSTableCellView {
         let secondary: NSColor = selected ? .alternateSelectedControlTextColor.withAlphaComponent(0.8) : .secondaryLabelColor
 
         drawGraph(selected: selected)
-        // 線は手元のブランチのものも通るので薄くしない。選択中は読みやすさを優先する
-        if isRemoteOnly, !selected { NSGraphicsContext.current?.cgContext.setAlpha(0.45) }
-        var x = CGFloat(min(graph.width, Self.maxLanes)) * Self.laneWidth + 14 + Self.inset
         let right = bounds.width - 10 - Self.inset
-        let line2 = 27 + Self.inset
-
-        // 1 行目：件名と、右端に短い SHA
         let sha = NSAttributedString(string: commit.shortSHA, attributes: [.font: NSFont.code(.callout), .foregroundColor: secondary])
         let shaX = right - sha.size().width
+        // 線は手元のブランチのものも通るので薄くしない。選択中は読みやすさを優先する
+        if isRemoteOnly, !selected { NSGraphicsContext.current?.cgContext.setAlpha(0.45) }
+        // 件名の右端。矢印があれば、その手前まで。push していないものは目立たせ、pull していないものは SHA と同じ色にする
+        var subjectEnd = shaX - 10
+        if isRemoteOnly || isUnpushed {
+            subjectEnd = drawArrow(isRemoteOnly ? "arrowshape.down.fill" : "arrowshape.up.fill", endingAt: shaX - 6,
+                                   color: isRemoteOnly ? secondary : primary) - 8
+        }
+        var x = CGFloat(min(graph.width, Self.maxLanes)) * Self.laneWidth + 14 + Self.inset
+        let line2 = 27 + Self.inset
+
+        // 1 行目：件名と、右端に短い SHA。push・pull していないものは、SHA の前に矢印
         sha.draw(at: NSPoint(x: shaX, y: 7 + Self.inset))
-        draw(commit.subject, in: NSRect(x: x, y: 6 + Self.inset, width: shaX - x - 10, height: 18),
+        draw(commit.subject, in: NSRect(x: x, y: 6 + Self.inset, width: subjectEnd - x, height: 18),
              font: .style(.body), color: primary)
 
         // 2 行目：左にラベル、右に作者と日時。アイコンは文字と同じくらいの大きさにする
@@ -263,6 +273,15 @@ final class CommitCell: NSTableCellView {
             guard end - x > 50 else { break }
             x += draw(label: label, x: x, y: line2, limit: min(160, end - x - 8), selected: selected) + 4
         }
+    }
+
+    /// Push / Pull ボタンと同じ矢印。左端の位置を返す
+    private func drawArrow(_ name: String, endingAt end: CGFloat, color: NSColor) -> CGFloat {
+        let config = NSImage.SymbolConfiguration(pointSize: 11, weight: .medium).applying(.init(paletteColors: [color]))
+        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config) else { return end }
+        let rect = NSRect(x: (end - image.size.width).rounded(), y: (15 + Self.inset - image.size.height / 2).rounded(), width: image.size.width, height: image.size.height)
+        image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        return rect.minX
     }
 
     private func draw(_ text: String, in rect: NSRect, font: NSFont, color: NSColor) {

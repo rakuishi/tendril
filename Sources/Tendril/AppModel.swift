@@ -76,6 +76,8 @@ final class AppModel {
     private(set) var graph: [GraphRow] = []
     /// 上流にだけあって、選んだブランチには無いコミット。薄く表示する
     private(set) var remoteOnly: Set<String> = []
+    /// commits のうち、まだ push していないもの
+    private(set) var unpushed: Set<String> = []
     private(set) var commitSHA: String?
     private(set) var hasMoreCommits = false
     private(set) var isLoadingCommits = false
@@ -245,7 +247,7 @@ final class AppModel {
     private func clearHistory() {
         historyTask?.cancel(); filesTask?.cancel(); diffTask?.cancel()
         commitSettler.cancel(); fileSettler.cancel()
-        commits = []; graph = []; remoteOnly = []; commitSHA = nil; hasMoreCommits = false; isLoadingCommits = false
+        commits = []; graph = []; remoteOnly = []; unpushed = []; commitSHA = nil; hasMoreCommits = false; isLoadingCommits = false
         files = []; filePath = nil; selectedPaths = []; fileDiffs = nil; details = nil
         limit = Self.pageSize
     }
@@ -366,25 +368,32 @@ final class AppModel {
         let scope: GitClient.LogScope
         let tip: String?
         var upstream: String?
+        // push していないコミットを調べるブランチと、その上流
+        var pushing: (ref: String, upstream: String?)?
         switch sidebarItem {
         case .changes: return
         case .stash(let sha): (scope, tip) = (.stash(sha), sha)
         case .ref(let ref):
-            if let branch = refs.locals.first(where: { $0.refName == ref }), branch.behind > 0 {
-                upstream = refs.remotes.first { $0.name == branch.upstream }?.refName
+            if let branch = refs.locals.first(where: { $0.refName == ref }) {
+                let tracked = refs.remotes.first { $0.name == branch.upstream }?.refName
+                if branch.behind > 0 { upstream = tracked }
+                // リモートが無ければ、push する先も無い
+                if branch.ahead > 0 || tracked == nil, !refs.remotes.isEmpty { pushing = (ref, tracked) }
             }
             scope = upstream.map { .branch(ref, upstream: $0) } ?? .ref(ref)
             tip = ref == "HEAD" ? status.head : (refs.locals + refs.remotes).first { $0.refName == ref }?.sha
         }
         historyTask?.cancel()
         isLoadingCommits = true
-        let limit = limit, other = upstream
+        let limit = limit, other = upstream, pushed = pushing
         historyTask = Task {
             do {
                 let result = try await client.log(scope, limit: limit, in: path)
                 let isStash = if case .stash = scope { true } else { false }
                 var missing: Set<String> = []
                 if let other, let tip { missing = try await client.commits(in: other, notIn: tip, limit: limit, worktree: path) }
+                var waiting: Set<String> = []
+                if let pushed { waiting = try await client.unpushedCommits(of: pushed.ref, upstream: pushed.upstream, limit: limit, worktree: path) }
                 let marked = missing
                 let rows = await Task.detached {
                     CommitGraph.layout(result, firstParentOnly: isStash, leading: other == nil ? nil : tip, marked: marked)
@@ -393,6 +402,7 @@ final class AppModel {
                 commits = result
                 graph = rows
                 remoteOnly = missing
+                unpushed = waiting
                 hasMoreCommits = result.count >= limit
                 isLoadingCommits = false
                 loadAvatars()

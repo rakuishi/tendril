@@ -2734,6 +2734,16 @@
           }
         }
       }
+    },
+    "Not pushed yet" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ Push していない Commit"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

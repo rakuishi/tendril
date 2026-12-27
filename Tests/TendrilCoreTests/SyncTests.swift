@@ -178,6 +178,18 @@ import Testing
         #expect(try await client.commits(in: main, notIn: main, limit: 10, worktree: s.repo).isEmpty)
     }
 
+    @Test func findsUnpushedCommits() async throws {
+        let s = try sandbox()
+        let main = "refs/heads/main", upstream = "refs/remotes/origin/main"
+        try theyPush(s, "c.txt", "c\n"); try await client.fetch(in: s.repo)
+        #expect(try await client.unpushedCommits(of: main, upstream: upstream, limit: 10, worktree: s.repo).isEmpty)
+        try s.write("mine.txt", "m\n"); try s.commit("mine")
+        #expect(try await client.unpushedCommits(of: main, upstream: upstream, limit: 10, worktree: s.repo) == [head(s)])
+        // 上流の無いブランチでは、リモートにあるところまでは push 済みとする
+        try s.git("switch", "-q", "--no-track", "-c", "topic", "origin/main"); try s.write("topic.txt", "t\n"); try s.commit("topic")
+        #expect(try await client.unpushedCommits(of: "refs/heads/topic", upstream: nil, limit: 10, worktree: s.repo) == [head(s)])
+    }
+
     // MARK: プッシュ
 
     @Test func firstPushSetsUpstream() async throws {

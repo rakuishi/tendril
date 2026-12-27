@@ -80,6 +80,12 @@ public struct GitClient: Sendable {
         Set(Parsers.fields(try await runner.run(["rev-list", "-n", "\(limit)", other, "^" + ref, "--"], in: worktree), separator: UInt8(ascii: "\n")))
     }
 
+    /// ref のうち、まだ push していないコミット。上流が無ければ、どのリモートにも無いもの
+    public func unpushedCommits(of ref: String, upstream: String?, limit: Int, worktree: String) async throws -> Set<String> {
+        let output = try await runner.run(["rev-list", "-n", "\(limit)", ref, "--not", upstream ?? "--remotes", "--"], in: worktree)
+        return Set(Parsers.fields(output, separator: UInt8(ascii: "\n")))
+    }
+
     /// マージコミットは最初の親と比べる。
     public func files(of commit: Commit, isStash: Bool = false, in worktree: String) async throws -> [FileChange] {
         var files = try await files(sha: commit.sha, parent: commit.parents.first, in: worktree)

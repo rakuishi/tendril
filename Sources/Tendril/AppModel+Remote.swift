@@ -184,7 +184,7 @@ struct RemoteToolbar: ToolbarContent {
         if #available(macOS 26, *) { ToolbarSpacer(.fixed) }
         ToolbarItemGroup {
             Button { model.pull() } label: {
-                RemoteLabel(title: "Pull", icon: "arrow.down.to.line", count: model.status.behind, isRunning: model.remoteAction == .pull)
+                RemoteLabel(title: "Pull", icon: "arrowshape.down.fill", count: model.status.behind, isRunning: model.remoteAction == .pull)
             }
             .disabled(!model.canPull)
             .help("Pull: bring in remote commits and place yours on top (rebase)")
@@ -200,7 +200,7 @@ private struct PushButton: View {
 
     var body: some View {
         Button { model.push(force: NSEvent.modifierFlags.contains(.option)) } label: {
-            RemoteLabel(title: isForce ? "Force Push" : "Push", icon: isForce ? "exclamationmark.triangle" : "arrow.up.to.line",
+            RemoteLabel(title: isForce ? "Force Push" : "Push", icon: isForce ? "exclamationmark.triangle" : "arrowshape.up.fill",
                         count: model.status.ahead, isRunning: model.remoteAction == .push)
         }
         .disabled(!model.canPush)

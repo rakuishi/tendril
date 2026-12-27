@@ -14,7 +14,7 @@ struct HistoryPane: View {
         } else if model.sidebarItem == .changes {
             ChangesList()
         } else {
-            CommitTable(commits: model.commits, graph: model.graph, remoteOnly: model.remoteOnly, labels: model.refs.labels, selection: model.commitSHA,
+            CommitTable(commits: model.commits, graph: model.graph, remoteOnly: model.remoteOnly, unpushed: model.unpushed, labels: model.refs.labels, selection: model.commitSHA,
                         avatarVersion: AvatarStore.shared.version, canBranch: canBranch,
                         onDrag: { model.dragged = $0.map { .commit($0) } },
                         onNewBranch: { model.dropOnBranches(.commit($0)) },
