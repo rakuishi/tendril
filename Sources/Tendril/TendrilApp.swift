@@ -84,13 +84,13 @@ struct MainView: View {
             .toolbar {
                 RemoteToolbar(model: model)
             }
-            .alert("Something Went Wrong", isPresented: Binding(
-                get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil; model.errorOffersTerminal = false } })) {
+            .alert(model.failure?.title ?? "", isPresented: Binding(
+                get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure) { failure in
                 Button("OK") {}
-                if model.errorOffersTerminal, let path = model.worktreePath {
+                if failure.offersTerminal, let path = model.worktreePath {
                     Button("Open in Terminal") { model.open(path, with: model.terminalApp) }
                 }
-            } message: { Text(model.errorMessage ?? "") }
+            } message: { Text($0.message) }
             .alert(model.confirmation?.title ?? "", isPresented: Binding(
                 get: { model.confirmation != nil }, set: { if !$0 { model.confirmation = nil } }), presenting: model.confirmation) { item in
                 Button(item.button, role: .destructive, action: item.action)

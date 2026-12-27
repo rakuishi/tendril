@@ -1,12 +1,60 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "“%@” only has the commits from before you amended or rebased. Pulling brings them back and may cause conflicts. A force push replaces them with yours." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' にあるのは、Amend や Rebase で書き換える前の Commit だけです。\n\nPull すると、古い Commit が戻って Conflict することがあります。\nForce Push すると、手元の Commit に置き換わります。"
+          }
+        }
+      }
+    },
     "%@ (deleted on remote)" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@（Remote で削除済み）"
+          }
+        }
+      }
+    },
+    "%lld ahead, %lld behind" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Commit 進み、%2$lld Commit 遅れ"
+          }
+        }
+      }
+    },
+    "%lld conflicted files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conflicted file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conflicted files"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ファイルが Conflict"
           }
         }
       }
@@ -39,6 +87,34 @@
         }
       }
     },
+    "%lld files have uncommitted changes. You can’t get them back." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ファイルに未コミットの変更があります。"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file has uncommitted changes. You can’t get them back."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files have uncommitted changes. You can’t get them back."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld of %lld staged" : {
       "localizations" : {
         "ja" : {
@@ -52,12 +128,52 @@
     "⌘Return" : {
       "shouldTranslate" : false
     },
+    "⌘Z brings back the Worktree, but not uncommitted changes or ignored files." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree は ⌘Z で戻せます。\n未コミットの変更と、git が無視しているファイルは戻せません。"
+          }
+        }
+      }
+    },
+    "A branch with this name already exists." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ名前の Branch がすでにあります"
+          }
+        }
+      }
+    },
     "A commit is checked out directly, not a branch (detached HEAD)" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Branch ではなく、Commit を直接 Checkout しています（detached HEAD）"
+          }
+        }
+      }
+    },
+    "A merge or rebase in progress will be lost." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "途中の Merge や Rebase は失われます。"
+          }
+        }
+      }
+    },
+    "Abort the rebase?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase を Abort しますか？"
           }
         }
       }
@@ -172,12 +288,32 @@
         }
       }
     },
+    "Branch name" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch 名"
+          }
+        }
+      }
+    },
     "By Name" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "名前順"
+          }
+        }
+      }
+    },
+    "Can’t be used together with the existing branch “%@”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既存の Branch '%@' とは同時に使えない名前です"
           }
         }
       }
@@ -202,12 +338,42 @@
         }
       }
     },
+    "Check Out Locally" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手元に持ってきて切り替え"
+          }
+        }
+      }
+    },
+    "Check the app name in Settings (⌘,)." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定（⌘,）でアプリ名を確認してください。"
+          }
+        }
+      }
+    },
     "Checked out in another Worktree" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "別の Worktree で Checkout 中"
+          }
+        }
+      }
+    },
+    "Choose…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択…"
           }
         }
       }
@@ -282,62 +448,302 @@
         }
       }
     },
-    "Couldn’t apply the stash. Your files and the stash were not changed." : {
+    "Couldn’t abort the rebase" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stash の変更を戻せませんでした。ファイルも Stash も、元のまま残っています。"
+            "value" : "Rebase を Abort できませんでした"
           }
         }
       }
     },
-    "Couldn’t commit. Your changes and message are still here." : {
+    "Couldn’t apply the stash" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Commit できませんでした。変更とメッセージはそのまま残っています。"
+            "value" : "Stash を Apply できませんでした"
           }
         }
       }
     },
-    "Couldn’t fetch." : {
+    "Couldn’t check out “%@”" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fetch できませんでした。"
+            "value" : "'%@' を Checkout できませんでした"
           }
         }
       }
     },
-    "Couldn’t finish the pull." : {
+    "Couldn’t check the Worktree" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pull を完了できませんでした。"
+            "value" : "Worktree の状態を確認できませんでした"
           }
         }
       }
     },
-    "Couldn’t open with “%@”. Check the app name in Settings (⌘,)." : {
+    "Couldn’t commit" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」で開けませんでした。設定（⌘,）でアプリ名を確認してください。"
+            "value" : "Commit できませんでした"
           }
         }
       }
     },
-    "Couldn’t push." : {
+    "Couldn’t create “%@”" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Push できませんでした。"
+            "value" : "'%@' を作成できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t create the Worktree" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を作成できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t delete “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' を削除できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t delete the Worktree" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を削除できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t discard" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t drop the stash" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash を Drop できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t fetch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t finish the pull" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull を完了できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t go to the Worktree" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree に移動できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t open “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' を開けませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t push" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t read the repository" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository を読み込めませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t redo" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "やり直せませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t remove the Worktree from the list" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を一覧から外せませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t stage" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t stash the changes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t switch to “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' に切り替えられませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t undo" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取り消せませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t unstage" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unstage できませんでした"
+          }
+        }
+      }
+    },
+    "Create" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作成"
+          }
+        }
+      }
+    },
+    "Create Worktrees in" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を作る場所"
+          }
+        }
+      }
+    },
+    "Created “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' を作成しました"
+          }
+        }
+      }
+    },
+    "Created a Worktree for “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' の Worktree を作成しました"
+          }
+        }
+      }
+    },
+    "Created and switched to “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' を作成して切り替えました"
+          }
+        }
+      }
+    },
+    "Creating a Worktree…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を作成中…"
           }
         }
       }
@@ -352,6 +758,96 @@
         }
       }
     },
+    "Delete" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除"
+          }
+        }
+      }
+    },
+    "Delete “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' を削除しますか？"
+          }
+        }
+      }
+    },
+    "Delete (Current Branch)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除（使用中の Branch）"
+          }
+        }
+      }
+    },
+    "Delete (Used by a Worktree)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除（Worktree で使用中）"
+          }
+        }
+      }
+    },
+    "Delete Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch を削除"
+          }
+        }
+      }
+    },
+    "Delete the Worktree “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree '%@' を削除しますか？"
+          }
+        }
+      }
+    },
+    "Delete Worktree" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を削除"
+          }
+        }
+      }
+    },
+    "Delete Worktree and Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree と Branch を削除"
+          }
+        }
+      }
+    },
+    "Delete Worktree…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を削除…"
+          }
+        }
+      }
+    },
     "Deleted" : {
       "localizations" : {
         "ja" : {
@@ -362,12 +858,52 @@
         }
       }
     },
+    "Deleted “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' を削除しました"
+          }
+        }
+      }
+    },
+    "Deleted the Worktree, but not the branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を削除しました（Branch は削除できませんでした）"
+          }
+        }
+      }
+    },
     "Deleted:" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "削除："
+          }
+        }
+      }
+    },
+    "Deletes this folder, including files that git ignores:\n%@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のフォルダを削除します。\n%@\n\ngit が無視しているファイルも消えます。"
+          }
+        }
+      }
+    },
+    "Deleting the Worktree…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を削除中…"
           }
         }
       }
@@ -425,7 +961,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」の変更を Discard しますか？"
+            "value" : "'%@' の変更を Discard しますか？"
           }
         }
       }
@@ -465,7 +1001,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」を Drop しますか？"
+            "value" : "'%@' を Drop しますか？"
           }
         }
       }
@@ -496,16 +1032,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 分ごと"
-          }
-        }
-      }
-    },
-    "Exit code %lld" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "終了コード %lld"
           }
         }
       }
@@ -560,12 +1086,22 @@
         }
       }
     },
+    "Force push instead of pulling?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull ではなく Force Push しますか？"
+          }
+        }
+      }
+    },
     "Force push to “%@” again?" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」にもう一度 Force push しますか？"
+            "value" : "'%@' にもう一度 Force Push しますか？"
           }
         }
       }
@@ -575,7 +1111,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」に Force push しますか？"
+            "value" : "'%@' に Force Push しますか？"
           }
         }
       }
@@ -585,7 +1121,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」に Force push しました"
+            "value" : "'%@' に Force Push しました"
           }
         }
       }
@@ -596,6 +1132,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit の作者のアイコンを GitHub から取得"
+          }
+        }
+      }
+    },
+    "Go back to before the rebase" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase の前に戻す"
           }
         }
       }
@@ -620,12 +1166,22 @@
         }
       }
     },
+    "Goes back to how the branch was before the rebase. Files you fixed during the rebase will be lost. You can’t undo this." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase を始める前の状態に戻ります。\n途中で直した内容は消えます。\n\nこの操作は取り消せません。"
+          }
+        }
+      }
+    },
     "Goes back to the last commit, including staged changes." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stage 済みの変更も含めて、最後の Commit の状態に戻ります。"
+            "value" : "最後の Commit の状態に戻ります。\nStage 済みの変更も消えます。"
           }
         }
       }
@@ -635,7 +1191,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stage 済みの変更も含めて、最後の Commit の状態に戻ります。新しいファイル（%lld 件）は、ファイルごと消えます。"
+            "value" : "最後の Commit の状態に戻ります。\nStage 済みの変更も消えます。\n新しいファイル（%lld 件）は、ファイルごと消えます。"
           }
         }
       }
@@ -645,7 +1201,37 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未 Commit の変更あり"
+            "value" : "未コミットの変更あり"
+          }
+        }
+      }
+    },
+    "It has commits that aren’t on any branch." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どの Branch にも含まれない Commit があります。"
+          }
+        }
+      }
+    },
+    "It has commits that haven’t been merged or pushed." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge も Push もしていない Commit があります。"
+          }
+        }
+      }
+    },
+    "Its folder is gone:\n%@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダがありません：\n%@"
           }
         }
       }
@@ -670,12 +1256,52 @@
         }
       }
     },
+    "New Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい Branch"
+          }
+        }
+      }
+    },
+    "New Branch and Worktree" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい Branch と Worktree"
+          }
+        }
+      }
+    },
+    "Next to the repository" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository の隣"
+          }
+        }
+      }
+    },
     "No changes" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "変更はありません"
+          }
+        }
+      }
+    },
+    "No conflicts left. To continue, run “git rebase --continue” in Terminal." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict はありません。\n続けるには、ターミナルで git rebase --continue を実行します。"
           }
         }
       }
@@ -736,6 +1362,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選んでいる Repository だけが対象です。"
+          }
+        }
+      }
+    },
+    "Only on the remote" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote にだけある Commit"
           }
         }
       }
@@ -810,6 +1446,26 @@
         }
       }
     },
+    "Pinned" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ピン留め中"
+          }
+        }
+      }
+    },
+    "Pull Anyway" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このまま Pull"
+          }
+        }
+      }
+    },
     "Pull: bring in remote commits and place yours on top (rebase)" : {
       "localizations" : {
         "ja" : {
@@ -830,22 +1486,12 @@
         }
       }
     },
-    "Pulled, but your uncommitted changes conflict with the new commits. Fix the conflicted files. The original changes are also in the stash named “autostash”." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pull は終わりましたが、Commit していない変更が、取り込んだ内容と競合しています。競合したファイルを直してください。元の変更は「autostash」という Stash にも残っています。"
-          }
-        }
-      }
-    },
     "Push to “%@”?" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」に Push しますか？"
+            "value" : "'%@' に Push しますか？"
           }
         }
       }
@@ -855,7 +1501,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Push（⌥ を押しながらで Force push）"
+            "value" : "Push（⌥ を押しながらで Force Push）"
           }
         }
       }
@@ -865,7 +1511,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」に Push しました"
+            "value" : "'%@' に Push しました"
           }
         }
       }
@@ -875,7 +1521,27 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remote のブランチを、Force push する前の状態に戻します。手元のブランチは変わりません。"
+            "value" : "Remote の Branch を、Force Push する前に戻します。\n手元の Branch は変わりません。"
+          }
+        }
+      }
+    },
+    "Rebasing" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase 中"
+          }
+        }
+      }
+    },
+    "Rebasing %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を Rebase 中"
           }
         }
       }
@@ -920,6 +1586,16 @@
         }
       }
     },
+    "Reload and fetch from the remote (⌘R)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再読み込みと Fetch（⌘R）"
+          }
+        }
+      }
+    },
     "Remove" : {
       "localizations" : {
         "ja" : {
@@ -936,6 +1612,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Push 済みの Commit を手元から外しますか？"
+          }
+        }
+      }
+    },
+    "Remove from List" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一覧から外す"
+          }
+        }
+      }
+    },
+    "Remove from List…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一覧から外す…"
+          }
+        }
+      }
+    },
+    "Remove the Worktree “%@” from the list?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree '%@' を一覧から外しますか？"
           }
         }
       }
@@ -965,7 +1671,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remote のブランチを、Force push した内容に置き換えます。"
+            "value" : "Remote の Branch を、Force Push した内容に置き換えます。"
           }
         }
       }
@@ -975,7 +1681,17 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remote のブランチを、手元の内容で置き換えます。Remote にしかない Commit は、Remote から消えます。"
+            "value" : "Remote の Branch を、手元の内容で置き換えます。\nRemote にしかない Commit は消えます。"
+          }
+        }
+      }
+    },
+    "Reset" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元に戻す"
           }
         }
       }
@@ -995,7 +1711,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新しいファイルも含めてすべての変更を保存し、最後の Commit の状態に戻します。"
+            "value" : "新しいファイルも含めて、すべての変更を保存します。\n保存すると、最後の Commit の状態に戻ります。"
           }
         }
       }
@@ -1054,16 +1770,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "読み取れない Repository があります"
-          }
-        }
-      }
-    },
-    "Something Went Wrong" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "問題が発生しました"
           }
         }
       }
@@ -1206,6 +1912,16 @@
         }
       }
     },
+    "Stop Fetch / Pull / Push" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch / Pull / Push を中止"
+          }
+        }
+      }
+    },
     "Stopped" : {
       "localizations" : {
         "ja" : {
@@ -1226,6 +1942,26 @@
         }
       }
     },
+    "Switch to This Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Branch に切り替え"
+          }
+        }
+      }
+    },
+    "Switched to “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' に切り替えました"
+          }
+        }
+      }
+    },
     "Tendril" : {
       "shouldTranslate" : false
     },
@@ -1235,6 +1971,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ターミナル"
+          }
+        }
+      }
+    },
+    "The branch and its commits stay. You can’t undo this." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch と Commit は残ります。\nこの操作は取り消せません。"
           }
         }
       }
@@ -1254,7 +2000,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」の Commit は Remote にもあります。続けると、次の Push は Force Push（Remote の上書き）が必要になります。"
+            "value" : "「%@」の Commit は Remote にもあります。\n\n続けると、次は Force Push（Remote の上書き）が必要になります。"
           }
         }
       }
@@ -1264,7 +2010,27 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "直前の Commit は Remote にもあります。Amend すると、次の Push は Force Push（Remote の上書き）が必要になります。"
+            "value" : "直前の Commit は Remote にもあります。\n\nAmend すると、次は Force Push（Remote の上書き）が必要になります。"
+          }
+        }
+      }
+    },
+    "The pull finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull は終わっています。\nConflict したファイルを直してください。\n\n元の変更は、Stash の 'autostash' にも残っています。"
+          }
+        }
+      }
+    },
+    "The upstream of your branch “%@” isn’t “%@”.\nTo use another name, drag “%@” onto “Branches”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手元の '%1$@' の Upstream が '%2$@' ではありません。\n\n別の名前で作るには、'%3$@' を「Branches」にドラッグしてください。"
           }
         }
       }
@@ -1274,7 +2040,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このブランチの Upstream は、名前の違う「%1$@」です。Push すると、Upstream が「%2$@」に変わります。「%3$@」は変わりません。"
+            "value" : "今の Upstream は '%1$@' です。\nPush すると、Upstream が '%2$@' に変わります。\n\n'%3$@' は変わりません。"
           }
         }
       }
@@ -1285,6 +2051,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新しいファイルなので、ファイルごと消えます。"
+          }
+        }
+      }
+    },
+    "This name can’t be used. Avoid spaces and symbols such as ~ ^ : ? * [" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使えない名前です。空白や ~ ^ : ? * [ などの記号は使えません"
+          }
+        }
+      }
+    },
+    "To use this branch again, right-click the Worktree in the list and choose “Remove from List…”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Branch をまた使うには、一覧の Worktree を右クリックして「一覧から外す…」を選んでください。"
           }
         }
       }
@@ -1324,7 +2110,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」への Force push を取り消しますか？"
+            "value" : "'%@' への Force Push を取り消しますか？"
           }
         }
       }
@@ -1407,92 +2193,12 @@
         }
       }
     },
-    "Workspace" : {
+    "Up to date" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Workspace"
-          }
-        }
-      }
-    },
-    "You can undo this with ⌘Z until you quit the app." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリを閉じるまでは、⌘Z で戻せます。"
-          }
-        }
-      }
-    },
-    "Reload and fetch from the remote (⌘R)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再読み込みと Fetch（⌘R）"
-          }
-        }
-      }
-    },
-    "Pinned" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ピン留め中"
-          }
-        }
-      }
-    },
-    "Stop Fetch / Pull / Push" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fetch / Pull / Push を中止"
-          }
-        }
-      }
-    },
-    "Only on the remote" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remote にだけある Commit"
-          }
-        }
-      }
-    },
-    "Abort the rebase?" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase を中止しますか？"
-          }
-        }
-      }
-    },
-    "Goes back to how the branch was before the rebase. Files you fixed during the rebase will be lost. You can’t undo this." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase を始める前の状態に戻します。Rebase の途中で直した内容は消えます。この操作は取り消せません。"
-          }
-        }
-      }
-    },
-    "Couldn’t abort the rebase." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase を中止できませんでした。"
+            "value" : "差はありません"
           }
         }
       }
@@ -1507,22 +2213,12 @@
         }
       }
     },
-    "Force push instead of pulling?" : {
+    "Workspace" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pull ではなく Force push しますか？"
-          }
-        }
-      }
-    },
-    "“%@” only has the commits from before you amended or rebased. Pulling brings them back and may cause conflicts. A force push replaces them with yours." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」にあるのは、Amend や Rebase で書き換える前の Commit だけです。Pull すると古い Commit が戻り、競合することがあります。Force push すると、手元の Commit に置き換わります。"
+            "value" : "Workspace"
           }
         }
       }
@@ -1532,633 +2228,47 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Force push は、アプリを終了するまで ⌘Z で取り消せます。"
+            "value" : "Force Push は、アプリを終了するまで ⌘Z で戻せます。"
           }
         }
       }
     },
-    "Pull Anyway" : {
+    "You can undo this with ⌘Z until you quit the app." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このまま Pull"
+            "value" : "アプリを終了するまでは、⌘Z で戻せます。"
           }
         }
       }
     },
-    "%lld conflicted files" : {
+    "Your changes and message are still here." : {
       "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conflicted file"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conflicted files"
-                }
-              }
-            }
-          }
-        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld ファイルが競合"
+            "value" : "変更とメッセージはそのまま残っています。"
           }
         }
       }
     },
-    "No conflicts left. To continue, run “git rebase --continue” in Terminal." : {
+    "Your files and the stash were not changed." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "競合はありません。続けるには、ターミナルで「git rebase --continue」を実行します。"
+            "value" : "ファイルも Stash も元のままです。"
           }
         }
       }
     },
-    "Go back to before the rebase" : {
+    "Your uncommitted changes conflict" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rebase の前に戻す"
-          }
-        }
-      }
-    },
-    "Rebasing %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ を Rebase 中"
-          }
-        }
-      }
-    },
-    "Rebasing" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase 中"
-          }
-        }
-      }
-    },
-    "Couldn’t switch to “%@”. Nothing was changed." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」に切り替えられませんでした。何も変更していません。"
-          }
-        }
-      }
-    },
-    "Switched to “%@”" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」に切り替えました"
-          }
-        }
-      }
-    },
-    "Couldn’t create “%@”. Nothing was changed." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」を作成できませんでした。何も変更していません。"
-          }
-        }
-      }
-    },
-    "Created and switched to “%@”" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」を作成して切り替えました"
-          }
-        }
-      }
-    },
-    "Created “%@”" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」を作成しました"
-          }
-        }
-      }
-    },
-    "Delete “%@”?" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」を削除しますか？"
-          }
-        }
-      }
-    },
-    "It has commits that haven’t been merged or pushed." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まだ Merge も Push もしていない Commit があります。"
-          }
-        }
-      }
-    },
-    "Delete Branch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ブランチを削除"
-          }
-        }
-      }
-    },
-    "Couldn’t delete “%@”." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」を削除できませんでした。"
-          }
-        }
-      }
-    },
-    "Deleted “%@”" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」を削除しました"
-          }
-        }
-      }
-    },
-    "You already have a branch named “%@”, but it doesn’t track “%@”." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手元に同じ名前のブランチ「%1$@」がありますが、「%2$@」とつながっていません（Upstream ではありません）。"
-          }
-        }
-      }
-    },
-    "To bring it in under another name, drag “%@” onto the Branches heading." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "別の名前で持ってくるには、「%@」を「Branches」の見出しにドラッグしてください。"
-          }
-        }
-      }
-    },
-    "The folder of this Worktree is gone: %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Worktree のフォルダがありません：%@"
-          }
-        }
-      }
-    },
-    "To use the branch again, right-click the dimmed Worktree on the left and remove it from the list." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このブランチをまた使うには、左の薄く表示された Worktree を右クリックして、一覧から外してください。"
-          }
-        }
-      }
-    },
-    "Creating a Worktree…" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree を作成中…"
-          }
-        }
-      }
-    },
-    "Couldn’t create the Worktree." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree を作成できませんでした。"
-          }
-        }
-      }
-    },
-    "Created a Worktree for “%@”" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」の Worktree を作成しました"
-          }
-        }
-      }
-    },
-    "Remove the Worktree “%@” from the list?" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree「%@」を一覧から外しますか？"
-          }
-        }
-      }
-    },
-    "Its folder is gone: %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォルダがありません：%@"
-          }
-        }
-      }
-    },
-    "The branch and its commits stay. You can’t undo this." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ブランチと Commit は残ります。この操作は取り消せません。"
-          }
-        }
-      }
-    },
-    "Remove from List" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一覧から外す"
-          }
-        }
-      }
-    },
-    "Remove from List…" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一覧から外す…"
-          }
-        }
-      }
-    },
-    "Couldn’t check the Worktree." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree の状態を確認できませんでした。"
-          }
-        }
-      }
-    },
-    "Deletes this folder, including files that git ignores: %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "次のフォルダを、git が無視しているファイルも含めて削除します：%@"
-          }
-        }
-      }
-    },
-    "%lld files have uncommitted changes. You can’t get them back." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未コミットの変更が %lld ファイルにあります。削除すると元に戻せません。"
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld file has uncommitted changes. You can’t get them back."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld files have uncommitted changes. You can’t get them back."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "A merge or rebase in progress will be lost." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "途中の Merge や Rebase は失われます。"
-          }
-        }
-      }
-    },
-    "It has commits that aren’t on any branch." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "どのブランチにも含まれない Commit があります。"
-          }
-        }
-      }
-    },
-    "⌘Z brings back the Worktree, but not uncommitted changes or ignored files." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⌘Z で Worktree は戻せますが、未コミットの変更と、git が無視しているファイルは戻りません。"
-          }
-        }
-      }
-    },
-    "Delete Worktree and Branch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree とブランチを削除"
-          }
-        }
-      }
-    },
-    "Delete the Worktree “%@”?" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree「%@」を削除しますか？"
-          }
-        }
-      }
-    },
-    "Delete Worktree" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree を削除"
-          }
-        }
-      }
-    },
-    "Delete Worktree…" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree を削除…"
-          }
-        }
-      }
-    },
-    "Deleting the Worktree…" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree を削除中…"
-          }
-        }
-      }
-    },
-    "Couldn’t delete the Worktree." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree を削除できませんでした。"
-          }
-        }
-      }
-    },
-    "Deleted the Worktree, but not the branch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree を削除しました（ブランチは削除できませんでした）"
-          }
-        }
-      }
-    },
-    "This name can’t be used. Avoid spaces and symbols such as ~ ^ : ? * [" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使えない名前です。空白や ~ ^ : ? * [ などの記号は使えません"
-          }
-        }
-      }
-    },
-    "A branch with this name already exists." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同じ名前のブランチがすでにあります"
-          }
-        }
-      }
-    },
-    "Can’t be used together with the existing branch “%@”." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "既存のブランチ「%@」とは同時に使えない名前です"
-          }
-        }
-      }
-    },
-    "New Branch and Worktree" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新しいブランチと Worktree"
-          }
-        }
-      }
-    },
-    "New Branch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新しいブランチ"
-          }
-        }
-      }
-    },
-    "Branch name" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ブランチ名"
-          }
-        }
-      }
-    },
-    "Create" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作成"
-          }
-        }
-      }
-    },
-    "Check Out Locally" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手元に持ってきて切り替え"
-          }
-        }
-      }
-    },
-    "Switch to This Branch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このブランチに切り替え"
-          }
-        }
-      }
-    },
-    "Delete" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "削除"
-          }
-        }
-      }
-    },
-    "Delete (Current Branch)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "削除（使用中のブランチ）"
-          }
-        }
-      }
-    },
-    "Delete (Used by a Worktree)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "削除（Worktree で使用中）"
-          }
-        }
-      }
-    },
-    "Create Worktrees in" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree を作る場所"
-          }
-        }
-      }
-    },
-    "Next to the repository" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リポジトリの隣"
-          }
-        }
-      }
-    },
-    "Reset" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "元に戻す"
-          }
-        }
-      }
-    },
-    "Choose…" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選択…"
-          }
-        }
-      }
-    },
-    "Up to date" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "差はありません"
-          }
-        }
-      }
-    },
-    "%lld ahead, %lld behind" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld コミット進み、%2$lld コミット遅れ"
+            "value" : "未コミットの変更が Conflict しました"
           }
         }
       }

@@ -11,6 +11,15 @@ struct Confirmation {
     let action: @MainActor () -> Void
 }
 
+/// エラーの画面に出す内容
+struct Failure {
+    /// 何ができなかったか
+    let title: String
+    /// 理由と、次にすること
+    let message: String
+    var offersTerminal = false
+}
+
 /// 作業場所ごとの、取り消せる操作の記録。アプリを閉じたら消える
 struct UndoHistory {
     private(set) var done: [UndoEntry] = []
@@ -30,13 +39,14 @@ struct UndoHistory {
 // MARK: 変更を伴う操作
 
 extension AppModel {
-    /// 続けて操作しても git がぶつからないよう、1 つずつ順番に行う
-    func enqueue(_ work: @escaping @MainActor (GitClient, String) async throws -> Void) {
+    /// 続けて操作しても git がぶつからないよう、1 つずつ順番に行う。
+    /// 失敗したら、failure を題名にして理由を出す。note には、変わっていないものなど、安心してよいことを書く
+    func enqueue(_ failure: String, note: String? = nil, _ work: @escaping @MainActor (GitClient, String) async throws -> Void) {
         guard let path = worktreePath else { return }
         let previous = operationTask, client = client
         operationTask = Task {
             await previous?.value
-            do { try await work(client, path) } catch { report(error) }
+            do { try await work(client, path) } catch { reportFailure(failure, error, note: note) }
             if worktreePath == path { refresh() }
         }
     }
@@ -50,7 +60,7 @@ extension AppModel {
     func setStaged(_ isStaged: Bool, _ targets: [WorkingFile]) {
         let targets = targets.filter { $0.canToggle && (isStaged ? $0.unstaged != nil : $0.staged != nil) }
         guard !targets.isEmpty else { return }
-        enqueue { [self] client, path in
+        enqueue(isStaged ? String(localized: "Couldn’t stage") : String(localized: "Couldn’t unstage")) { [self] client, path in
             record(isStaged ? try await client.stage(targets, in: path) : try await client.unstage(targets, in: path), at: path)
         }
     }
@@ -71,7 +81,12 @@ extension AppModel {
     }
 
     func perform(_ action: LineAction) {
-        enqueue { [self] client, path in
+        let failure = switch action.operation {
+        case .stage: String(localized: "Couldn’t stage")
+        case .unstage: String(localized: "Couldn’t unstage")
+        case .discard: String(localized: "Couldn’t discard")
+        }
+        enqueue(failure) { [self] client, path in
             record(try await client.apply(action.operation, lines: action.lines, of: action.file, in: path), at: path)
         }
     }
@@ -88,10 +103,10 @@ extension AppModel {
             message: (new == 0 ? String(localized: "Goes back to the last commit, including staged changes.")
                 : files.count == 1 ? String(localized: "This is a new file, so the file itself will be deleted.")
                 : String(localized: "Goes back to the last commit, including staged changes. New files (\(new)) will be deleted."))
-                + "\n" + String(localized: "You can undo this with ⌘Z until you quit the app."),
+                + "\n\n" + String(localized: "You can undo this with ⌘Z until you quit the app."),
             button: "Discard"
         ) { [self] in
-            enqueue { [self] client, path in record(try await client.discard(files, in: path), at: path) }
+            enqueue(String(localized: "Couldn’t discard")) { [self] client, path in record(try await client.discard(files, in: path), at: path) }
         }
     }
 
@@ -176,28 +191,19 @@ extension AppModel {
         let message = commitMessage
         isCommitting = true
         PaneController.current?.leaveDiff()
-        enqueue { [self] client, path in
+        enqueue(String(localized: "Couldn’t commit"), note: String(localized: "Your changes and message are still here.")) { [self] client, path in
             defer { isCommitting = false }
-            do {
-                record(try await client.commit(message: message, amend: amend, in: path), at: path)
-            } catch let error as GitError {
-                return reportFailure(String(localized: "Couldn’t commit. Your changes and message are still here."), error)
-            }
+            record(try await client.commit(message: message, amend: amend, in: path), at: path)
             amendMessages[path] = nil
             if drafts[path] == message { drafts[path] = nil }
         }
     }
 
-    /// アプリの中では解決しない失敗。理由を見せて、ターミナルで続けられるようにする
-    func reportFailure(_ summary: String, _ error: Error) {
-        var detail = error.localizedDescription
-        if let error = error as? GitError {
-            // フックの出力は最後のほうに理由があることが多い
-            detail = error.stderr.split(separator: "\n").suffix(12).joined(separator: "\n")
-            if detail.isEmpty { detail = String(localized: "Exit code \(Int(error.exitCode))") }
-        }
-        errorOffersTerminal = true
-        errorMessage = summary + "\n\n" + detail
+    /// 理由を見せる。アプリの中で解決できないものだけ、ターミナルで続けられるようにする
+    func reportFailure(_ title: String, _ error: Error, note: String? = nil) {
+        if error is CancellationError { return }
+        let reason = FailureReason(error)
+        failure = Failure(title: title, message: [reason.text, note].compactMap { $0 }.joined(separator: "\n\n"), offersTerminal: reason.offersTerminal)
     }
 
     // MARK: スタッシュ
@@ -208,19 +214,15 @@ extension AppModel {
     }
 
     func stashChanges(message: String) {
-        enqueue { [self] client, path in
+        enqueue(String(localized: "Couldn’t stash the changes")) { [self] client, path in
             record(try await client.stashChanges(message: message, in: path), at: path)
             show(toast: String(localized: "Stashed the changes"))
         }
     }
 
     func applyStash(_ stash: Stash) {
-        enqueue { [self] client, path in
-            do {
-                record(try await client.applyStash(stash, in: path), at: path)
-            } catch where !(error is CancellationError) {
-                return reportFailure(String(localized: "Couldn’t apply the stash. Your files and the stash were not changed."), error)
-            }
+        enqueue(String(localized: "Couldn’t apply the stash"), note: String(localized: "Your files and the stash were not changed.")) { [self] client, path in
+            record(try await client.applyStash(stash, in: path), at: path)
             // 戻した変更が見えるようにする
             if worktreePath == path { select(sidebar: .changes) }
             show(toast: String(localized: "Applied the stash"))
@@ -230,11 +232,11 @@ extension AppModel {
     func confirmDrop(_ stash: Stash) {
         confirmation = Confirmation(
             title: String(localized: "Drop “\(stash.message)”?"),
-            message: String(localized: "The changes in this stash will be deleted.") + "\n"
+            message: String(localized: "The changes in this stash will be deleted.") + "\n\n"
                 + String(localized: "You can undo this with ⌘Z until you quit the app."),
             button: "Drop"
         ) { [self] in
-            enqueue { [self] client, path in record(try await client.dropStash(stash, in: path), at: path) }
+            enqueue(String(localized: "Couldn’t drop the stash")) { [self] client, path in record(try await client.dropStash(stash, in: path), at: path) }
         }
     }
 
@@ -242,7 +244,8 @@ extension AppModel {
 
     /// 直しかけのものが消えるときだけ確認する
     func abortRebase() {
-        enqueue { [self] client, path in
+        let failure = String(localized: "Couldn’t abort the rebase")
+        enqueue(failure) { [self] client, path in
             guard statuses[path]?.rebase != nil else { return }
             guard await client.abortLosesWork(in: path) else { return try await abortRebase(client, path) }
             confirmation = Confirmation(
@@ -250,15 +253,13 @@ extension AppModel {
                 message: String(localized: "Goes back to how the branch was before the rebase. Files you fixed during the rebase will be lost. You can’t undo this."),
                 button: "Abort"
             ) { [self] in
-                if worktreePath == path { enqueue { [self] in try await abortRebase($0, $1) } }
+                if worktreePath == path { enqueue(failure) { [self] in try await abortRebase($0, $1) } }
             }
         }
     }
 
     private func abortRebase(_ client: GitClient, _ path: String) async throws {
-        do { try await client.abortRebase(in: path) } catch let error as GitError {
-            return reportFailure(String(localized: "Couldn’t abort the rebase."), error)
-        }
+        try await client.abortRebase(in: path)
         show(toast: String(localized: "Went back to before the rebase"))
     }
 
@@ -273,8 +274,12 @@ extension AppModel {
         applyUndo(direction)
     }
 
+    static func failure(_ direction: UndoDirection) -> String {
+        direction == .undo ? String(localized: "Couldn’t undo") : String(localized: "Couldn’t redo")
+    }
+
     private func applyUndo(_ direction: UndoDirection, confirmed: UndoEntry.ID? = nil) {
-        enqueue { [self] client, path in
+        enqueue(Self.failure(direction)) { [self] client, path in
             guard let entry = undoHistories[path]?.next(direction) else {
                 return show(toast: direction == .undo ? String(localized: "Nothing to undo") : String(localized: "Nothing to redo"))
             }

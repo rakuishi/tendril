@@ -44,7 +44,7 @@ extension AppModel {
     /// 一覧と状態を読み直し、リモートの最新の状態も取得する
     func reload() {
         rescan()
-        start(.fetch, failure: String(localized: "Couldn’t fetch.")) { [self] client, path in
+        start(.fetch, failure: String(localized: "Couldn’t fetch")) { [self] client, path in
             guard await client.hasRemote(in: path) else { return }
             try await client.fetch(in: path)
             show(toast: String(localized: "Fetched"))
@@ -53,7 +53,7 @@ extension AppModel {
 
     func pull(evenIfRewritten: Bool = false) {
         guard canPull else { return }
-        start(.pull, failure: String(localized: "Couldn’t finish the pull.")) { [self] client, path in
+        start(.pull, failure: String(localized: "Couldn’t finish the pull")) { [self] client, path in
             let result = try await client.pull(evenIfRewritten: evenIfRewritten, in: path)
             if [.updated, .changesConflicted].contains(result) { amendMessages[path] = nil }
             switch result {
@@ -62,15 +62,16 @@ extension AppModel {
                 confirmation = Confirmation(
                     title: String(localized: "Force push instead of pulling?"),
                     message: String(localized: "“\(target.name)” only has the commits from before you amended or rebased. Pulling brings them back and may cause conflicts. A force push replaces them with yours.")
-                        + "\n" + String(localized: "You can undo a force push with ⌘Z until you quit the app."),
+                        + "\n\n" + String(localized: "You can undo a force push with ⌘Z until you quit the app."),
                     button: "Force Push",
                     alternative: (String(localized: "Pull Anyway"), { [self] in if worktreePath == path { pull(evenIfRewritten: true) } })
                 ) { [self] in if worktreePath == path { push(to: target, force: true) } }
             case .upToDate: show(toast: String(localized: "Already up to date"))
             case .updated: show(toast: String(localized: "Pulled"))
             case .changesConflicted:
-                errorOffersTerminal = true
-                errorMessage = String(localized: "Pulled, but your uncommitted changes conflict with the new commits. Fix the conflicted files. The original changes are also in the stash named “autostash”.")
+                self.failure = Failure(
+                    title: String(localized: "Your uncommitted changes conflict"),
+                    message: String(localized: "The pull finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”."), offersTerminal: true)
             }
         }
     }
@@ -80,14 +81,14 @@ extension AppModel {
         Task {
             let target: PushTarget
             do { target = try await client.pushTarget(in: path) } catch {
-                return reportFailure(String(localized: "Couldn’t push."), error)
+                return reportFailure(String(localized: "Couldn’t push"), error)
             }
             guard worktreePath == path else { return }
             if force {
                 confirmation = Confirmation(
                     title: String(localized: "Force push to “\(target.name)”?"),
                     message: String(localized: "Replaces the remote branch with yours. Commits that are only on the remote will be removed from it.")
-                        + "\n" + String(localized: "You can undo this with ⌘Z until you quit the app."),
+                        + "\n\n" + String(localized: "You can undo this with ⌘Z until you quit the app."),
                     button: "Force Push") { [self] in if worktreePath == path { push(to: target, force: true) } }
             } else if let upstream = target.replacedUpstream {
                 confirmation = Confirmation(
@@ -101,7 +102,7 @@ extension AppModel {
     }
 
     private func push(to target: PushTarget, force: Bool) {
-        start(.push, failure: String(localized: "Couldn’t push.")) { [self] client, path in
+        start(.push, failure: String(localized: "Couldn’t push")) { [self] client, path in
             // 確認の間にブランチが変わっていたら、別のブランチを送ってしまう
             guard try await client.pushTarget(in: path) == target else { return }
             switch try await client.push(target, force: force, in: path) {
@@ -123,7 +124,7 @@ extension AppModel {
             button: direction == .undo ? String(localized: "Undo") : String(localized: "Redo")
         ) { [self] in
             guard worktreePath == path else { return }
-            start(.push, failure: String(localized: "Couldn’t push.")) { [self] client, path in
+            start(.push, failure: Self.failure(direction)) { [self] client, path in
                 guard undoHistories[path]?.next(direction)?.id == entry.id else { return }
                 try await client.apply(entry, direction, in: path)
                 undoHistories[path]?.move(direction)

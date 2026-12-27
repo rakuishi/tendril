@@ -50,8 +50,9 @@ extension AppModel {
                 if local.isHead || local.worktreePath == nil { select(sidebar: .ref(local.refName)) }
                 activate(.ref(local.refName))
             case .unrelated(let name):
-                errorMessage = String(localized: "You already have a branch named “\(name)”, but it doesn’t track “\(branch.name)”.") + "\n\n"
-                    + String(localized: "To bring it in under another name, drag “\(branch.name)” onto the Branches heading.")
+                failure = Failure(
+                    title: String(localized: "Couldn’t check out “\(branch.name)”"),
+                    message: String(localized: "The upstream of your branch “\(name)” isn’t “\(branch.name)”.\nTo use another name, drag “\(branch.name)” onto “Branches”."))
             }
         } else if branch.isHead {
             return
@@ -65,32 +66,26 @@ extension AppModel {
     func goToWorktree(of branch: Branch) {
         guard let path = branch.worktreePath else { return }
         if repositories.flatMap(\.worktrees).first(where: { $0.path == path })?.isMissing == true {
-            errorMessage = String(localized: "The folder of this Worktree is gone: \(path)") + "\n\n"
-                + String(localized: "To use the branch again, right-click the dimmed Worktree on the left and remove it from the list.")
+            failure = Failure(
+                title: String(localized: "Couldn’t go to the Worktree"),
+                message: String(localized: "Its folder is gone:\n\((path as NSString).abbreviatingWithTildeInPath)") + "\n\n"
+                    + String(localized: "To use this branch again, right-click the Worktree in the list and choose “Remove from List…”."))
         } else {
             select(worktree: path)
         }
     }
 
     private func switchBranch(to name: String) {
-        enqueue { [self] client, path in
-            do {
-                record(try await client.switchBranch(to: name, in: path), at: path)
-            } catch where !(error is CancellationError) {
-                return reportFailure(String(localized: "Couldn’t switch to “\(name)”. Nothing was changed."), error)
-            }
+        enqueue(String(localized: "Couldn’t switch to “\(name)”")) { [self] client, path in
+            record(try await client.switchBranch(to: name, in: path), at: path)
             endAmending(at: path)
             show(toast: String(localized: "Switched to “\(name)”"))
         }
     }
 
     func createBranch(_ name: String, from start: BranchStart, switching: Bool) {
-        enqueue { [self] client, path in
-            do {
-                record(try await client.createBranch(name, from: start, switching: switching, in: path), at: path)
-            } catch where !(error is CancellationError) {
-                return reportFailure(String(localized: "Couldn’t create “\(name)”. Nothing was changed."), error)
-            }
+        enqueue(String(localized: "Couldn’t create “\(name)”")) { [self] client, path in
+            record(try await client.createBranch(name, from: start, switching: switching, in: path), at: path)
             if switching { endAmending(at: path) }
             if worktreePath == path { reveal(branch: name) }
             show(toast: switching ? String(localized: "Created and switched to “\(name)”") : String(localized: "Created “\(name)”"))
@@ -105,7 +100,7 @@ extension AppModel {
             guard worktreePath == path else { return }
             confirmation = Confirmation(
                 title: String(localized: "Delete “\(branch.name)”?"),
-                message: String(localized: "It has commits that haven’t been merged or pushed.") + "\n"
+                message: String(localized: "It has commits that haven’t been merged or pushed.") + "\n\n"
                     + String(localized: "You can undo this with ⌘Z until you quit the app."),
                 button: String(localized: "Delete Branch")) { [self] in deleteBranchNow(branch, at: path) }
         }
@@ -113,12 +108,8 @@ extension AppModel {
 
     private func deleteBranchNow(_ branch: Branch, at path: String) {
         guard worktreePath == path else { return }
-        enqueue { [self] client, path in
-            do {
-                record(try await client.deleteBranch(branch, in: path), at: path)
-            } catch where !(error is CancellationError) {
-                return reportFailure(String(localized: "Couldn’t delete “\(branch.name)”."), error)
-            }
+        enqueue(String(localized: "Couldn’t delete “\(branch.name)”")) { [self] client, path in
+            record(try await client.deleteBranch(branch, in: path), at: path)
             show(toast: String(localized: "Deleted “\(branch.name)”"))
         }
     }
@@ -178,13 +169,9 @@ extension AppModel {
     /// 作ったあとも今の場所に残る。すぐに ⌘Z で戻せるようにするため
     private func createWorktree(named name: String, _ work: @escaping (GitClient, String, String) async throws -> UndoEntry) {
         show(toast: String(localized: "Creating a Worktree…"))
-        enqueue { [self] client, path in
+        enqueue(String(localized: "Couldn’t create the Worktree")) { [self] client, path in
             guard let target = newWorktreePath(for: name), worktreePath == path else { return }
-            do {
-                record(try await work(client, target, path), at: path)
-            } catch where !(error is CancellationError) {
-                return reportFailure(String(localized: "Couldn’t create the Worktree."), error)
-            }
+            record(try await work(client, target, path), at: path)
             await reloadRepository(at: path)
             show(toast: String(localized: "Created a Worktree for “\(name)”"))
         }
@@ -204,26 +191,27 @@ extension AppModel {
         guard !tree.isMissing else {
             confirmation = Confirmation(
                 title: String(localized: "Remove the Worktree “\(tree.title)” from the list?"),
-                message: String(localized: "Its folder is gone: \(name)") + "\n" + String(localized: "The branch and its commits stay. You can’t undo this."),
+                message: String(localized: "Its folder is gone:\n\(name)") + "\n\n" + String(localized: "The branch and its commits stay. You can’t undo this."),
                 button: String(localized: "Remove from List")) { [self] in forget(tree, host: host) }
             return
         }
         Task {
             let check: WorktreeRemovalCheck
             do { check = try await client.checkRemoval(of: tree, in: host) } catch {
-                return reportFailure(String(localized: "Couldn’t check the Worktree."), error)
+                return reportFailure(String(localized: "Couldn’t check the Worktree"), error)
             }
-            var lines = [String(localized: "Deletes this folder, including files that git ignores: \(name)")]
+            var lines: [String] = []
             if check.changes > 0 { lines.append(String(localized: "\(check.changes) files have uncommitted changes. You can’t get them back.")) }
             if check.isInterrupted { lines.append(String(localized: "A merge or rebase in progress will be lost.")) }
             if check.hasLooseCommits { lines.append(String(localized: "It has commits that aren’t on any branch.")) }
-            lines.append(String(localized: "⌘Z brings back the Worktree, but not uncommitted changes or ignored files."))
+            let message = [String(localized: "Deletes this folder, including files that git ignores:\n\(name)"), lines.joined(separator: "\n"),
+                           String(localized: "⌘Z brings back the Worktree, but not uncommitted changes or ignored files.")]
             var alternative: (button: String, action: @MainActor () -> Void)?
             if let branch = check.mergedBranch {
                 alternative = (String(localized: "Delete Worktree and Branch"), { [self] in delete(tree, branch: branch, force: check.losesWork, host: host) })
             }
             confirmation = Confirmation(
-                title: String(localized: "Delete the Worktree “\(tree.title)”?"), message: lines.joined(separator: "\n"),
+                title: String(localized: "Delete the Worktree “\(tree.title)”?"), message: message.filter { !$0.isEmpty }.joined(separator: "\n\n"),
                 button: String(localized: "Delete Worktree"), alternative: alternative
             ) { [self] in delete(tree, branch: nil, force: check.losesWork, host: host) }
         }
@@ -235,12 +223,12 @@ extension AppModel {
         select(worktree: host)
         guard worktreePath == host else { return }
         show(toast: String(localized: "Deleting the Worktree…"))
-        enqueue { [self] client, path in
+        enqueue(String(localized: "Couldn’t delete the Worktree")) { [self] client, path in
             let entry: UndoEntry?
-            do { entry = try await client.deleteWorktree(tree, force: force, branch: branch, in: path) } catch where !(error is CancellationError) {
+            do { entry = try await client.deleteWorktree(tree, force: force, branch: branch, in: path) } catch {
                 await reloadRepository(at: path)
                 if let previous, worktreePath == host { select(worktree: previous) }
-                return reportFailure(String(localized: "Couldn’t delete the Worktree."), error)
+                throw error
             }
             record(entry, at: path)
             undoHistories[tree.path] = nil
@@ -254,7 +242,7 @@ extension AppModel {
     private func forget(_ tree: Worktree, host: String) {
         select(worktree: host)
         guard worktreePath == host else { return }
-        enqueue { [self] client, path in
+        enqueue(String(localized: "Couldn’t remove the Worktree from the list")) { [self] client, path in
             try await client.forgetWorktree(tree, in: path)
             await reloadRepository(at: path)
         }

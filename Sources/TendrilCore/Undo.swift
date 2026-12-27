@@ -4,8 +4,10 @@ import Foundation
 /// 利用者にそのまま見せる失敗の理由
 public struct OperationError: Error, LocalizedError, Equatable, Sendable {
     public let message: String
+    /// 続きをターミナルで行う必要があるか
+    public let offersTerminal: Bool
     public var errorDescription: String? { message }
-    init(_ message: String) { self.message = message }
+    init(_ message: String, offersTerminal: Bool = false) { (self.message, self.offersTerminal) = (message, offersTerminal) }
 }
 
 /// 控えの置き場所。使われなくなったらフォルダごと消す
@@ -102,7 +104,7 @@ extension GitClient {
     /// 操作を取り消す、またはやり直す。記録したあとに外で変わっていたら、何もせずに失敗する。
     public func apply(_ entry: UndoEntry, _ direction: UndoDirection, in worktree: String) async throws {
         if let push = entry.push { return try await apply(push, direction, in: worktree) }
-        let changed = OperationError(String(localized: "Something changed after “\(entry.title)”. Stopped so that no changes are lost.", bundle: #bundle))
+        let changed = OperationError(String(localized: "Something changed after “\(entry.title)”. Nothing was done, so that no changes are lost.", bundle: #bundle))
         if let refs = entry.refs { return try await apply(refs, direction, orThrow: changed, in: worktree) }
         // 取り消しで一覧に戻すスタッシュは今は無く、消すスタッシュは今もあるはず
         let addsStash = entry.stash.map { $0.isAdded == (direction == .redo) } ?? false
@@ -250,7 +252,7 @@ extension GitClient {
             if let found = type(worktree + "/" + parent), found != .typeDirectory { blocked = true }
             parent = (parent as NSString).deletingLastPathComponent
         }
-        if blocked { throw OperationError(String(localized: "Stopped because another file or folder is at “\(path)”.", bundle: #bundle)) }
+        if blocked { throw OperationError(String(localized: "Another file or folder is at “\(path)”.", bundle: #bundle)) }
     }
 
     /// git と同じく、空になったフォルダは残さない。rmdir は空のときだけ成功する

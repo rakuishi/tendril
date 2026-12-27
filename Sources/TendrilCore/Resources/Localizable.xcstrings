@@ -11,22 +11,42 @@
         }
       }
     },
-    "“%@” has changes you haven’t brought in. Stopped so that they aren’t overwritten." : {
+    "“%@” can’t be used as a branch name." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」に、まだ取り込んでいない変更があります。上書きしないよう、中止しました。"
+            "value" : "'%@' は Branch 名に使えません。"
           }
         }
       }
     },
-    "“%@” has commits that aren’t in your branch. Pull first. If you amended or rebased on purpose, hold ⌥ and click Push to force push." : {
+    "“%@” has changed. Check it again before deleting." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」に、手元のブランチには無い Commit があります。先に Pull してください。Amend や Rebase で意図して書き換えたのなら、⌥ を押しながら Push を押すと Force push できます。"
+            "value" : "'%@' の内容が変わっています。\n確認してから、もう一度削除してください。"
+          }
+        }
+      }
+    },
+    "“%@” has changes you haven’t brought in. Pull and check them first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' に、まだ取り込んでいない変更があります。\n\n先に Pull して確認してください。"
+          }
+        }
+      }
+    },
+    "“%@” has commits you don’t have. Pull first.\nIf you just amended or rebased, hold ⌥ and click Push to force push." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' に、手元に無い Commit があります。\n先に Pull してください。\n\nAmend や Rebase をしたあとなら、⌥ を押しながら Push を押すと Force Push できます。"
           }
         }
       }
@@ -74,7 +94,17 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Merge や Rebase の途中です。先に終わらせてください。"
+            "value" : "Merge か Rebase の途中です。\n先に終わらせてください。"
+          }
+        }
+      }
+    },
+    "Another file or folder is at “%@”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' の場所に、別のファイルかフォルダがあります。"
           }
         }
       }
@@ -84,7 +114,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ほかの git の操作が実行中です。終わってからもう一度試してください。"
+            "value" : "ほかの git の操作が実行中です。\n終わってから、もう一度試してください。"
           }
         }
       }
@@ -114,7 +144,27 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Push する前に、ブランチをチェックアウトしてください。"
+            "value" : "先に Branch を Checkout してください。"
+          }
+        }
+      }
+    },
+    "Couldn’t connect to the remote. Check your network, then try again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote に接続できません。\nネットワークを確認して、もう一度試してください。"
+          }
+        }
+      }
+    },
+    "Couldn’t find the remote repository. Check its URL and your access." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote の Repository が見つかりません。\nURL と、アクセス権を確認してください。"
           }
         }
       }
@@ -129,12 +179,72 @@
         }
       }
     },
-    "Couldn’t tell which remote to push to. Push once from Terminal with “git push -u”." : {
+    "Couldn’t sign in to the remote. Run “git fetch” once in Terminal and sign in." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "どの Remote に Push するか決められませんでした。一度ターミナルから「git push -u」で Push してください。"
+            "value" : "Remote にログインできません。\nターミナルで一度 git fetch を実行して、ログインしてください。"
+          }
+        }
+      }
+    },
+    "Couldn’t sign the commit. Check your signing settings in Terminal." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit に署名できません。\nターミナルで署名の設定を確認してください。"
+          }
+        }
+      }
+    },
+    "Couldn’t tell which remote to push to. Run “git push -u” once in Terminal." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push 先の Remote を決められません。\nターミナルで一度 git push -u を実行してください。"
+          }
+        }
+      }
+    },
+    "Create Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch の作成"
+          }
+        }
+      }
+    },
+    "Create Worktree" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree の作成"
+          }
+        }
+      }
+    },
+    "Delete Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch の削除"
+          }
+        }
+      }
+    },
+    "Delete Worktree" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree の削除"
           }
         }
       }
@@ -170,6 +280,16 @@
       }
     },
     "exit code %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了コード %lld"
+          }
+        }
+      }
+    },
+    "Exit code %lld" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -239,12 +359,12 @@
         }
       }
     },
-    "Something changed after “%@”. Stopped so that no changes are lost." : {
+    "Something changed after “%@”. Nothing was done, so that no changes are lost." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」のあとに、ほかの操作で状態が変わっています。変更を失わないよう、中止しました。"
+            "value" : "「%@」のあとに、状態が変わっています。\n変更を失わないよう、何もしませんでした。"
           }
         }
       }
@@ -259,12 +379,12 @@
         }
       }
     },
-    "Stopped because another file or folder is at “%@”." : {
+    "Switch Branch" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」の場所に別のファイルやフォルダがあるため、中止しました。"
+            "value" : "Branch の切り替え"
           }
         }
       }
@@ -284,7 +404,47 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ファイルの内容が変わっています。新しい Diff を確認してから、もう一度操作してください。"
+            "value" : "ファイルの内容が変わっています。\n新しい Diff を確認して、もう一度操作してください。"
+          }
+        }
+      }
+    },
+    "The folder is back, so nothing was removed." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダが見つかったので、一覧から外しませんでした。"
+          }
+        }
+      }
+    },
+    "The rebase stopped because of conflicts.\nFix the files, then run “git rebase --continue” in Terminal. To go back, click Abort." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict したため、Rebase が止まっています。\n\nファイルを直して、ターミナルで git rebase --continue を実行してください。\nやめるときは、Abort を押します。"
+          }
+        }
+      }
+    },
+    "The remote refused the push, for example because the branch is protected." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote に拒否されました。\nBranch が保護されているなど、Remote 側の設定を確認してください。"
+          }
+        }
+      }
+    },
+    "The Worktree “%@” has files that would be lost. To delete it anyway, right-click it in the list." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree '%@' に、消えると戻せないファイルがあります。\n\nそれでも削除するには、一覧で右クリックしてください。"
           }
         }
       }
@@ -304,7 +464,17 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次のファイルが競合しています："
+            "value" : "次のファイルが Conflict します："
+          }
+        }
+      }
+    },
+    "These files have uncommitted changes that would be overwritten. Commit or stash them first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のファイルの未コミットの変更が上書きされます。\n先に Commit か Stash をしてください。"
           }
         }
       }
@@ -349,6 +519,16 @@
         }
       }
     },
+    "This server hasn’t been verified yet. Run “git fetch” once in Terminal and check it." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続先のサーバーをまだ確認していません。\nターミナルで一度 git fetch を実行して、確認してください。"
+          }
+        }
+      }
+    },
     "This stash no longer exists." : {
       "localizations" : {
         "ja" : {
@@ -369,112 +549,12 @@
         }
       }
     },
-    "The rebase stopped because of conflicts. Fix the files, then run “git rebase --continue” in Terminal. To go back, click Abort at the top of the sidebar." : {
+    "Your name and email for commits aren’t set. Set user.name and user.email with git config in Terminal." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "競合したため、Rebase が途中で止まっています。ファイルを直してから、ターミナルで「git rebase --continue」を実行してください。元に戻すには、サイドバーの一番上の Abort を押します。"
-          }
-        }
-      }
-    },
-    "Switch Branch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ブランチの切り替え"
-          }
-        }
-      }
-    },
-    "Create Branch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ブランチの作成"
-          }
-        }
-      }
-    },
-    "Delete Branch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ブランチの削除"
-          }
-        }
-      }
-    },
-    "Create Worktree" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree の作成"
-          }
-        }
-      }
-    },
-    "Delete Worktree" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree の削除"
-          }
-        }
-      }
-    },
-    "These files have uncommitted changes that would be overwritten. Commit or stash them first." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "次のファイルの未コミットの変更が上書きされてしまいます。先に Commit か Stash をしてください。"
-          }
-        }
-      }
-    },
-    "“%@” can’t be used as a branch name." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」はブランチ名に使えません。"
-          }
-        }
-      }
-    },
-    "“%@” has changed. Check it again before deleting." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」の内容が変わっています。もう一度確かめてから削除してください。"
-          }
-        }
-      }
-    },
-    "The folder is back, so nothing was removed." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォルダが見つかったので、一覧から外しませんでした。"
-          }
-        }
-      }
-    },
-    "The Worktree “%@” has files that would be lost. To delete it anyway, right-click it in the list." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree「%@」に、消えると戻せないファイルがあります。それでも削除するときは、一覧で右クリックしてください。"
+            "value" : "Commit に使う名前とメールアドレスが未設定です。\nターミナルの git config で、user.name と user.email を設定してください。"
           }
         }
       }

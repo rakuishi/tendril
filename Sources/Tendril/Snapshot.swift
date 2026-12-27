@@ -63,7 +63,7 @@ enum Snapshot {
                 model.select(sidebar: .stash(stash.sha)); await wait()
                 save(dir + "/4-stash.png")
             }
-            print("repositories=\(model.repositories.count) commits=\(model.commits.count) error=\(model.errorMessage ?? "なし")")
+            print("repositories=\(model.repositories.count) commits=\(model.commits.count) error=\(model.failure?.title ?? "なし")")
             exit(0)
         }
     }
@@ -157,7 +157,7 @@ enum Snapshot {
         let model = AppModel.shared
         let staged = model.files.map { $0.changes.count == 2 ? "−" : $0.staged != nil ? "✓" : "□" }.joined()
         let field = (responder as? MessageTextView).map { "\($0.field)" } ?? ""
-        return "ペイン\(pane.map { "\($0 + 1)" } ?? "?")\(field) 選択\(model.selectedPaths.count) 場所=\(model.worktree?.title ?? "") 項目=\(model.sidebarItem) 見出し=\(PaneFocus.shared.cursors) コミット=\(model.commit?.subject ?? "") ファイル=\(model.filePath ?? "") \(staged) 入力=\(model.commitMessage.debugDescription) amend=\(model.isAmending) HEAD=\(model.status.head?.prefix(7) ?? "なし") ↑\(model.status.ahead)↓\(model.status.behind) 上流=\(model.status.upstream ?? "なし") 実行中=\(model.remoteAction.map { "\($0)" } ?? "") スタッシュ=\(model.stashes.map(\.message)) 通知=\(model.toast ?? "") Rebase=\(model.status.rebase.map { "\($0.branch ?? "")\($0.step)/\($0.total) 競合\(model.status.conflictCount)" } ?? "") 作業場所=\(model.repository?.worktrees.map { $0.title + ($0.isMissing ? "（なし）" : "") } ?? []) 題名=\(NSApp.windows.first { $0.frame.width > 800 }?.subtitle ?? "") シート=\(model.newBranch.map { "\($0.source.text)→\($0.suggestedName)\($0.makesWorktree ? "＋Worktree" : "")" } ?? "") ドラッグ=\(model.dragged?.text ?? "") 確認=\(model.confirmation.map { "\($0.title) \($0.message) [\($0.button)][\($0.alternative?.button ?? "")]" } ?? "") エラー=\(model.errorMessage ?? "")"
+        return "ペイン\(pane.map { "\($0 + 1)" } ?? "?")\(field) 選択\(model.selectedPaths.count) 場所=\(model.worktree?.title ?? "") 項目=\(model.sidebarItem) 見出し=\(PaneFocus.shared.cursors) コミット=\(model.commit?.subject ?? "") ファイル=\(model.filePath ?? "") \(staged) 入力=\(model.commitMessage.debugDescription) amend=\(model.isAmending) HEAD=\(model.status.head?.prefix(7) ?? "なし") ↑\(model.status.ahead)↓\(model.status.behind) 上流=\(model.status.upstream ?? "なし") 実行中=\(model.remoteAction.map { "\($0)" } ?? "") スタッシュ=\(model.stashes.map(\.message)) 通知=\(model.toast ?? "") Rebase=\(model.status.rebase.map { "\($0.branch ?? "")\($0.step)/\($0.total) 競合\(model.status.conflictCount)" } ?? "") 作業場所=\(model.repository?.worktrees.map { $0.title + ($0.isMissing ? "（なし）" : "") } ?? []) 題名=\(NSApp.windows.first { $0.frame.width > 800 }?.subtitle ?? "") シート=\(model.newBranch.map { "\($0.source.text)→\($0.suggestedName)\($0.makesWorktree ? "＋Worktree" : "")" } ?? "") ドラッグ=\(model.dragged?.text ?? "") 確認=\(model.confirmation.map { "\($0.title) \($0.message) [\($0.button)][\($0.alternative?.button ?? "")]" } ?? "") エラー=\(model.failure.map { "〔\($0.title)〕\($0.message)\($0.offersTerminal ? "［ターミナル］" : "")" } ?? "")"
     }
 
     private static func send(_ name: String, isRepeat: Bool = false, releases: Bool = true) {

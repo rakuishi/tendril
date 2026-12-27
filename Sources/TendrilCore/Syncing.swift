@@ -86,7 +86,7 @@ extension GitClient {
             _ = try await runner.run(["rebase", "-q", "--autostash"], in: worktree)
         } catch let error as GitError {
             guard await isOperationInProgress(in: worktree) else { throw error }
-            throw OperationError(String(localized: "The rebase stopped because of conflicts. Fix the files, then run “git rebase --continue” in Terminal. To go back, click Abort at the top of the sidebar.", bundle: #bundle))
+            throw OperationError(String(localized: "The rebase stopped because of conflicts.\nFix the files, then run “git rebase --continue” in Terminal. To go back, click Abort.", bundle: #bundle), offersTerminal: true)
         }
         // 退避した変更を戻せなかったとき、git は成功として終わり、スタッシュに残す
         if try await stashes(in: worktree).first?.sha != stash, try await !status(in: worktree).unstaged.filter({ $0.kind == .conflicted }).isEmpty {
@@ -110,7 +110,7 @@ extension GitClient {
         if remotes.count == 1 { candidates += remotes }
         guard let remote = candidates.first(where: remotes.contains) else {
             throw OperationError(remotes.isEmpty ? String(localized: "This repository has no remote.", bundle: #bundle)
-                : String(localized: "Couldn’t tell which remote to push to. Push once from Terminal with “git push -u”.", bundle: #bundle))
+                : String(localized: "Couldn’t tell which remote to push to. Run “git push -u” once in Terminal.", bundle: #bundle), offersTerminal: !remotes.isEmpty)
         }
         guard let upstreamRemote, let merge else {
             return PushTarget(remote: remote, branch: branch, replacedUpstream: nil, setsUpstream: true)
@@ -167,8 +167,8 @@ extension GitClient {
             // [remote rejected] は、リモート側の決まり（ブランチの保護など）で断られたもの。理由は git の出力にある
             guard error.stderr.contains("! [rejected]") else { throw error }
             throw OperationError(["(fetch first)", "(non-fast-forward)"].contains { error.stderr.contains($0) }
-                ? String(localized: "“\(target.name)” has commits that aren’t in your branch. Pull first. If you amended or rebased on purpose, hold ⌥ and click Push to force push.", bundle: #bundle)
-                : String(localized: "“\(target.name)” has changes you haven’t brought in. Stopped so that they aren’t overwritten.", bundle: #bundle))
+                ? String(localized: "“\(target.name)” has commits you don’t have. Pull first.\nIf you just amended or rebased, hold ⌥ and click Push to force push.", bundle: #bundle)
+                : String(localized: "“\(target.name)” has changes you haven’t brought in. Pull and check them first.", bundle: #bundle))
         }
     }
 }

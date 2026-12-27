@@ -45,7 +45,7 @@ extension GitClient {
                     let conflicts = try await status(in: worktree).unstaged.filter { $0.kind == .conflicted }.map(\.path)
                     guard !conflicts.isEmpty else { throw error }
                     throw OperationError(String(localized: "These files conflict:", bundle: #bundle) + "\n"
-                        + conflicts.prefix(10).joined(separator: "\n") + (conflicts.count > 10 ? "\n…" : ""))
+                        + conflicts.prefix(10).joined(separator: "\n") + (conflicts.count > 10 ? "\n…" : ""), offersTerminal: true)
                 }
             }
         }

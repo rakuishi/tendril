@@ -114,8 +114,7 @@ final class AppModel {
     @ObservationIgnored var undoHistories: [String: UndoHistory] = [:]
     @ObservationIgnored var operationTask: Task<Void, Never>?
 
-    var errorMessage: String?
-    var errorOffersTerminal = false
+    var failure: Failure?
 
     @ObservationIgnored private var limit = pageSize
     @ObservationIgnored private var scanTask: Task<Void, Never>?
@@ -183,7 +182,7 @@ final class AppModel {
             recentForOrder = recent
             isScanning = false
             if !result.failures.isEmpty {
-                errorMessage = String(localized: "Some repositories couldn’t be read") + "\n" + result.failures.joined(separator: "\n")
+                failure = Failure(title: String(localized: "Some repositories couldn’t be read"), message: result.failures.joined(separator: "\n"))
             }
             if worktree == nil {
                 let last = defaults.string(forKey: "lastWorktree")
@@ -468,8 +467,8 @@ final class AppModel {
     }
 
     func report(_ error: Error) {
-        if error is CancellationError || Task.isCancelled { return }
-        errorMessage = error.localizedDescription
+        if Task.isCancelled { return }
+        reportFailure(String(localized: "Couldn’t read the repository"), error)
     }
 
     func togglePin(_ repo: Repository) { pinned.formSymmetricDifference([repo.path]) }
@@ -488,9 +487,10 @@ final class AppModel {
         process.terminationHandler = { process in
             guard process.terminationStatus != 0 else { return }
             Task { @MainActor in
-                AppModel.shared.errorMessage = String(localized: "Couldn’t open with “\(app)”. Check the app name in Settings (⌘,).")
+                AppModel.shared.failure = Failure(title: String(localized: "Couldn’t open “\(app)”"),
+                                                  message: String(localized: "Check the app name in Settings (⌘,)."))
             }
         }
-        do { try process.run() } catch { errorMessage = error.localizedDescription }
+        do { try process.run() } catch { reportFailure(String(localized: "Couldn’t open “\(app)”"), error) }
     }
 }
