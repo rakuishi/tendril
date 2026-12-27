@@ -226,7 +226,7 @@ final class AppModel {
             defaults.set(path, forKey: "lastWorktree")
             watch(path)
             refresh()
-            AvatarStore.shared.load(worktree: path, client: client)
+            loadAvatars()
             // 行き来するたびに問い合わせない
             loadPullRequests(ifOlderThan: .seconds(60))
         }
@@ -395,6 +395,7 @@ final class AppModel {
                 remoteOnly = missing
                 hasMoreCommits = result.count >= limit
                 isLoadingCommits = false
+                loadAvatars()
                 if commit == nil {
                     commitSHA = nil
                     select(commit: result.first { $0.sha == tip }?.sha ?? result.first?.sha)

@@ -432,7 +432,41 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
          {"commit":{"author":{"email":"b@example.com"}},"author":null},
          {"commit":{"author":{"email":"c@example.com"}},"author":{"avatar_url":"https://evil.example/u/1"}}]
         """
-        #expect(GitHubAvatars.parse(Data(json.utf8)).keys.sorted() == ["a@example.com"])
+        let page = GitHubAvatars.parse(Data(json.utf8))
+        #expect(page?.urls.keys.sorted() == ["a@example.com"] && page?.count == 3)
+        #expect(GitHubAvatars.parse(Data(#"{"message":"Not Found"}"#.utf8)) == nil)
+    }
+
+    /// 100 件そろっていれば続きがある。失敗は、空の結果と区別する
+    @Test func loadsPagesWithGh() async throws {
+        let s = try Sandbox(), gh = s.root + "/gh"
+        func install(_ script: String) throws {
+            try "#!/bin/bash\n\(script)\n".write(toFile: gh, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: gh)
+        }
+        let github = GitHubAvatars(client: GitClient(), gh: gh)
+        try install("""
+        item='{"commit":{"author":{"email":"a@example.com"}},"author":{"avatar_url":"https://avatars.githubusercontent.com/u/1"}}'
+        case "$*" in *"page=2") echo "[$item]";; *) printf '['; for i in {1..99}; do printf '%s,' "$item"; done; echo "$item]";; esac
+        """)
+        #expect(await github.load(repository: "o/r", page: 1)?.hasMore == true)
+        #expect(await github.load(repository: "o/r", page: 2)?.hasMore == false)
+        try install("exit 1")
+        #expect(await github.load(repository: "o/r", page: 2) == nil)
+    }
+
+    @Test func cachesOnDisk() throws {
+        let s = try Sandbox()
+        let cache = AvatarCache(directory: URL(fileURLWithPath: s.root + "/cache"))
+        let url = try #require(URL(string: "https://avatars.githubusercontent.com/u/1?v=4"))
+        #expect(cache.urls().isEmpty && cache.image(for: url) == nil)
+        let key = AvatarCache.key("A@example.com")
+        #expect(key == AvatarCache.key("a@example.com") && !key.contains("example"))
+        cache.save([key: url, "x": try #require(URL(string: "https://evil.example/u/1"))])
+        #expect(cache.urls() == [key: url])
+        cache.store(Data([1]), for: url)
+        #expect(cache.image(for: url)?.data == Data([1]) && cache.image(for: url)?.isStale == false)
+        #expect(cache.image(for: url, now: .now + AvatarCache.lifetime + 60)?.isStale == true)
     }
 }
 

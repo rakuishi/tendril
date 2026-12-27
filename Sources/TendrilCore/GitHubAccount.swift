@@ -23,7 +23,7 @@ public struct GitHubAccount: Equatable, Sendable {
         struct User: Decodable { let login: String, name: String?, avatar_url: String? }
         let user = try JSONDecoder().decode(User.self, from: data)
         let name = user.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let avatar = user.avatar_url.flatMap(URL.init(string:)).flatMap { $0.scheme == "https" && $0.host == "avatars.githubusercontent.com" ? $0 : nil }
+        let avatar = user.avatar_url.flatMap(URL.init(string:)).flatMap { GitHubAvatars.isAvatar($0) ? $0 : nil }
         return GitHubAccount(login: user.login, name: name.isEmpty ? user.login : name, avatar: avatar)
     }
 }

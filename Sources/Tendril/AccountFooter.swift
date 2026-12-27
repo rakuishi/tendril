@@ -12,8 +12,11 @@ extension AppModel {
             let result: GitHubAccount?
             do { result = try await GitHubAccount.load(gh: gh) } catch { return }
             guard gh == ghPath else { return }
-            // 未ログインのままでは PR も取れていないので、ログインしたら取り直す
-            if isSignedOut, result != nil { loadPullRequests() }
+            // 未ログインのままでは、PR も非公開リポジトリのアバターも取れていないので、ログインしたら取り直す
+            if isSignedOut, result != nil {
+                loadPullRequests()
+                loadAvatars(retriesNow: true)
+            }
             account = result
             isSignedOut = result == nil
         }

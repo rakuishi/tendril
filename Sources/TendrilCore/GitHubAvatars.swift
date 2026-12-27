@@ -4,8 +4,12 @@ import Foundation
 /// メールアドレスは外部に送らない。GitHub に送るのは「どのリポジトリか」だけ。
 public struct GitHubAvatars: Sendable {
     let client: GitClient
+    let gh: String
 
-    public init(client: GitClient) { self.client = client }
+    public init(client: GitClient, gh: String = GitHubPullRequests.defaultPath) {
+        self.client = client
+        self.gh = gh
+    }
 
     /// origin が github.com なら "owner/repo" を返す
     public func repository(in worktree: String) async -> String? {
@@ -13,18 +17,31 @@ public struct GitHubAvatars: Sendable {
         return Self.repository(fromRemote: String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    /// 最近のコミット 100 件から、メールアドレス（小文字）→ アイコンの URL を作る
-    public func load(repository: String) async -> [String: URL] {
-        let path = "repos/\(repository)/commits?per_page=100"
-        // ログイン済みの gh があれば、非公開のリポジトリも読める
-        for gh in ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"] where FileManager.default.isExecutableFile(atPath: gh) {
-            if let data = try? await GitRunner.execute(gh, ["api", path], in: NSHomeDirectory()) { return Self.parse(data) }
-        }
-        guard let url = URL(string: "https://api.github.com/" + path),
-              let (data, response) = try? await URLSession.shared.data(from: url),
-              (response as? HTTPURLResponse)?.statusCode == 200 else { return [:] }
-        return Self.parse(data)
+    /// コミット 100 件分の、メールアドレス（小文字）→ アイコンの URL
+    public struct Page: Sendable {
+        public let urls: [String: URL]
+        /// 続きを取れるか。公開 API は 1 時間に 60 回までなので、最初の 100 件だけにする
+        public let hasMore: Bool
     }
+
+    /// 新しいコミットから順に 100 件ずつ調べる。失敗したら nil
+    public func load(repository: String, page: Int) async -> Page? {
+        let path = "repos/\(repository)/commits?per_page=\(Self.pageSize)&page=\(page)"
+        // ログイン済みの gh があれば、非公開のリポジトリも読める
+        if FileManager.default.isExecutableFile(atPath: gh),
+           let data = try? await GitRunner.execute(gh, ["api", "--hostname", "github.com", path], in: NSHomeDirectory()),
+           let (urls, count) = Self.parse(data) {
+            return Page(urls: urls, hasMore: count == Self.pageSize)
+        }
+        guard page == 1, let url = URL(string: "https://api.github.com/" + path),
+              let (data, response) = try? await URLSession.shared.data(from: url),
+              (response as? HTTPURLResponse)?.statusCode == 200, let (urls, _) = Self.parse(data) else { return nil }
+        return Page(urls: urls, hasMore: false)
+    }
+
+    private static let pageSize = 100
+
+    static func isAvatar(_ url: URL) -> Bool { url.scheme == "https" && url.host == "avatars.githubusercontent.com" }
 
     static func repository(fromRemote remote: String) -> String? {
         for prefix in ["git@github.com:", "https://github.com/", "ssh://git@github.com/"] where remote.hasPrefix(prefix) {
@@ -46,19 +63,20 @@ public struct GitHubAvatars: Sendable {
         return URL(string: "https://avatars.githubusercontent.com/u/\(id)")
     }
 
-    static func parse(_ data: Data) -> [String: URL] {
+    static func parse(_ data: Data) -> (urls: [String: URL], count: Int)? {
         struct Item: Decodable {
             struct Detail: Decodable { struct Author: Decodable { let email: String? }; let author: Author? }
             struct User: Decodable { let avatar_url: String? }
             let commit: Detail
             let author: User?
         }
+        guard let items = try? JSONDecoder().decode([Item].self, from: data) else { return nil }
         var result: [String: URL] = [:]
-        for item in (try? JSONDecoder().decode([Item].self, from: data)) ?? [] {
+        for item in items {
             guard let email = item.commit.author?.email, let text = item.author?.avatar_url,
-                  let url = URL(string: text), url.scheme == "https", url.host == "avatars.githubusercontent.com" else { continue }
+                  let url = URL(string: text), isAvatar(url) else { continue }
             result[email.lowercased()] = url
         }
-        return result
+        return (result, items.count)
     }
 }
