@@ -192,16 +192,15 @@ final class CommitCell: NSTableCellView {
 
     private func draw(label: RefLabel, x: CGFloat, limit: CGFloat, selected: Bool) -> CGFloat {
         let color: NSColor = switch label.kind {
-        case .head: .controlAccentColor
-        case .local: .systemGreen
-        case .remote: .systemGray
-        case .tag: .systemOrange
+        case .head, .local: Palette.branches[0]
+        case .remote: Palette.remoteBranch
+        case .tag: Palette.modified
         }
         let font = NSFont.style(.subheadline, weight: label.kind == .head ? .bold : .medium)
         let width = min(ceil((label.name as NSString).size(withAttributes: [.font: font]).width) + 10, limit)
         let rect = NSRect(x: x, y: 6 + Self.inset, width: width, height: 17)
         let path = NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)
-        (selected ? NSColor.white.withAlphaComponent(0.25) : color.withAlphaComponent(0.2)).setFill()
+        (selected ? NSColor.white.withAlphaComponent(0.25) : color.withAlphaComponent(label.kind == .head ? Palette.headOpacity : 0.2)).setFill()
         path.fill()
         draw(label.name, in: NSRect(x: x + 5, y: 7 + Self.inset, width: width - 8, height: 15), font: font,
              color: selected ? .alternateSelectedControlTextColor : .labelColor)
@@ -226,20 +225,6 @@ final class CommitCell: NSTableCellView {
         initial.draw(at: NSPoint(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2), withAttributes: attributes)
     }
 
-    // 枝の色は、アプリのアイコンのつるから取る。手元の枝は緑、上流にだけある枝は先端の黄緑
-    private static func branchColor(light: Int, dark: Int) -> NSColor {
-        NSColor(name: nil) { appearance in
-            let hex = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
-            return NSColor(srgbRed: CGFloat(hex >> 16 & 0xff) / 255, green: CGFloat(hex >> 8 & 0xff) / 255,
-                           blue: CGFloat(hex & 0xff) / 255, alpha: 1)
-        }
-    }
-    private static let laneColors = [
-        branchColor(light: 0x2E9A5C, dark: 0x4DB87A), branchColor(light: 0x1669BA, dark: 0x4C86D9),
-        branchColor(light: 0x128F88, dark: 0x2FB5B0), branchColor(light: 0x187EB2, dark: 0x2F9CCB),
-    ]
-    private static let remoteOnlyColor = branchColor(light: 0xAEB520, dark: 0xD3D94A)
-
     /// a から b へ、色相の近いほうを回って変わる色。そのまま混ぜると、途中がくすむ
     private static func blend(_ a: NSColor, _ b: NSColor) -> NSGradient? {
         guard let a = a.usingColorSpace(.sRGB), let b = b.usingColorSpace(.sRGB) else { return nil }
@@ -261,7 +246,7 @@ final class CommitCell: NSTableCellView {
         func x(_ lane: Int) -> CGFloat { CGFloat(lane) * Self.laneWidth + 11 + Self.inset }
         // 上流にだけあるコミットの枝は、手元の枝と取り違えないよう色を分ける
         func color(_ lane: Int, _ isMarked: Bool) -> NSColor {
-            selected ? .white : isMarked ? Self.remoteOnlyColor : Self.laneColors[lane % Self.laneColors.count]
+            selected ? .white : isMarked ? Palette.remoteBranch : Palette.branches[lane % Palette.branches.count]
         }
         let dot: CGFloat = 4
         func curve(_ from: Int, _ to: Int, _ y1: CGFloat, _ y2: CGFloat) -> NSBezierPath {

@@ -108,7 +108,7 @@ struct FileRow: View {
     private var mark: (String, NSColor, String) {
         switch file.kind {
         case .added: ("A", Palette.added, String(localized: "Added"))
-        case .untracked: ("?", Palette.added, String(localized: "Untracked"))
+        case .untracked: ("?", Palette.untracked, String(localized: "Untracked"))
         case .modified: ("M", Palette.modified, String(localized: "Modified"))
         case .typeChanged: ("T", Palette.modified, String(localized: "Type changed"))
         case .deleted: ("D", Palette.removed, String(localized: "Deleted"))

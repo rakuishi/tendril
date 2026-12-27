@@ -241,7 +241,7 @@ struct HeadChip: View {
         Text(verbatim: "HEAD").font(.subheadline.weight(.medium))
             .foregroundStyle(isActive ? Color(nsColor: .alternateSelectedControlTextColor) : .primary)
             .padding(.horizontal, 5).frame(height: 17)
-            .background(isActive ? Color.white.opacity(0.25) : .accentColor.opacity(0.2), in: RoundedRectangle(cornerRadius: 4))
+            .background(isActive ? Color.white.opacity(0.25) : Color(nsColor: Palette.branches[0]).opacity(Palette.headOpacity), in: RoundedRectangle(cornerRadius: 4))
             .fixedSize()
             .accessibilityLabel("Current branch")
     }
