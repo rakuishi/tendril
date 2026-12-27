@@ -194,7 +194,7 @@ struct SidebarList: View {
         return row(.ref(branch.refName), icon: "git.branch", title: item.title, indent: indent) {
             AheadBehind(ahead: branch.ahead, behind: branch.behind)
             if branch.isHead { HeadChip() }
-            if isElsewhere { Image(systemName: "square.on.square").accessibilityLabel("Checked out in another Worktree") }
+            if isElsewhere { Image(icon: "git.worktree").accessibilityLabel("Checked out in another Worktree") }
         }
         .activates { model.activate(.ref(branch.refName)) }
         .draggable(branch: branch, model: model)

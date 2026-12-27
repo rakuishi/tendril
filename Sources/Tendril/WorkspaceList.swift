@@ -27,7 +27,7 @@ struct WorkspaceList: View {
     private func row(_ tree: Worktree, in repo: Repository) -> some View {
         let status = model.statuses[tree.path]
         let isPinned = model.pinned.contains(repo.path)
-        return SidebarRow(icon: tree.isMain ? "folder" : "square.on.square", title: repo.name, detail: tree.title,
+        return SidebarRow(icon: tree.isMain ? "folder" : "git.worktree", title: repo.name, detail: tree.title,
                           isSelected: tree.path == model.worktreePath, isDisabled: tree.isMissing,
                           action: { model.select(worktree: tree.path) }) {
             if isPinned { Image(systemName: "pin.fill").imageScale(.small).accessibilityLabel("Pinned") }
