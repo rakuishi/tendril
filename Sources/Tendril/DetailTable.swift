@@ -346,12 +346,12 @@ private final class MessageCell: NSTableCellView {
         add(commit.subject, .style(.title2, weight: .semibold), .labelColor, spacing: 0)
         let date = commit.date.formatted(date: .numeric, time: .shortened)
         add(commit.shortSHA, .code(.callout), .secondaryLabelColor, spacing: 4)
-        add(date + "　", .style(.callout), .secondaryLabelColor, spacing: 4)
+        add("", .style(.callout), .secondaryLabelColor, spacing: 4)
         let details = result.attributes(at: result.length - 1, effectiveRange: nil)
         result.append(avatar(of: commit, details))
         // アバターと名前の間を、空白 1 つより少し広げる
         result.append(NSAttributedString(string: " ", attributes: details.merging([.kern: 3]) { $1 }))
-        result.append(NSAttributedString(string: commit.author, attributes: details))
+        result.append(NSAttributedString(string: commit.author + "　" + date, attributes: details))
         for (i, line) in commit.body.components(separatedBy: "\n").enumerated() where !commit.body.isEmpty {
             add(line, .style(.body), .labelColor, spacing: i == 0 ? 10 : 0)
         }

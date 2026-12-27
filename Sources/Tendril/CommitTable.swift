@@ -195,6 +195,8 @@ final class CommitCell: NSTableCellView {
         Set(commits.map(\.author)).map { ceil(($0 as NSString).size(withAttributes: [.font: authorFont]).width) + 1 }.max() ?? 0
     }
 
+    private static let dateWidth = ceil((dateFormatter.string(from: .now) as NSString).size(withAttributes: [.font: NSFont.digits(.callout)]).width) + 1
+
     override var isFlipped: Bool { true }
     override var backgroundStyle: NSView.BackgroundStyle { didSet { needsDisplay = true } }
 
@@ -209,7 +211,7 @@ final class CommitCell: NSTableCellView {
         self.authorWidth = authorWidth
         let note = isRemoteOnly ? String(localized: "Only on the remote") : nil
         let date = Self.dateFormatter.string(from: commit.date)
-        toolTip = [commit.subject, commit.sha, "\(date)　\(commit.author)", note].compactMap { $0 }.joined(separator: "\n")
+        toolTip = [commit.subject, commit.sha, "\(commit.author)　\(date)", note].compactMap { $0 }.joined(separator: "\n")
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
         setAccessibilityValue([commit.subject, commit.author, date, note].compactMap { $0 }.joined(separator: ", "))
@@ -241,10 +243,18 @@ final class CommitCell: NSTableCellView {
         draw(commit.subject, in: NSRect(x: x, y: 6 + Self.inset, width: shaX - x - 10, height: 18),
              font: .style(.body), color: primary)
 
-        // 2 行目：左にラベル、右に日時と作者。アイコンは文字と同じくらいの大きさにする
+        // 2 行目：左にラベル、右に作者と日時。アイコンは文字と同じくらいの大きさにする
         let avatar: CGFloat = 17  // ラベルと同じ高さ
         let nameWidth = min(authorWidth, 120, bounds.width * 0.3).rounded(.down)
+        // アバターが縦にそろうよう、日時を出すかどうかは幅だけで決め、全部の行で同じにする
+        let showsDate = right - Self.dateWidth - 10 - nameWidth - avatar - 5 > 130
         var end = right - nameWidth
+        if showsDate {
+            let date = NSAttributedString(string: Self.dateFormatter.string(from: commit.date),
+                                          attributes: [.font: NSFont.digits(.callout), .foregroundColor: secondary])
+            date.draw(at: NSPoint(x: right - Self.dateWidth, y: line2))
+            end -= Self.dateWidth + 10
+        }
         draw(commit.author, in: NSRect(x: end, y: line2, width: nameWidth, height: 17), font: Self.authorFont, color: secondary)
         // 画素の境目に合わせないと、丸の縁がぼけて欠けて見える
         end = (end - avatar - 5).rounded(.down)
@@ -253,11 +263,6 @@ final class CommitCell: NSTableCellView {
             guard end - x > 50 else { break }
             x += draw(label: label, x: x, y: line2, limit: min(160, end - x - 8), selected: selected) + 4
         }
-        // ラベルを優先し、入りきらない行では日時を省く
-        let date = NSAttributedString(string: Self.dateFormatter.string(from: commit.date),
-                                      attributes: [.font: NSFont.digits(.callout), .foregroundColor: secondary])
-        end -= date.size().width + 10
-        if end > x + 4 { date.draw(at: NSPoint(x: end, y: line2)) }
     }
 
     private func draw(_ text: String, in rect: NSRect, font: NSFont, color: NSColor) {
