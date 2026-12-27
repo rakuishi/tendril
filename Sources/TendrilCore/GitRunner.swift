@@ -7,7 +7,9 @@ public struct GitError: Error, LocalizedError, Sendable {
 
     public var errorDescription: String? {
         let first = stderr.split(separator: "\n").first.map(String.init) ?? String(localized: "exit code \(Int(exitCode))", bundle: #bundle)
-        let command = "git \(arguments.first { !$0.hasPrefix("-") } ?? "")"
+        // -c のあとは設定の値なので、git の操作の名前ではない
+        let name = arguments.enumerated().first { !$1.hasPrefix("-") && ($0 == 0 || arguments[$0 - 1] != "-c") }?.element
+        let command = "git \(name ?? "")"
         return String(localized: "\(command) failed: \(first)", bundle: #bundle)
     }
 }
@@ -43,7 +45,8 @@ public struct GitRunner: Sendable {
     }()
 
     public func run(_ arguments: [String], input: Data? = nil, in directory: String) async throws -> Data {
-        try await Self.execute(executable, ["--no-pager"] + arguments, input: input, in: directory)
+        // core.fsmonitor に書かれたコマンドは、状態を調べるだけで動く。一覧に出すだけのリポジトリのものを動かさない
+        try await Self.execute(executable, ["--no-pager", "-c", "core.fsmonitor=false"] + arguments, input: input, in: directory)
     }
 
     /// git 以外（gh）の呼び出しにも使う
