@@ -155,6 +155,15 @@ enum Snapshot {
         case "menu": // menu=x,y>項目>項目：右クリックメニューを開いて中身を出し、項目があれば選ぶ。項目の空白は @ と書く
             let parts = parts[1].split(separator: ">").map(String.init), point = parts[0].split(separator: ",").compactMap { Double($0) }
             DragProbe.openMenu(NSPoint(x: point[0], y: point[1]), choosing: parts.dropFirst().map { $0.replacingOccurrences(of: "@", with: " ") }, in: window)
+        case "menu-bar": // menu-bar=3：⌘3 のメニュー項目の名前を出して、選ぶ
+            for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] {
+                // 開くときと同じ通知を送る。SwiftUI は、メニューの名前をこのときに更新する
+                menu.delegate?.menuNeedsUpdate?(menu)
+                menu.update()
+                guard let index = menu.items.firstIndex(where: { $0.keyEquivalent == parts[1] && $0.keyEquivalentModifierMask == .command }) else { continue }
+                print("メニュー ⌘\(parts[1]) \(menu.title) > \(menu.items[index].title)")
+                menu.performActionForItem(at: index)
+            }
         case "copy-text": // ⌘C でコピーされる文字。クリップボードは変えない
             let table = window.firstResponder as? PaneTableView
             print("コピー \(table.map { $0.copyText?($0.selectedRowIndexes) ?? "" } ?? "（表ではありません）")")

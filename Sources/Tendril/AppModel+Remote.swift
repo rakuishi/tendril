@@ -175,7 +175,7 @@ struct RemoteToolbar: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItemGroup {
             Button { model.reload() } label: {
-                RemoteLabel(title: String(localized: "Reload"), icon: "arrow.clockwise", showsTitle: false, isRunning: model.remoteAction == .fetch)
+                RemoteLabel(title: String(localized: "Reload and Fetch"), icon: "arrow.clockwise", showsTitle: false, isRunning: model.remoteAction == .fetch)
             }
             .disabled(model.remoteAction != nil)
             .help("Reload and fetch from the remote (⌘R)")

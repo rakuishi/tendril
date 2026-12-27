@@ -21,7 +21,7 @@ Mac に入っている `git` を呼び出すので、設定、フック、認証
 | キー | 操作 |
 |---|---|
 | ↑ ↓ ← → | 行とペインの移動 |
-| ⌘1〜⌘4 | ペインへ移動 |
+| ⌘1 / ⌘2 / ⌘3 / ⌘4 | Workspaces / Branches / Commits（Changes では変更したファイル）/ Diff へ移動 |
 | Return / Space | 選んだファイルを Stage / Unstage |
 | ⌘A | ファイルをすべて選ぶ |
 | ⌘Return | Commit |

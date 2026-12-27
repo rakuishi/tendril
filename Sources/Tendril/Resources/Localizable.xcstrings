@@ -1098,16 +1098,6 @@
         }
       }
     },
-    "Go to Pane %lld" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ペイン %lld へ移動"
-          }
-        }
-      }
-    },
     "Go to This Worktree" : {
       "localizations" : {
         "ja" : {
@@ -1504,16 +1494,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "やり直す"
-          }
-        }
-      }
-    },
-    "Reload" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再読み込み"
           }
         }
       }
@@ -2741,6 +2721,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "まだ Push していない Commit"
+          }
+        }
+      }
+    },
+    "Go to Workspaces" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workspaces へ移動"
+          }
+        }
+      }
+    },
+    "Go to Branches" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches へ移動"
+          }
+        }
+      }
+    },
+    "Go to Changed Files" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更したファイルへ移動"
+          }
+        }
+      }
+    },
+    "Go to Commits" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commits へ移動"
+          }
+        }
+      }
+    },
+    "Go to Diff" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diff へ移動"
+          }
+        }
+      }
+    },
+    "Reload and Fetch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再読み込みと Fetch"
           }
         }
       }

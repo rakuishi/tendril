@@ -17,12 +17,14 @@ struct TendrilApp: App {
                 Button("Redo") { model.undoFromMenu(.redo) }.keyboardShortcut("z", modifiers: [.command, .shift])
             }
             CommandGroup(after: .toolbar) {
-                Button("Reload") { model.reload() }.keyboardShortcut("r")
+                Button("Reload and Fetch") { model.reload() }.keyboardShortcut("r")
                 Divider()
-                ForEach(0..<4) { index in
-                    Button("Go to Pane \(index + 1)") { PaneController.current?.focusPane(index) }
-                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
-                }
+                Button("Go to Workspaces") { PaneController.current?.focusPane(0) }.keyboardShortcut("1")
+                Button("Go to Branches") { PaneController.current?.focusPane(1) }.keyboardShortcut("2")
+                // 3 つ目のペインは、Changes を選んでいるとファイルの一覧に変わる
+                Button(model.sidebarItem == .changes ? "Go to Changed Files" : "Go to Commits") { PaneController.current?.focusPane(2) }
+                    .keyboardShortcut("3")
+                Button("Go to Diff") { PaneController.current?.focusPane(3) }.keyboardShortcut("4")
                 Divider()
             }
             CommandGroup(replacing: .printItem) {}
