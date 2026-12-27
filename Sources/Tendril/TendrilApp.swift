@@ -62,6 +62,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppModel.shared.dragged = nil
             return event
         }
+        // 末尾の区切り線は隠される。あとから macOS がフルスクリーンの項目を足しても隠れたままなので、表示し直す
+        NotificationCenter.default.addObserver(forName: NSMenu.didAddItemNotification, object: nil, queue: nil) { note in
+            nonisolated(unsafe) let object = note.object
+            guard let index = note.userInfo?["NSMenuItemIndex"] as? Int else { return }
+            MainActor.assumeIsolated {
+                guard index > 0, let menu = object as? NSMenu, let item = menu.item(at: index),
+                      item.action == #selector(NSWindow.toggleFullScreen(_:)),
+                      let line = menu.item(at: index - 1), line.isSeparatorItem else { return }
+                line.isHidden = true
+                line.isHidden = false
+            }
+        }
         #if DEBUG
         Snapshot.runIfRequested()
         #endif
