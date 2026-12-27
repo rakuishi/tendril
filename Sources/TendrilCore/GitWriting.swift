@@ -49,7 +49,7 @@ extension GitClient {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private func isOperationInProgress(in worktree: String) async -> Bool {
+    func isOperationInProgress(in worktree: String) async -> Bool {
         guard let gitDir = try? await line(["rev-parse", "--path-format=absolute", "--git-dir"], in: worktree) else { return false }
         return ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"]
             .contains { Self.exists(gitDir + "/" + $0) }

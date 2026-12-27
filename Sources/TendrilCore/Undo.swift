@@ -46,6 +46,9 @@ public struct UndoEntry: Identifiable, Sendable {
     public let message: String?
     let before: RepositoryState
     let after: RepositoryState
+    let stash: StashChange?
+    /// スタッシュの一覧だけを変えたのなら false。ほかの状態とは関係なく取り消せる
+    let changesWorktree: Bool
     let backup: BackupFolder
 
     public var movesHead: Bool { before.head != after.head }
@@ -58,10 +61,20 @@ extension GitClient {
     /// paths には、body が作業ツリーで書き換えるファイルをすべて渡す。
     func recording(_ title: String, message: String? = nil, paths: Set<String> = [], in worktree: String,
                    _ body: () async throws -> Void) async throws -> UndoEntry? {
+        try await recordingStash(title, message: message, paths: paths, in: worktree) {
+            try await body()
+            return nil
+        }
+    }
+
+    /// recording と同じ。body は、増えた・減ったスタッシュを返す
+    func recordingStash(_ title: String, message: String? = nil, paths: Set<String> = [], in worktree: String,
+                        _ body: () async throws -> StashChange?) async throws -> UndoEntry? {
         let backup = try BackupFolder()
         let before = try await state(paths: paths, backup: backup, in: worktree)
+        let stash: StashChange?
         do {
-            try await body()
+            stash = try await body()
         } catch {
             // 途中まで書き換えたファイルを残さない
             if !paths.isEmpty { try? await restore(before, in: worktree) }
@@ -69,13 +82,34 @@ extension GitClient {
         }
         let after = try await state(paths: paths, backup: backup, in: worktree)
         let filesChanged = paths.contains { !Self.isSame(before.files[$0] ?? nil, after.files[$0] ?? nil) }
-        guard before.head != after.head || before.indexDigest != after.indexDigest || filesChanged else { return nil }
-        return UndoEntry(title: title, message: message, before: before, after: after, backup: backup)
+        let changesWorktree = before.head != after.head || before.indexDigest != after.indexDigest || filesChanged
+        guard changesWorktree || stash != nil else { return nil }
+        return UndoEntry(title: title, message: message, before: before, after: after, stash: stash,
+                         changesWorktree: changesWorktree, backup: backup)
     }
 
     /// 操作を取り消す、またはやり直す。記録したあとに外で変わっていたら、何もせずに失敗する。
     public func apply(_ entry: UndoEntry, _ direction: UndoDirection, in worktree: String) async throws {
-        let (current, target) = direction == .undo ? (entry.after, entry.before) : (entry.before, entry.after)
+        let changed = OperationError(String(localized: "Something changed after “\(entry.title)”. Stopped so that no changes are lost.", bundle: #bundle))
+        // 取り消しで一覧に戻すスタッシュは今は無く、消すスタッシュは今もあるはず
+        let addsStash = entry.stash.map { $0.isAdded == (direction == .redo) } ?? false
+        if let stash = entry.stash?.stash, try await hasStash(stash, in: worktree) == addsStash { throw changed }
+        if entry.changesWorktree { try await checkWorktree(entry, direction, orThrow: changed, in: worktree) }
+
+        // 変更が必ずどちらかに残るよう、スタッシュは先に戻し、消すのは最後にする
+        if let stash = entry.stash?.stash, addsStash { try await storeStash(stash, in: worktree) }
+        if entry.changesWorktree {
+            let (current, target) = direction == .undo ? (entry.after, entry.before) : (entry.before, entry.after)
+            try await restore(target, in: worktree)
+            try await moveHead(from: current.head, to: target.head, in: worktree)
+        }
+        if let stash = entry.stash?.stash, !addsStash { try await dropStash(sha: stash.sha, in: worktree) }
+    }
+
+    /// 作業ツリーとステージが、記録したときのままかを確かめる
+    private func checkWorktree(_ entry: UndoEntry, _ direction: UndoDirection, orThrow error: OperationError,
+                               in worktree: String) async throws {
+        let current = direction == .undo ? entry.after : entry.before
         let now = try await state(paths: [], backup: nil, in: worktree)
         let filesMatch = current.files.allSatisfy { path, copy in
             let full = worktree + "/" + path
@@ -83,10 +117,8 @@ extension GitClient {
             return copy.map { Self.isSame($0, URL(fileURLWithPath: full)) } ?? false
         }
         guard now.head == current.head, now.branch == current.branch, now.indexDigest == current.indexDigest, filesMatch else {
-            throw OperationError(String(localized: "Something changed after “\(entry.title)”. Stopped so that no changes are lost.", bundle: #bundle))
+            throw error
         }
-        try await restore(target, in: worktree)
-        try await moveHead(from: current.head, to: target.head, in: worktree)
     }
 
     /// 取り消し（やり直し）で、プッシュ済みのコミットがブランチから外れるか

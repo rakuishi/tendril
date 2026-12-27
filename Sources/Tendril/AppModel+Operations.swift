@@ -174,14 +174,60 @@ extension AppModel {
             do {
                 record(try await client.commit(message: message, amend: amend, in: path), at: path)
             } catch let error as GitError {
-                // フックの出力は最後のほうに理由があることが多い
-                let detail = error.stderr.split(separator: "\n").suffix(12).joined(separator: "\n")
-                errorOffersTerminal = true
-                errorMessage = String(localized: "Couldn’t commit. Your changes and message are still here.") + "\n\n" + (detail.isEmpty ? String(localized: "Exit code \(Int(error.exitCode))") : detail)
-                return
+                return reportFailure(String(localized: "Couldn’t commit. Your changes and message are still here."), error)
             }
             amendMessages[path] = nil
             if drafts[path] == message { drafts[path] = nil }
+        }
+    }
+
+    /// アプリの中では解決しない失敗。理由を見せて、ターミナルで続けられるようにする
+    private func reportFailure(_ summary: String, _ error: Error) {
+        var detail = error.localizedDescription
+        if let error = error as? GitError {
+            // フックの出力は最後のほうに理由があることが多い
+            detail = error.stderr.split(separator: "\n").suffix(12).joined(separator: "\n")
+            if detail.isEmpty { detail = String(localized: "Exit code \(Int(error.exitCode))") }
+        }
+        errorOffersTerminal = true
+        errorMessage = summary + "\n\n" + detail
+    }
+
+    // MARK: スタッシュ
+
+    /// 最初のコミットの前と競合中は、git がスタッシュを作れない
+    var canStash: Bool {
+        status.isDirty && status.head != nil && !status.unstaged.contains { $0.kind == .conflicted }
+    }
+
+    func stashChanges(message: String) {
+        enqueue { [self] client, path in
+            record(try await client.stashChanges(message: message, in: path), at: path)
+            show(toast: String(localized: "Stashed the changes"))
+        }
+    }
+
+    func applyStash(_ stash: Stash) {
+        enqueue { [self] client, path in
+            do {
+                record(try await client.applyStash(stash, in: path), at: path)
+            } catch where !(error is CancellationError) {
+                return reportFailure(String(localized: "Couldn’t apply the stash. Your files and the stash were not changed."), error)
+            }
+            // 戻した変更が見えるようにする
+            if worktreePath == path { select(sidebar: .workingCopy) }
+            show(toast: String(localized: "Applied the stash"))
+        }
+    }
+
+    func confirmDrop(_ stash: Stash) {
+        confirmation = Confirmation(
+            title: String(localized: "Drop “\(stash.message)”?"),
+            message: String(localized: "The changes in this stash will be deleted.") + "\n"
+                + String(localized: "You can undo this with ⌘Z until you quit the app."),
+            button: "Drop"
+        ) { [self] in
+            enqueue { [self] client, path in record(try await client.dropStash(stash, in: path), at: path) }
         }
     }
 

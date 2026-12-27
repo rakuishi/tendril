@@ -1,12 +1,12 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ failed: %@" : {
+    "… (long line truncated)" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ に失敗しました：%2$@"
+            "value" : "…（長い行のため省略）"
           }
         }
       }
@@ -39,6 +39,36 @@
         }
       }
     },
+    "%@ failed: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ に失敗しました：%2$@"
+          }
+        }
+      }
+    },
+    "A merge or rebase is in progress. Finish it first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge や Rebase の途中です。先に終わらせてください。"
+          }
+        }
+      }
+    },
+    "Another git operation is running. Try again when it finishes." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの git の操作が実行中です。終わってからもう一度試してください。"
+          }
+        }
+      }
+    },
     "Binary file" : {
       "localizations" : {
         "ja" : {
@@ -59,12 +89,52 @@
         }
       }
     },
+    "Couldn’t restore the staged changes." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage の内容を戻せませんでした。"
+          }
+        }
+      }
+    },
+    "Discard Changes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard"
+          }
+        }
+      }
+    },
+    "Discard Lines" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行の Discard"
+          }
+        }
+      }
+    },
     "Empty file" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "空のファイル"
+          }
+        }
+      }
+    },
+    "exit code %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了コード %lld"
           }
         }
       }
@@ -129,12 +199,72 @@
         }
       }
     },
+    "Something changed after “%@”. Stopped so that no changes are lost." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」のあとに、ほかの操作で状態が変わっています。変更を失わないよう、中止しました。"
+          }
+        }
+      }
+    },
+    "Stage Lines" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行の Stage"
+          }
+        }
+      }
+    },
+    "Stopped because another file or folder is at “%@”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の場所に別のファイルやフォルダがあるため、中止しました。"
+          }
+        }
+      }
+    },
     "Symbolic link → %@" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "シンボリックリンク → %@"
+          }
+        }
+      }
+    },
+    "The file has changed. Check the new diff, then try again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルの内容が変わっています。新しい Diff を確認してから、もう一度操作してください。"
+          }
+        }
+      }
+    },
+    "There are no changes to stash." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash する変更がありません。"
+          }
+        }
+      }
+    },
+    "These files conflict:" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のファイルが競合しています："
           }
         }
       }
@@ -159,76 +289,6 @@
         }
       }
     },
-    "exit code %lld" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "終了コード %lld"
-          }
-        }
-      }
-    },
-    "… (long line truncated)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "…（長い行のため省略）"
-          }
-        }
-      }
-    },
-    "Discard Changes" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Discard"
-          }
-        }
-      }
-    },
-    "The file has changed. Check the new diff, then try again." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ファイルの内容が変わっています。新しい Diff を確認してから、もう一度操作してください。"
-          }
-        }
-      }
-    },
-    "Stage Lines" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "行の Stage"
-          }
-        }
-      }
-    },
-    "Unstage Lines" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "行の Unstage"
-          }
-        }
-      }
-    },
-    "Discard Lines" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "行の Discard"
-          }
-        }
-      }
-    },
     "This kind of file can’t be changed line by line." : {
       "localizations" : {
         "ja" : {
@@ -239,42 +299,22 @@
         }
       }
     },
-    "Something changed after “%@”. Stopped so that no changes are lost." : {
+    "This stash no longer exists." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」のあとに、ほかの操作で状態が変わっています。変更を失わないよう、中止しました。"
+            "value" : "この Stash はもうありません。"
           }
         }
       }
     },
-    "Another git operation is running. Try again when it finishes." : {
+    "Unstage Lines" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ほかの git の操作が実行中です。終わってからもう一度試してください。"
-          }
-        }
-      }
-    },
-    "Couldn’t restore the staged changes." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stage の内容を戻せませんでした。"
-          }
-        }
-      }
-    },
-    "Stopped because another file or folder is at “%@”." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」の場所に別のファイルやフォルダがあるため、中止しました。"
+            "value" : "行の Unstage"
           }
         }
       }

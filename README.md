@@ -7,7 +7,7 @@ Worktree をリポジトリと同じように扱える、macOS 用のシンプ�
 - Workspaces、ブランチ、コミット、差分の 4 ペインで見渡せる
 - Worktree はリポジトリの隣に並び、同じように操作できる
 - ファイル、ハンク（変更のまとまり）、行の単位で Stage、Unstage、Discard できる
-- Commit と Amend ができる。これらの操作は ⌘Z で取り消せる
+- Commit、Amend、Stash ができる。これらの操作は ⌘Z で取り消せる
 - 普段の操作はキーボードだけでできる
 - 日本語と英語に対応
 

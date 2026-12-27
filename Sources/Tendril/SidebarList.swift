@@ -67,6 +67,9 @@ struct SidebarList: View {
                     let count = model.status.changedFileCount
                     if count > 0 { Text(verbatim: "\(count)") }
                 }
+                .contextMenu {
+                    Button("Stash Changes…") { model.isNamingStash = true }.disabled(!model.canStash)
+                }
                 if !model.stashes.isEmpty {
                     SidebarHeader(key: "stashes", title: "Stashes", count: model.stashes.count, isExpanded: expansion($model.collapsedSections, "stashes")) {}
                         .padding(.top, 8)
@@ -74,6 +77,10 @@ struct SidebarList: View {
                         ForEach(model.stashes) { stash in
                             row(.stash(stash.sha), icon: "tray", title: stash.message) {}
                                 .help(Text(verbatim: "stash@{\(stash.index)}: \(stash.message)"))
+                                .contextMenu {
+                                    Button("Apply") { model.applyStash(stash) }
+                                    Button("Drop…") { model.confirmDrop(stash) }
+                                }
                         }
                     }
                 }

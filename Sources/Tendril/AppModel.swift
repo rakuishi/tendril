@@ -90,6 +90,8 @@ final class AppModel {
     var amendMessages: [String: String] = [:]
     var isCommitting = false
     var confirmation: Confirmation?
+    /// Stash する前に、名前を入れる画面を出しているか
+    var isNamingStash = false
     var toast: String?
     @ObservationIgnored var toastTask: Task<Void, Never>?
     @ObservationIgnored var undoHistories: [String: UndoHistory] = [:]

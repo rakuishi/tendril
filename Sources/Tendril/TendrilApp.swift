@@ -63,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 struct MainView: View {
     @Environment(AppModel.self) private var model
+    @State private var stashName = ""
 
     var body: some View {
         PaneSplitView(model: model)
@@ -90,6 +91,12 @@ struct MainView: View {
                 Button(item.button, role: .destructive, action: item.action)
                 Button("Cancel", role: .cancel) {}
             } message: { Text($0.message) }
+            .alert("Stash Changes", isPresented: Bindable(model).isNamingStash) {
+                TextField("Name (optional)", text: $stashName)
+                Button("Stash") { model.stashChanges(message: stashName) }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("Saves all changes, including new files, and goes back to the last commit.") }
+            .onChange(of: model.isNamingStash) { if model.isNamingStash { stashName = "" } }
             .overlay(alignment: .bottom) {
                 if let toast = model.toast {
                     Text(toast).font(.callout).padding(.horizontal, 14).padding(.vertical, 8)

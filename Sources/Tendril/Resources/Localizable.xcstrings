@@ -49,6 +49,9 @@
         }
       }
     },
+    "⌘Return" : {
+      "shouldTranslate" : false
+    },
     "A commit is checked out directly, not a branch (detached HEAD)" : {
       "localizations" : {
         "ja" : {
@@ -119,12 +122,42 @@
         }
       }
     },
+    "Applied the stash" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash を Apply しました"
+          }
+        }
+      }
+    },
+    "Apply" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply"
+          }
+        }
+      }
+    },
     "Before" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "変更前"
+          }
+        }
+      }
+    },
+    "Body" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body"
           }
         }
       }
@@ -239,6 +272,16 @@
         }
       }
     },
+    "Couldn’t apply the stash. Your files and the stash were not changed." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash の変更を戻せませんでした。ファイルも Stash も、元のまま残っています。"
+          }
+        }
+      }
+    },
     "Couldn’t commit. Your changes and message are still here." : {
       "localizations" : {
         "ja" : {
@@ -347,6 +390,16 @@
         }
       }
     },
+    "Discard changes in %lld files?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ファイルの変更を Discard しますか？"
+          }
+        }
+      }
+    },
     "Discard Changes…" : {
       "localizations" : {
         "ja" : {
@@ -373,6 +426,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ダブルクリックか Return で移動：%@"
+          }
+        }
+      }
+    },
+    "Drop “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を Drop しますか？"
+          }
+        }
+      }
+    },
+    "Drop…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop…"
           }
         }
       }
@@ -467,6 +540,16 @@
         }
       }
     },
+    "Goes back to the last commit, including staged changes. New files (%lld) will be deleted." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage 済みの変更も含めて、最後の Commit の状態に戻ります。新しいファイル（%lld 件）は、ファイルごと消えます。"
+          }
+        }
+      }
+    },
     "Has uncommitted changes" : {
       "localizations" : {
         "ja" : {
@@ -483,6 +566,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "変更"
+          }
+        }
+      }
+    },
+    "Name (optional)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前（省略可）"
           }
         }
       }
@@ -707,6 +800,16 @@
         }
       }
     },
+    "Saves all changes, including new files, and goes back to the last commit." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいファイルも含めてすべての変更を保存し、最後の Commit の状態に戻します。"
+          }
+        }
+      }
+    },
     "Search depth: %lld levels" : {
       "localizations" : {
         "en" : {
@@ -795,6 +898,16 @@
         }
       }
     },
+    "Stage / Unstage All" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて Stage / Unstage"
+          }
+        }
+      }
+    },
     "Stage %@" : {
       "localizations" : {
         "ja" : {
@@ -863,6 +976,56 @@
         }
       }
     },
+    "Stash" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash"
+          }
+        }
+      }
+    },
+    "Stash Changes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を Stash"
+          }
+        }
+      }
+    },
+    "Stash Changes…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を Stash…"
+          }
+        }
+      }
+    },
+    "Stashed the changes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を Stash しました"
+          }
+        }
+      }
+    },
+    "Subject" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subject"
+          }
+        }
+      }
+    },
     "Tendril" : {
       "shouldTranslate" : false
     },
@@ -872,6 +1035,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ターミナル"
+          }
+        }
+      }
+    },
+    "The changes in this stash will be deleted." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Stash に保存した変更は消えます。"
           }
         }
       }
@@ -1033,59 +1206,6 @@
           }
         }
       }
-    },
-    "Subject" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subject"
-          }
-        }
-      }
-    },
-    "Body" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Body"
-          }
-        }
-      }
-    },
-    "Stage / Unstage All" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべて Stage / Unstage"
-          }
-        }
-      }
-    },
-    "Discard changes in %lld files?" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ファイルの変更を Discard しますか？"
-          }
-        }
-      }
-    },
-    "Goes back to the last commit, including staged changes. New files (%lld) will be deleted." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stage 済みの変更も含めて、最後の Commit の状態に戻ります。新しいファイル（%lld 件）は、ファイルごと消えます。"
-          }
-        }
-      }
-    },
-    "⌘Return" : {
-      "shouldTranslate" : false
     }
   },
   "version" : "1.0"

@@ -39,8 +39,13 @@ public struct GitClient: Sendable {
     }
 
     public func stashes(in worktree: String) async throws -> [Stash] {
-        Parsers.stashes(try await runner.run(
-            ["stash", "list", "-z", "--no-show-signature", "--format=\(Parsers.stashFormat)"], in: worktree))
+        let arguments = ["stash", "list", "-z", "--no-show-signature", "--format=\(Parsers.stashFormat)"]
+        do {
+            return Parsers.stashes(try await runner.run(arguments, in: worktree))
+        } catch is GitError {
+            // 読んでいる途中で最後の 1 つが消えると、git は失敗する。もう一度読めば、空の一覧が返る
+            return Parsers.stashes(try await runner.run(arguments, in: worktree))
+        }
     }
 
     // MARK: 履歴
