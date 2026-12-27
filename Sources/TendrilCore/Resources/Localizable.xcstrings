@@ -378,6 +378,106 @@
           }
         }
       }
+    },
+    "Switch Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチの切り替え"
+          }
+        }
+      }
+    },
+    "Create Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチの作成"
+          }
+        }
+      }
+    },
+    "Delete Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチの削除"
+          }
+        }
+      }
+    },
+    "Create Worktree" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree の作成"
+          }
+        }
+      }
+    },
+    "Delete Worktree" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree の削除"
+          }
+        }
+      }
+    },
+    "These files have uncommitted changes that would be overwritten. Commit or stash them first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のファイルの未コミットの変更が上書きされてしまいます。先に Commit か Stash をしてください。"
+          }
+        }
+      }
+    },
+    "“%@” can’t be used as a branch name." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はブランチ名に使えません。"
+          }
+        }
+      }
+    },
+    "“%@” has changed. Check it again before deleting." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の内容が変わっています。もう一度確かめてから削除してください。"
+          }
+        }
+      }
+    },
+    "The folder is back, so nothing was removed." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダが見つかったので、一覧から外しませんでした。"
+          }
+        }
+      }
+    },
+    "The Worktree “%@” has files that would be lost. To delete it anyway, right-click it in the list." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree「%@」に、消えると戻せないファイルがあります。それでも削除するときは、一覧で右クリックしてください。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

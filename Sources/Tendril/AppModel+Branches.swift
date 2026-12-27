@@ -1,0 +1,262 @@
+import AppKit
+import TendrilCore
+
+/// ドラッグ中のブランチかコミット
+enum DragItem {
+    case branch(Branch)
+    case commit(Commit)
+
+    /// ほかのアプリや入力欄に落としたときに入る文字
+    var text: String {
+        switch self {
+        case .branch(let branch): branch.name
+        case .commit(let commit): commit.sha
+        }
+    }
+    var start: BranchStart {
+        switch self {
+        case .branch(let branch): branch.isRemote ? .remote(branch.refName) : .local(branch.refName)
+        case .commit(let commit): .commit(commit.sha)
+        }
+    }
+}
+
+/// 新しいブランチの名前を入れるシートの内容
+struct NewBranchRequest: Identifiable {
+    let id = UUID()
+    let source: DragItem
+    /// シートを出したときの作業場所
+    let path: String
+    /// 最初に入れておく名前。元のブランチの名前にする
+    let suggestedName: String
+    /// ブランチと一緒に Worktree も作る
+    let makesWorktree: Bool
+}
+
+extension Branch {
+    var isRemote: Bool { refName.hasPrefix("refs/remotes/") }
+}
+
+// MARK: ブランチ
+
+extension AppModel {
+    /// ブランチの行のダブルクリックと Return。使える状態にする：切り替える、手元に持ってくる、使っている場所へ移る
+    func activate(_ item: SidebarItem) {
+        guard case .ref(let ref) = item, let branch = (refs.locals + refs.remotes).first(where: { $0.refName == ref }) else { return }
+        if branch.isRemote {
+            switch refs.checkout(ofRemote: branch) {
+            case .create(let name): createBranch(name, from: .remote(branch.refName), switching: true)
+            case .existing(let local):
+                if local.isHead || local.worktreePath == nil { select(sidebar: .ref(local.refName)) }
+                activate(.ref(local.refName))
+            case .unrelated(let name):
+                errorMessage = String(localized: "You already have a branch named “\(name)”, but it doesn’t track “\(branch.name)”.") + "\n\n"
+                    + String(localized: "To bring it in under another name, drag “\(branch.name)” onto the Branches heading.")
+            }
+        } else if branch.isHead {
+            return
+        } else if branch.worktreePath != nil {
+            goToWorktree(of: branch)
+        } else {
+            switchBranch(to: branch.name)
+        }
+    }
+
+    func goToWorktree(of branch: Branch) {
+        guard let path = branch.worktreePath else { return }
+        if repositories.flatMap(\.worktrees).first(where: { $0.path == path })?.isMissing == true {
+            errorMessage = String(localized: "The folder of this Worktree is gone: \(path)") + "\n\n"
+                + String(localized: "To use the branch again, right-click the dimmed Worktree on the left and remove it from the list.")
+        } else {
+            select(worktree: path)
+        }
+    }
+
+    private func switchBranch(to name: String) {
+        enqueue { [self] client, path in
+            do {
+                record(try await client.switchBranch(to: name, in: path), at: path)
+            } catch where !(error is CancellationError) {
+                return reportFailure(String(localized: "Couldn’t switch to “\(name)”. Nothing was changed."), error)
+            }
+            endAmending(at: path)
+            show(toast: String(localized: "Switched to “\(name)”"))
+        }
+    }
+
+    func createBranch(_ name: String, from start: BranchStart, switching: Bool) {
+        enqueue { [self] client, path in
+            do {
+                record(try await client.createBranch(name, from: start, switching: switching, in: path), at: path)
+            } catch where !(error is CancellationError) {
+                return reportFailure(String(localized: "Couldn’t create “\(name)”. Nothing was changed."), error)
+            }
+            if switching { endAmending(at: path) }
+            if worktreePath == path { reveal(branch: name) }
+            show(toast: switching ? String(localized: "Created and switched to “\(name)”") : String(localized: "Created “\(name)”"))
+        }
+    }
+
+    /// 失われるコミットがあるときだけ確認する
+    func deleteBranch(_ branch: Branch) {
+        guard let path = worktreePath else { return }
+        Task {
+            guard await !client.isMerged(branch, in: path) else { return deleteBranchNow(branch, at: path) }
+            guard worktreePath == path else { return }
+            confirmation = Confirmation(
+                title: String(localized: "Delete “\(branch.name)”?"),
+                message: String(localized: "It has commits that haven’t been merged or pushed.") + "\n"
+                    + String(localized: "You can undo this with ⌘Z until you quit the app."),
+                button: String(localized: "Delete Branch")) { [self] in deleteBranchNow(branch, at: path) }
+        }
+    }
+
+    private func deleteBranchNow(_ branch: Branch, at path: String) {
+        guard worktreePath == path else { return }
+        enqueue { [self] client, path in
+            do {
+                record(try await client.deleteBranch(branch, in: path), at: path)
+            } catch where !(error is CancellationError) {
+                return reportFailure(String(localized: "Couldn’t delete “\(branch.name)”."), error)
+            }
+            show(toast: String(localized: "Deleted “\(branch.name)”"))
+        }
+    }
+
+    // MARK: ドラッグ＆ドロップ
+
+    /// 「Branches」見出しに落としたとき
+    func dropOnBranches(_ item: DragItem) { askBranchName(for: item, makesWorktree: false) }
+
+    func canDrop(on repo: Repository) -> Bool { repo.path == repository?.path }
+
+    /// ①の行に落としたとき。どのブランチで作るかが決まらないときだけ、名前を聞く
+    func dropOnWorkspace(_ item: DragItem) {
+        guard case .branch(let branch) = item else { return askBranchName(for: item, makesWorktree: true) }
+        if branch.isRemote {
+            switch refs.checkout(ofRemote: branch) {
+            case .create(let name): createWorktree(newBranch: name, from: .remote(branch.refName))
+            case .existing(let local) where local.worktreePath == nil: createWorktree(branch: local.name)
+            default: askBranchName(for: item, makesWorktree: true)
+            }
+        } else if branch.worktreePath == nil {
+            createWorktree(branch: branch.name)
+        } else {
+            askBranchName(for: item, makesWorktree: true)
+        }
+    }
+
+    private func askBranchName(for item: DragItem, makesWorktree: Bool) {
+        guard let path = worktreePath else { return }
+        var name = ""
+        if case .branch(let branch) = item { name = branch.isRemote ? RefSnapshot.localName(ofRemote: branch.name) : branch.name }
+        newBranch = NewBranchRequest(source: item, path: path, suggestedName: name, makesWorktree: makesWorktree)
+    }
+
+    /// 作るだけで、切り替えない。作ったブランチを②で選ぶので、続けてダブルクリックで切り替えられる
+    func submit(_ request: NewBranchRequest, name: String) {
+        newBranch = nil
+        guard worktreePath == request.path else { return }
+        if request.makesWorktree { createWorktree(newBranch: name, from: request.source.start) }
+        else { createBranch(name, from: request.source.start, switching: false) }
+    }
+
+    // MARK: Worktree
+
+    func newWorktreePath(for branch: String) -> String? {
+        repository.map { GitClient.worktreePath(for: branch, of: $0, base: worktreeFolder) }
+    }
+
+    private func createWorktree(branch: String) {
+        createWorktree(named: branch) { try await $0.createWorktree(at: $1, branch: branch, in: $2) }
+    }
+
+    private func createWorktree(newBranch name: String, from start: BranchStart) {
+        createWorktree(named: name) { try await $0.createWorktree(at: $1, newBranch: name, from: start, in: $2) }
+    }
+
+    /// 作ったあとも今の場所に残る。すぐに ⌘Z で戻せるようにするため
+    private func createWorktree(named name: String, _ work: @escaping (GitClient, String, String) async throws -> UndoEntry) {
+        show(toast: String(localized: "Creating a Worktree…"))
+        enqueue { [self] client, path in
+            guard let target = newWorktreePath(for: name), worktreePath == path else { return }
+            do {
+                record(try await work(client, target, path), at: path)
+            } catch where !(error is CancellationError) {
+                return reportFailure(String(localized: "Couldn’t create the Worktree."), error)
+            }
+            await reloadRepository(at: path)
+            show(toast: String(localized: "Created a Worktree for “\(name)”"))
+        }
+    }
+
+    /// 削除の処理を動かし、取り消しを記録する場所。選んでいる場所が使えれば、そこにする
+    private func host(for tree: Worktree, in repo: Repository) -> String? {
+        let others = repo.worktrees.filter { $0.path != tree.path && !$0.isMissing }
+        return (others.first { $0.path == worktreePath } ?? others.first)?.path
+    }
+
+    func canDelete(_ tree: Worktree, in repo: Repository) -> Bool { !tree.isMain && host(for: tree, in: repo) != nil }
+
+    func confirmDelete(_ tree: Worktree, in repo: Repository) {
+        guard canDelete(tree, in: repo), let host = host(for: tree, in: repo) else { return }
+        let name = (tree.path as NSString).abbreviatingWithTildeInPath
+        guard !tree.isMissing else {
+            confirmation = Confirmation(
+                title: String(localized: "Remove the Worktree “\(tree.title)” from the list?"),
+                message: String(localized: "Its folder is gone: \(name)") + "\n" + String(localized: "The branch and its commits stay. You can’t undo this."),
+                button: String(localized: "Remove from List")) { [self] in forget(tree, host: host) }
+            return
+        }
+        Task {
+            let check: WorktreeRemovalCheck
+            do { check = try await client.checkRemoval(of: tree, in: host) } catch {
+                return reportFailure(String(localized: "Couldn’t check the Worktree."), error)
+            }
+            var lines = [String(localized: "Deletes this folder, including files that git ignores: \(name)")]
+            if check.changes > 0 { lines.append(String(localized: "\(check.changes) files have uncommitted changes. You can’t get them back.")) }
+            if check.isInterrupted { lines.append(String(localized: "A merge or rebase in progress will be lost.")) }
+            if check.hasLooseCommits { lines.append(String(localized: "It has commits that aren’t on any branch.")) }
+            lines.append(String(localized: "⌘Z brings back the Worktree, but not uncommitted changes or ignored files."))
+            var alternative: (button: String, action: @MainActor () -> Void)?
+            if let branch = check.mergedBranch {
+                alternative = (String(localized: "Delete Worktree and Branch"), { [self] in delete(tree, branch: branch, force: check.losesWork, host: host) })
+            }
+            confirmation = Confirmation(
+                title: String(localized: "Delete the Worktree “\(tree.title)”?"), message: lines.joined(separator: "\n"),
+                button: String(localized: "Delete Worktree"), alternative: alternative
+            ) { [self] in delete(tree, branch: nil, force: check.losesWork, host: host) }
+        }
+    }
+
+    private func delete(_ tree: Worktree, branch: Branch?, force: Bool, host: String) {
+        let previous = worktreePath
+        // 消す場所を開いたままにしない。別のリポジトリを見ていたときも、⌘Z がこの削除に効くように移る
+        select(worktree: host)
+        guard worktreePath == host else { return }
+        show(toast: String(localized: "Deleting the Worktree…"))
+        enqueue { [self] client, path in
+            let entry: UndoEntry?
+            do { entry = try await client.deleteWorktree(tree, force: force, branch: branch, in: path) } catch where !(error is CancellationError) {
+                await reloadRepository(at: path)
+                if let previous, worktreePath == host { select(worktree: previous) }
+                return reportFailure(String(localized: "Couldn’t delete the Worktree."), error)
+            }
+            record(entry, at: path)
+            undoHistories[tree.path] = nil
+            amendMessages[tree.path] = nil
+            await reloadRepository(at: path)
+            show(toast: branch != nil && entry?.deletesBranch == false ? String(localized: "Deleted the Worktree, but not the branch")
+                : String(localized: "Deleted “\(tree.title)”"))
+        }
+    }
+
+    private func forget(_ tree: Worktree, host: String) {
+        select(worktree: host)
+        guard worktreePath == host else { return }
+        enqueue { [self] client, path in
+            try await client.forgetWorktree(tree, in: path)
+            await reloadRepository(at: path)
+        }
+    }
+}

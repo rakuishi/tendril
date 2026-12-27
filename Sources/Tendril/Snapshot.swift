@@ -114,6 +114,30 @@ enum Snapshot {
         case "force-push": model.push(force: true)
         case "stop": model.stopRemoteAction()
         case "abort": model.abortRebase()
+        case "activate": model.activate(.ref(parts[1])) // ダブルクリック・Return と同じ
+        case "delete": if let branch = model.refs.locals.first(where: { $0.name == parts[1] }) { model.deleteBranch(branch) }
+        case "delete-worktree":
+            for repo in model.repositories { for tree in repo.worktrees where tree.title == parts[1] { model.confirmDelete(tree, in: repo) } }
+        case "drop-branch", "drop-worktree": // ドロップしたあとの処理だけ
+            let branch = (model.refs.locals + model.refs.remotes).first { $0.refName == parts[1] }.map { DragItem.branch($0) }
+            guard let item = branch ?? model.commit.map({ .commit($0) }) else { print("ありません：\(parts[1])"); return true }
+            if parts[0] == "drop-branch" { model.dropOnBranches(item) } else { model.dropOnWorkspace(item) }
+        case "submit": if let request = model.newBranch { model.submit(request, name: parts.count > 1 ? parts[1] : request.suggestedName) }
+        case "settings":
+            let items = NSApp.mainMenu?.items.first?.submenu?.items ?? []
+            if let item = items.first(where: { $0.keyEquivalent == "," }), let action = item.action { NSApp.sendAction(action, to: item.target, from: item) }
+        case "sheet", "window": // シート、または設定の画面を撮る
+            let other = parts[0] == "sheet" ? window.attachedSheet : NSApp.windows.first { $0.isVisible && $0.frame.width < 800 && $0.frame.width > 400 }
+            guard let sheet = other, let view = sheet.contentView?.superview, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds),
+                  let dir = ProcessInfo.processInfo.environment["TENDRIL_SNAPSHOT_DIR"] else { print("シートがありません"); return true }
+            view.cacheDisplay(in: view.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/" + parts[1] + ".png"))
+        case "drag": // 実際のマウスの操作：x,y>x,y（左上から）。落とす先には、ドラッグの通知を直接送る
+            let points = parts[1].split(separator: ">").map { $0.split(separator: ",").compactMap { Double($0) } }
+            DragProbe.run(from: NSPoint(x: points[0][0], y: points[0][1]), to: NSPoint(x: points[1][0], y: points[1][1]), in: window)
+        case "click", "double-click":
+            let point = parts[1].split(separator: ",").compactMap { Double($0) }
+            DragProbe.click(NSPoint(x: point[0], y: point[1]), count: parts[0] == "click" ? 1 : 2, in: window)
         case "other": // 確認の、もう 1 つのボタン
             let action = model.confirmation?.alternative?.action
             model.confirmation = nil
@@ -133,7 +157,7 @@ enum Snapshot {
         let model = AppModel.shared
         let staged = model.files.map { $0.changes.count == 2 ? "−" : $0.staged != nil ? "✓" : "□" }.joined()
         let field = (responder as? MessageTextView).map { "\($0.field)" } ?? ""
-        return "ペイン\(pane.map { "\($0 + 1)" } ?? "?")\(field) 選択\(model.selectedPaths.count) 場所=\(model.worktree?.title ?? "") 項目=\(model.sidebarItem) 見出し=\(PaneFocus.shared.cursors) コミット=\(model.commit?.subject ?? "") ファイル=\(model.filePath ?? "") \(staged) 入力=\(model.commitMessage.debugDescription) amend=\(model.isAmending) HEAD=\(model.status.head?.prefix(7) ?? "なし") ↑\(model.status.ahead)↓\(model.status.behind) 上流=\(model.status.upstream ?? "なし") 実行中=\(model.remoteAction.map { "\($0)" } ?? "") スタッシュ=\(model.stashes.map(\.message)) 通知=\(model.toast ?? "") Rebase=\(model.status.rebase.map { "\($0.branch ?? "")\($0.step)/\($0.total) 競合\(model.status.conflictCount)" } ?? "") 確認=\(model.confirmation?.title ?? "") エラー=\(model.errorMessage ?? "")"
+        return "ペイン\(pane.map { "\($0 + 1)" } ?? "?")\(field) 選択\(model.selectedPaths.count) 場所=\(model.worktree?.title ?? "") 項目=\(model.sidebarItem) 見出し=\(PaneFocus.shared.cursors) コミット=\(model.commit?.subject ?? "") ファイル=\(model.filePath ?? "") \(staged) 入力=\(model.commitMessage.debugDescription) amend=\(model.isAmending) HEAD=\(model.status.head?.prefix(7) ?? "なし") ↑\(model.status.ahead)↓\(model.status.behind) 上流=\(model.status.upstream ?? "なし") 実行中=\(model.remoteAction.map { "\($0)" } ?? "") スタッシュ=\(model.stashes.map(\.message)) 通知=\(model.toast ?? "") Rebase=\(model.status.rebase.map { "\($0.branch ?? "")\($0.step)/\($0.total) 競合\(model.status.conflictCount)" } ?? "") 作業場所=\(model.repository?.worktrees.map { $0.title + ($0.isMissing ? "（なし）" : "") } ?? []) 題名=\(NSApp.windows.first { $0.frame.width > 800 }?.subtitle ?? "") シート=\(model.newBranch.map { "\($0.source.text)→\($0.suggestedName)\($0.makesWorktree ? "＋Worktree" : "")" } ?? "") ドラッグ=\(model.dragged?.text ?? "") 確認=\(model.confirmation.map { "\($0.title) \($0.message) [\($0.button)][\($0.alternative?.button ?? "")]" } ?? "") エラー=\(model.errorMessage ?? "")"
     }
 
     private static func send(_ name: String, isRepeat: Bool = false, releases: Bool = true) {
@@ -180,5 +204,85 @@ enum Snapshot {
         view.cacheDisplay(in: view.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
     }
+}
+
+/// マウスの操作を、アプリの中だけで再現する。実際のカーソルは動かさない
+@MainActor
+private enum DragProbe {
+    /// 左上からの位置を、ウインドウの座標にする
+    private static func location(_ point: NSPoint, _ window: NSWindow) -> NSPoint {
+        NSPoint(x: point.x, y: window.frame.height - point.y)
+    }
+    private static func event(_ type: NSEvent.EventType, _ location: NSPoint, _ count: Int, _ window: NSWindow) -> NSEvent {
+        NSEvent.mouseEvent(with: type, location: location, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                           windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1)!
+    }
+
+    static func click(_ point: NSPoint, count: Int, in window: NSWindow) {
+        let location = location(point, window)
+        Task {
+            for i in 1...count {
+                NSApp.postEvent(event(.leftMouseDown, location, i, window), atStart: false)
+                try? await Task.sleep(for: .milliseconds(30))
+                NSApp.postEvent(event(.leftMouseUp, location, i, window), atStart: false)
+                try? await Task.sleep(for: .milliseconds(60))
+            }
+        }
+    }
+
+    static func run(from start: NSPoint, to end: NSPoint, in window: NSWindow) {
+        let from = location(start, window), to = location(end, window)
+        for step in 1...4 { NSApp.postEvent(event(.leftMouseDragged, NSPoint(x: from.x + Double(step) * 6, y: from.y - Double(step) * 2), 1, window), atStart: false) }
+        NSApp.sendEvent(event(.leftMouseDown, from, 1, window))
+        Task {
+            try? await Task.sleep(for: .milliseconds(200))
+            print("  つかんだもの：\(AppModel.shared.dragged?.text ?? "なし")")
+            guard AppModel.shared.dragged != nil else { return }
+            let info = FakeDrag(window: window, location: to)
+            // 落とす先として登録されているビューを、上から順に探す
+            var found: [NSView] = []
+            @MainActor func search(_ view: NSView) {
+                if !view.registeredDraggedTypes.isEmpty, view.convert(view.bounds, to: nil).contains(to) { found.append(view) }
+                view.subviews.forEach(search)
+            }
+            if let root = window.contentView?.superview { search(root) }
+            guard let view = found.last else { return print("  落とせる場所がありません") }
+            let operation = view.draggingEntered(info)
+            _ = view.draggingUpdated(info)
+            print("  落とす先：\(type(of: view)) 受け付け=\(operation != [])")
+            try? await Task.sleep(for: .milliseconds(150))
+            if let dir = ProcessInfo.processInfo.environment["TENDRIL_SNAPSHOT_DIR"], let root = window.contentView?.superview,
+               let rep = root.bitmapImageRepForCachingDisplay(in: root.bounds) {
+                root.cacheDisplay(in: root.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/drag.png"))
+            }
+            if operation != [], view.prepareForDragOperation(info) { print("  落とした：\(view.performDragOperation(info))") } else { view.draggingExited(info) }
+        }
+    }
+}
+
+private final class FakeDrag: NSObject, NSDraggingInfo {
+    let window: NSWindow, location: NSPoint
+    let draggingPasteboard = NSPasteboard(name: .init("tendril.probe"))
+    @MainActor init(window: NSWindow, location: NSPoint) {
+        (self.window, self.location) = (window, location)
+        draggingPasteboard.clearContents()
+        draggingPasteboard.setString("probe", forType: .string)
+    }
+    var draggingDestinationWindow: NSWindow? { window }
+    var draggingSourceOperationMask: NSDragOperation { .copy }
+    var draggingLocation: NSPoint { location }
+    var draggedImageLocation: NSPoint { location }
+    var draggedImage: NSImage? { nil }
+    var draggingSource: Any? { nil }
+    var draggingSequenceNumber: Int { 1 }
+    var draggingFormation: NSDraggingFormation = .default
+    var animatesToDestination = false
+    var numberOfValidItemsForDrop = 1
+    var springLoadingHighlight: NSSpringLoadingHighlight { .none }
+    func slideDraggedImage(to screenPoint: NSPoint) {}
+    func resetSpringLoading() {}
+    func enumerateDraggingItems(options: NSDraggingItemEnumerationOptions, for view: NSView?, classes: [AnyClass],
+                                searchOptions: [NSPasteboard.ReadingOptionKey: Any], using block: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
 }
 #endif

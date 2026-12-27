@@ -54,6 +54,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate()
         AppModel.shared.rescan()
         AppModel.shared.startBackgroundFetch()
+        // 途中でやめたドラッグの中身を、次のドラッグに持ち越さない
+        NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+            AppModel.shared.dragged = nil
+            return event
+        }
         #if DEBUG
         Snapshot.runIfRequested()
         #endif
@@ -75,7 +80,7 @@ struct MainView: View {
             .overlay(alignment: .top) { Divider() }
             .frame(minWidth: 900, minHeight: 480)
             .navigationTitle(model.repository?.name ?? "Tendril")
-            .navigationSubtitle(model.worktree?.title ?? "")
+            .navigationSubtitle(subtitle)
             .toolbar {
                 RemoteToolbar(model: model)
             }
@@ -97,6 +102,7 @@ struct MainView: View {
                 Button("Stash") { model.stashChanges(message: stashName) }
                 Button("Cancel", role: .cancel) {}
             } message: { Text("Saves all changes, including new files, and goes back to the last commit.") }
+            .sheet(item: Bindable(model).newBranch) { NewBranchSheet(request: $0) }
             .onChange(of: model.isNamingStash) { if model.isNamingStash { stashName = "" } }
             .overlay(alignment: .bottom) {
                 if let toast = model.toast {
@@ -107,6 +113,15 @@ struct MainView: View {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: model.toast)
+    }
+}
+
+extension MainView {
+    /// 今のブランチと、つながっているリモートのブランチ
+    private var subtitle: String {
+        guard let head = model.refs.locals.first(where: \.isHead) else { return model.worktree?.title ?? "" }
+        guard let upstream = head.upstream else { return "\(head.name) → None" }
+        return "\(head.name) → " + (head.isUpstreamGone ? String(localized: "\(upstream) (deleted on remote)") : upstream)
     }
 }
 
@@ -137,6 +152,16 @@ struct SettingsView: View {
             } footer: {
                 Text("Only fetches the repository you have selected.")
             }
+            Section {
+                LabeledContent("Create Worktrees in") {
+                    Text(verbatim: model.worktreeFolder.isEmpty ? String(localized: "Next to the repository") : (model.worktreeFolder as NSString).abbreviatingWithTildeInPath)
+                        .lineLimit(1).truncationMode(.middle)
+                    if !model.worktreeFolder.isEmpty { Button("Reset") { model.worktreeFolder = "" } }
+                    Button("Choose…") { if let path = chooseFolder() { model.worktreeFolder = path } }
+                }
+            } footer: {
+                Text(verbatim: model.worktreeFolder.isEmpty ? "<repo>.worktrees/<branch>" : "\((model.worktreeFolder as NSString).abbreviatingWithTildeInPath)/<repo>/<branch>")
+            }
             Section("External Apps") {
                 TextField("Editor", text: $model.editorApp)
                 TextField("Terminal", text: $model.terminalApp)
@@ -149,14 +174,19 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 480, height: 560)
+        .frame(width: 480, height: 640)
     }
 
-    private func addRoot() {
+    private func chooseFolder() -> String? {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        guard panel.runModal() == .OK, let path = panel.url?.path, !model.roots.contains(path) else { return }
+        panel.canCreateDirectories = true
+        return panel.runModal() == .OK ? panel.url?.path : nil
+    }
+
+    private func addRoot() {
+        guard let path = chooseFolder(), !model.roots.contains(path) else { return }
         model.roots.append(path)
         model.rescan()
     }

@@ -41,6 +41,10 @@ public struct GitClient: Sendable {
             ["for-each-ref", "--format=\(Parsers.refFormat)", "refs/heads", "refs/remotes", "refs/tags"], in: worktree))
     }
 
+    public func hasRef(_ name: String, in worktree: String) async -> Bool {
+        (try? await runner.run(["rev-parse", "-q", "--verify", name], in: worktree)) != nil
+    }
+
     public func stashes(in worktree: String) async throws -> [Stash] {
         let arguments = ["stash", "list", "-z", "--no-show-signature", "--format=\(Parsers.stashFormat)"]
         do {

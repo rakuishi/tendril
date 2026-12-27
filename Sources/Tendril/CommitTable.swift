@@ -9,6 +9,9 @@ struct CommitTable: NSViewRepresentable {
     let labels: [String: [RefLabel]]
     let selection: String?
     let avatarVersion: Int
+    /// ドラッグでブランチを作れるか
+    let canDrag: Bool
+    let onDrag: (Commit?) -> Void
     let onSelect: (String) -> Void
     let onReachEnd: () -> Void
 
@@ -25,6 +28,8 @@ struct CommitTable: NSViewRepresentable {
         table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
         table.dataSource = context.coordinator
         table.delegate = context.coordinator
+        table.setDraggingSourceOperationMask(.copy, forLocal: true)
+        table.setDraggingSourceOperationMask(.copy, forLocal: false)
         table.setAccessibilityLabel(String(localized: "Commits"))
         let scroll = NSScrollView()
         scroll.documentView = table
@@ -79,6 +84,16 @@ struct CommitTable: NSViewRepresentable {
                 DispatchQueue.main.async { self.parent.onReachEnd() }
             }
             return cell
+        }
+
+        func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
+            parent.canDrag ? parent.commits[row].sha as NSString : nil
+        }
+        func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, willBeginAt point: NSPoint, forRowIndexes rows: IndexSet) {
+            parent.onDrag(rows.first.map { parent.commits[$0] })
+        }
+        func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, endedAt point: NSPoint, operation: NSDragOperation) {
+            parent.onDrag(nil)
         }
 
         func tableViewSelectionDidChange(_ notification: Notification) {

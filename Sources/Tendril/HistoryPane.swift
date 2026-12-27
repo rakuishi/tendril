@@ -5,6 +5,9 @@ import TendrilCore
 struct HistoryPane: View {
     @Environment(AppModel.self) private var model
 
+    /// Stash の中身は、ブランチの始点にしない
+    private var canDrag: Bool { if case .ref = model.sidebarItem { true } else { false } }
+
     var body: some View {
         if model.worktree == nil {
             EmptyLabel(String(localized: "Select a workspace"))
@@ -12,7 +15,8 @@ struct HistoryPane: View {
             WorkingCopyList()
         } else {
             CommitTable(commits: model.commits, graph: model.graph, remoteOnly: model.remoteOnly, labels: model.refs.labels, selection: model.commitSHA,
-                        avatarVersion: AvatarStore.shared.version,
+                        avatarVersion: AvatarStore.shared.version, canDrag: canDrag,
+                        onDrag: { model.dragged = $0.map { .commit($0) } },
                         onSelect: { model.select(commit: $0) }, onReachEnd: { model.loadMoreCommits() })
                 .overlay { if model.commits.isEmpty && model.isLoadingCommits { ProgressView() } }
         }

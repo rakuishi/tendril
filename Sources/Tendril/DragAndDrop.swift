@@ -1,0 +1,52 @@
+import SwiftUI
+import TendrilCore
+
+/// ブランチとコミットのドラッグ。アプリの中だけで使うので、中身は受け渡さずに AppModel に置く
+extension View {
+    func draggable(branch: Branch, model: AppModel) -> some View {
+        onDrag {
+            model.dragged = .branch(branch)
+            return NSItemProvider(object: branch.name as NSString)
+        } preview: {
+            Label { Text(verbatim: branch.name) } icon: { Image(icon: branch.isRemote ? "cloud" : "git.branch") }
+                .padding(.horizontal, 8).padding(.vertical, 4)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+        }
+    }
+
+    /// 落とせるものが上に来たら、枠を出す
+    func dropTarget(model: AppModel, isEnabled: Bool = true, perform: @escaping (DragItem) -> Void) -> some View {
+        modifier(DropTarget(model: model, isEnabled: isEnabled, perform: perform))
+    }
+}
+
+private struct DropTarget: ViewModifier {
+    let model: AppModel
+    let isEnabled: Bool
+    let perform: (DragItem) -> Void
+    @State private var isTargeted = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(isTargeted ? Color.accentColor.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .overlay { if isTargeted { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor, lineWidth: 2) } }
+            .onDrop(of: [.text], delegate: Delegate(target: self, isTargeted: $isTargeted))
+    }
+
+    private struct Delegate: DropDelegate {
+        let target: DropTarget
+        @Binding var isTargeted: Bool
+
+        func validateDrop(info: DropInfo) -> Bool { target.isEnabled && target.model.dragged != nil }
+        func dropEntered(info: DropInfo) { isTargeted = true }
+        func dropExited(info: DropInfo) { isTargeted = false }
+        func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .copy) }
+        func performDrop(info: DropInfo) -> Bool {
+            isTargeted = false
+            guard let item = target.model.dragged else { return false }
+            target.model.dragged = nil
+            target.perform(item)
+            return true
+        }
+    }
+}

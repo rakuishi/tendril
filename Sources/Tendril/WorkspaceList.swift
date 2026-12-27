@@ -39,6 +39,7 @@ struct WorkspaceList: View {
             }
         }
         .id(tree.path)
+        .dropTarget(model: model, isEnabled: model.canDrop(on: repo)) { model.dropOnWorkspace($0) }
         .help(tree.isMissing ? String(localized: "Folder not found: \(tree.path)") : "\(repo.name) / \(tree.title)\n\(tree.path)")
         .contextMenu {
             Button("Open in Finder") { model.revealInFinder(tree.path) }
@@ -48,6 +49,10 @@ struct WorkspaceList: View {
             Button(isPinned ? String(localized: "Unpin") : String(localized: "Pin")) { model.togglePin(repo) }
             Picker("Sort By", selection: Bindable(model).order) {
                 ForEach(RepositoryOrder.allCases, id: \.self) { Text($0.title) }
+            }
+            if model.canDelete(tree, in: repo) {
+                Divider()
+                Button(tree.isMissing ? "Remove from List…" : "Delete Worktree…", role: .destructive) { model.confirmDelete(tree, in: repo) }
             }
         }
     }

@@ -47,6 +47,8 @@ final class AppModel {
     var terminalApp: String { didSet { defaults.set(terminalApp, forKey: "terminalApp") } }
     /// 裏でフェッチする間隔（分）。0 ならしない
     var fetchInterval: Int { didSet { defaults.set(fetchInterval, forKey: "fetchInterval") } }
+    /// Worktree を作るフォルダ。空なら、リポジトリの隣
+    var worktreeFolder: String { didSet { defaults.set(worktreeFolder, forKey: "worktreeFolder") } }
     var order: RepositoryOrder { didSet { defaults.set(order.rawValue, forKey: "order"); recentForOrder = recent } }
     var pinned: Set<String> { didSet { defaults.set(Array(pinned), forKey: "pinned") } }
     /// ②で折りたたんでいるセクション
@@ -95,6 +97,12 @@ final class AppModel {
     var confirmation: Confirmation?
     /// Stash する前に、名前を入れる画面を出しているか
     var isNamingStash = false
+    /// 新しいブランチの名前を入れるシート（AppModel+Branches.swift）
+    var newBranch: NewBranchRequest?
+    /// ドラッグ中のもの。ドラッグをやめても残るので、次にマウスを押したときに消す
+    @ObservationIgnored var dragged: DragItem?
+    /// 次に読み直したときに、②で選ぶブランチ
+    @ObservationIgnored private var branchToReveal: String?
     var toast: String?
     /// 実行中の、リモートとのやりとり（AppModel+Remote.swift）
     var remoteAction: RemoteAction?
@@ -131,6 +139,7 @@ final class AppModel {
         editorApp = defaults.string(forKey: "editorApp") ?? "Visual Studio Code"
         terminalApp = defaults.string(forKey: "terminalApp") ?? "Terminal"
         fetchInterval = defaults.object(forKey: "fetchInterval") as? Int ?? 5
+        worktreeFolder = defaults.string(forKey: "worktreeFolder") ?? ""
         order = RepositoryOrder(rawValue: defaults.string(forKey: "order") ?? "") ?? .name
         pinned = Set(defaults.stringArray(forKey: "pinned") ?? [])
         collapsedSections = Set(defaults.stringArray(forKey: "collapsedSections") ?? ["stashes"])
@@ -215,6 +224,7 @@ final class AppModel {
         for task in [detailTask, historyTask, filesTask, diffTask] { task?.cancel() }
         detailTask = nil
         needsRefresh = false
+        branchToReveal = nil
         sidebarSettler.cancel()
         refs = RefSnapshot(); stashes = []; sidebarItem = .workingCopy
         clearHistory()
@@ -274,30 +284,43 @@ final class AppModel {
         if refs != newRefs { refs = newRefs }
         if stashes != newStashes { stashes = newStashes }
 
+        if let name = branchToReveal, let branch = refs.locals.first(where: { $0.name == name }) {
+            branchToReveal = nil
+            select(sidebar: .ref(branch.refName))
+        }
         let exists = switch sidebarItem {
         case .workingCopy: true
         case .stash(let sha): stashes.contains { $0.sha == sha }
         case .ref(let ref): ref == "HEAD" ? status.branch == nil : (refs.locals + refs.remotes).contains { $0.refName == ref }
         }
         if !exists {
+            PaneController.current?.leaveHistory()
             select(sidebar: .workingCopy)
         } else if sidebarItem == .workingCopy {
             showWorkingCopy()
         } else if historyChanged {
             loadHistory()
         }
-        if branchChanged { reloadRepository() }
+        if branchChanged { Task { await reloadRepository(at: path) } }
     }
 
-    /// 外部でブランチが切り替わったとき、①の表示も合わせる
-    private func reloadRepository() {
-        guard let path = worktreePath else { return }
-        Task {
-            guard let updated = try? await client.repository(at: path),
-                  let index = repositories.firstIndex(where: { $0.path == updated.path }) else { return }
-            repositories[index] = updated
-        }
+    /// ブランチが切り替わったときや Worktree が増減したとき、①の表示も合わせる
+    func reloadRepository(at path: String) async {
+        guard let updated = try? await client.repository(at: path),
+              let index = repositories.firstIndex(where: { $0.path == updated.path }) else { return }
+        if repositories[index] != updated { repositories[index] = updated }
+        await refreshStatuses(of: updated)
     }
+
+    /// 作ったブランチを②で選ぶ。一覧に出てくるのは、次に読み直したとき
+    func reveal(branch name: String) {
+        branchToReveal = name
+        collapsedSections.remove("branches")
+        if let folder = name.split(separator: "/").first, name.contains("/") { collapsedSections.remove(folderKey("branches", String(folder))) }
+    }
+
+    /// ②のフォルダの開閉は、リポジトリごとに覚える
+    func folderKey(_ section: String, _ name: String) -> String { "folder:\(repository?.path ?? ""):\(section)/\(name)" }
 
     // MARK: ② → ③
 
@@ -308,12 +331,6 @@ final class AppModel {
         sidebarSettler.run { [self] in
             if item == .workingCopy { showWorkingCopy() } else { loadHistory() }
         }
-    }
-
-    /// 別の Worktree でチェックアウト中のブランチなら、その場所へ移動する
-    func jumpToWorktree(of refName: String) {
-        guard let path = refs.locals.first(where: { $0.refName == refName })?.worktreePath else { return }
-        select(worktree: path)
     }
 
     func loadMoreCommits() {
@@ -365,7 +382,11 @@ final class AppModel {
                     select(commit: result.first { $0.sha == tip }?.sha ?? result.first?.sha)
                 }
             } catch {
-                if !Task.isCancelled { isLoadingCommits = false }
+                if Task.isCancelled { return }
+                isLoadingCommits = false
+                // 読んでいる間に、⌘Z やターミナルでブランチが消えることがある。読み直せば、一覧からも外れる
+                if case .ref(let ref) = scope, ref != "HEAD", await !client.hasRef(ref, in: path) { return refresh() }
+                if case .branch(let ref, _) = scope, await !client.hasRef(ref, in: path) { return refresh() }
                 report(error)
             }
         }

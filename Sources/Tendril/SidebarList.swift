@@ -13,10 +13,7 @@ struct SidebarList: View {
 
     private func isOpen(_ key: String) -> Bool { !model.collapsedSections.contains(key) }
 
-    /// 開閉はリポジトリごとに覚える
-    private func folderKey(_ section: String, _ name: String) -> String {
-        "folder:\(model.repository?.path ?? ""):\(section)/\(name)"
-    }
+    private func folderKey(_ section: String, _ name: String) -> String { model.folderKey(section, name) }
 
     private func remoteGroups(_ remote: (name: String, branches: [Branch])) -> [BranchGroup] {
         BranchGroup.groups(remote.branches, removing: remote.name + "/")
@@ -68,11 +65,11 @@ struct SidebarList: View {
         @Bindable var model = model
         return SidebarScroll(pane: 1, nodes: { nodes }, selection: { model.sidebarItem }, collapsed: $model.collapsedSections,
                       onSelect: { model.select(sidebar: $0) },
-                      onReturn: { if case .ref(let ref) = $0 { model.jumpToWorktree(of: ref) } }) {
+                      onReturn: { model.activate($0) }) {
             if model.worktree != nil {
                 row(.workingCopy, icon: "git.changes", title: "Working Copy") {
                     let count = model.status.changedFileCount
-                    if count > 0 { Text(verbatim: "\(count)") }
+                    if count > 0 { Text(verbatim: "\(count)")}
                 }
                 .contextMenu {
                     Button("Stash Changes…") { model.isNamingStash = true }.disabled(!model.canStash)
@@ -92,6 +89,7 @@ struct SidebarList: View {
                     }
                 }
                 SidebarHeader(key: "branches", title: "Branches", count: model.refs.locals.count, isExpanded: expansion($model.collapsedSections, "branches")) {}
+                    .dropTarget(model: model) { model.dropOnBranches($0) }
                     .padding(.top, 8)
                 if isOpen("branches") {
                     if let detachedHead {
@@ -107,8 +105,7 @@ struct SidebarList: View {
                         .padding(.top, 8)
                     if isOpen(key) {
                         groupRows(remoteGroups(remote), section: key) { item, indent in
-                            row(.ref(item.branch.refName), icon: "cloud", title: item.title, indent: indent) {}
-                                .help(item.branch.name)
+                            remoteRow(item, indent: indent)
                         }
                     }
                 }
@@ -146,26 +143,76 @@ struct SidebarList: View {
             .id(item)
     }
 
+    private func remoteRow(_ item: BranchGroup.Item, indent: Int) -> some View {
+        let branch = item.branch
+        return row(.ref(branch.refName), icon: "cloud", title: item.title, indent: indent) {}
+            .activates { model.activate(.ref(branch.refName)) }
+            .draggable(branch: branch, model: model)
+            .help(branch.name)
+            .contextMenu {
+                Button("Check Out Locally") { model.activate(.ref(branch.refName)) }
+                Divider()
+                copyNameButton(branch)
+            }
+    }
+
+    private func copyNameButton(_ branch: Branch) -> some View {
+        Button("Copy Branch Name") {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(branch.name, forType: .string)
+        }
+    }
+
+    /// マウスを重ねたときの説明。標準のツールチップは太字にできないので、名前だけの行にして目立たせる
+    private func branchHelp(_ branch: Branch) -> String {
+        var lines = [branch.name]
+        if let upstream = branch.upstream {
+            if branch.isUpstreamGone {
+                lines.append("→ " + String(localized: "\(upstream) (deleted on remote)"))
+            } else {
+                lines.append("→ \(upstream)")
+                lines.append(branch.ahead == 0 && branch.behind == 0 ? String(localized: "Up to date")
+                    : String(localized: "\(branch.ahead) ahead, \(branch.behind) behind"))
+            }
+        } else {
+            lines.append("→ None")
+        }
+        if let path = branch.worktreePath, !branch.isHead {
+            lines.append("Worktree: " + (path as NSString).abbreviatingWithTildeInPath)
+        }
+        return lines.joined(separator: "\n")
+    }
+
     private func branchRow(_ item: BranchGroup.Item, indent: Int) -> some View {
         let branch = item.branch
         let isElsewhere = branch.worktreePath != nil && !branch.isHead
-        var help = [branch.name]
-        if let upstream = branch.upstream { help.append(branch.isUpstreamGone ? String(localized: "\(upstream) (deleted on remote)") : "→ \(upstream)") }
-        if isElsewhere, let path = branch.worktreePath { help.append(String(localized: "Double-click or press Return to go to \(path)")) }
         return row(.ref(branch.refName), icon: "git.branch", title: item.title, indent: indent) {
             AheadBehind(ahead: branch.ahead, behind: branch.behind)
             if branch.isHead { HeadChip() }
             if isElsewhere { Image(systemName: "square.on.square").accessibilityLabel("Checked out in another Worktree") }
         }
-        .simultaneousGesture(TapGesture(count: 2).onEnded { model.jumpToWorktree(of: branch.refName) })
-        .help(help.joined(separator: "\n"))
+        .activates { model.activate(.ref(branch.refName)) }
+        .draggable(branch: branch, model: model)
+        .help(branchHelp(branch))
         .contextMenu {
-            if isElsewhere { Button("Go to This Worktree") { model.jumpToWorktree(of: branch.refName) } }
-            Button("Copy Branch Name") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(branch.name, forType: .string)
+            if isElsewhere { Button("Go to This Worktree") { model.goToWorktree(of: branch) } }
+            else { Button("Switch to This Branch") { model.activate(.ref(branch.refName)) }.disabled(branch.isHead) }
+            Divider()
+            copyNameButton(branch)
+            Divider()
+            // 削除できないときは、理由を見せて押せなくする
+            Button(branch.isHead ? "Delete (Current Branch)" : isElsewhere ? "Delete (Used by a Worktree)" : "Delete", role: .destructive) {
+                model.deleteBranch(branch)
             }
+            .disabled(branch.isHead || isElsewhere)
         }
+    }
+}
+
+private extension View {
+    /// 1 回目のクリックでは、いつもどおり選択する
+    func activates(_ action: @escaping () -> Void) -> some View {
+        simultaneousGesture(TapGesture(count: 2).onEnded(action))
     }
 }
 

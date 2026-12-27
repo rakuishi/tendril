@@ -48,6 +48,8 @@ public struct UndoEntry: Identifiable, Sendable {
     let after: RepositoryState
     let stash: StashChange?
     var push: PushChange?
+    /// ブランチや Worktree の変更。あれば、ほかの状態は見ない
+    var refs: RefChange?
     /// スタッシュの一覧だけを変えたのなら false。ほかの状態とは関係なく取り消せる
     let changesWorktree: Bool
     let backup: BackupFolder
@@ -55,6 +57,12 @@ public struct UndoEntry: Identifiable, Sendable {
     public var movesHead: Bool { before.head != after.head }
     /// フォースプッシュの記録なら、書き換えるリモートブランチの名前（origin/main など）
     public var pushedBranch: String? { push?.target.name }
+    /// ブランチの切り替えや、ブランチ・Worktree の増減を含むか
+    public var changesRefs: Bool { refs != nil }
+    /// ブランチの削除を含むか
+    public var deletesBranch: Bool { refs?.branch?.isAdded == false }
+    /// 切り替えを伴うか
+    public var switchesBranch: Bool { refs?.head != nil }
 }
 
 public enum UndoDirection: Sendable { case undo, redo }
@@ -95,6 +103,7 @@ extension GitClient {
     public func apply(_ entry: UndoEntry, _ direction: UndoDirection, in worktree: String) async throws {
         if let push = entry.push { return try await apply(push, direction, in: worktree) }
         let changed = OperationError(String(localized: "Something changed after “\(entry.title)”. Stopped so that no changes are lost.", bundle: #bundle))
+        if let refs = entry.refs { return try await apply(refs, direction, orThrow: changed, in: worktree) }
         // 取り消しで一覧に戻すスタッシュは今は無く、消すスタッシュは今もあるはず
         let addsStash = entry.stash.map { $0.isAdded == (direction == .redo) } ?? false
         if let stash = entry.stash?.stash, try await hasStash(stash, in: worktree) == addsStash { throw changed }

@@ -460,16 +460,6 @@
         }
       }
     },
-    "Double-click or press Return to go to %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ダブルクリックか Return で移動：%@"
-          }
-        }
-      }
-    },
     "Drop “%@”?" : {
       "localizations" : {
         "ja" : {
@@ -1621,6 +1611,554 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rebase 中"
+          }
+        }
+      }
+    },
+    "Couldn’t switch to “%@”. Nothing was changed." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」に切り替えられませんでした。何も変更していません。"
+          }
+        }
+      }
+    },
+    "Switched to “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」に切り替えました"
+          }
+        }
+      }
+    },
+    "Couldn’t create “%@”. Nothing was changed." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を作成できませんでした。何も変更していません。"
+          }
+        }
+      }
+    },
+    "Created and switched to “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を作成して切り替えました"
+          }
+        }
+      }
+    },
+    "Created “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を作成しました"
+          }
+        }
+      }
+    },
+    "Delete “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を削除しますか？"
+          }
+        }
+      }
+    },
+    "It has commits that haven’t been merged or pushed." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ Merge も Push もしていない Commit があります。"
+          }
+        }
+      }
+    },
+    "Delete Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチを削除"
+          }
+        }
+      }
+    },
+    "Couldn’t delete “%@”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を削除できませんでした。"
+          }
+        }
+      }
+    },
+    "Deleted “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を削除しました"
+          }
+        }
+      }
+    },
+    "You already have a branch named “%@”, but it doesn’t track “%@”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手元に同じ名前のブランチ「%1$@」がありますが、「%2$@」とつながっていません（Upstream ではありません）。"
+          }
+        }
+      }
+    },
+    "To bring it in under another name, drag “%@” onto the Branches heading." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の名前で持ってくるには、「%@」を「Branches」の見出しにドラッグしてください。"
+          }
+        }
+      }
+    },
+    "The folder of this Worktree is gone: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Worktree のフォルダがありません：%@"
+          }
+        }
+      }
+    },
+    "To use the branch again, right-click the dimmed Worktree on the left and remove it from the list." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このブランチをまた使うには、左の薄く表示された Worktree を右クリックして、一覧から外してください。"
+          }
+        }
+      }
+    },
+    "Creating a Worktree…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を作成中…"
+          }
+        }
+      }
+    },
+    "Couldn’t create the Worktree." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を作成できませんでした。"
+          }
+        }
+      }
+    },
+    "Created a Worktree for “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の Worktree を作成しました"
+          }
+        }
+      }
+    },
+    "Remove the Worktree “%@” from the list?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree「%@」を一覧から外しますか？"
+          }
+        }
+      }
+    },
+    "Its folder is gone: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダがありません：%@"
+          }
+        }
+      }
+    },
+    "The branch and its commits stay. You can’t undo this." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチと Commit は残ります。この操作は取り消せません。"
+          }
+        }
+      }
+    },
+    "Remove from List" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一覧から外す"
+          }
+        }
+      }
+    },
+    "Remove from List…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一覧から外す…"
+          }
+        }
+      }
+    },
+    "Couldn’t check the Worktree." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree の状態を確認できませんでした。"
+          }
+        }
+      }
+    },
+    "Deletes this folder, including files that git ignores: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のフォルダを、git が無視しているファイルも含めて削除します：%@"
+          }
+        }
+      }
+    },
+    "%lld files have uncommitted changes. You can’t get them back." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未コミットの変更が %lld ファイルにあります。削除すると元に戻せません。"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file has uncommitted changes. You can’t get them back."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files have uncommitted changes. You can’t get them back."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A merge or rebase in progress will be lost." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "途中の Merge や Rebase は失われます。"
+          }
+        }
+      }
+    },
+    "It has commits that aren’t on any branch." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どのブランチにも含まれない Commit があります。"
+          }
+        }
+      }
+    },
+    "⌘Z brings back the Worktree, but not uncommitted changes or ignored files." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘Z で Worktree は戻せますが、未コミットの変更と、git が無視しているファイルは戻りません。"
+          }
+        }
+      }
+    },
+    "Delete Worktree and Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree とブランチを削除"
+          }
+        }
+      }
+    },
+    "Delete the Worktree “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree「%@」を削除しますか？"
+          }
+        }
+      }
+    },
+    "Delete Worktree" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を削除"
+          }
+        }
+      }
+    },
+    "Delete Worktree…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を削除…"
+          }
+        }
+      }
+    },
+    "Deleting the Worktree…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を削除中…"
+          }
+        }
+      }
+    },
+    "Couldn’t delete the Worktree." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を削除できませんでした。"
+          }
+        }
+      }
+    },
+    "Deleted the Worktree, but not the branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を削除しました（ブランチは削除できませんでした）"
+          }
+        }
+      }
+    },
+    "This name can’t be used. Avoid spaces and symbols such as ~ ^ : ? * [" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使えない名前です。空白や ~ ^ : ? * [ などの記号は使えません"
+          }
+        }
+      }
+    },
+    "A branch with this name already exists." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ名前のブランチがすでにあります"
+          }
+        }
+      }
+    },
+    "Can’t be used together with the existing branch “%@”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既存のブランチ「%@」とは同時に使えない名前です"
+          }
+        }
+      }
+    },
+    "New Branch and Worktree" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいブランチと Worktree"
+          }
+        }
+      }
+    },
+    "New Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいブランチ"
+          }
+        }
+      }
+    },
+    "Branch name" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチ名"
+          }
+        }
+      }
+    },
+    "Create" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作成"
+          }
+        }
+      }
+    },
+    "Check Out Locally" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手元に持ってきて切り替え"
+          }
+        }
+      }
+    },
+    "Switch to This Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このブランチに切り替え"
+          }
+        }
+      }
+    },
+    "Delete" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除"
+          }
+        }
+      }
+    },
+    "Delete (Current Branch)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除（使用中のブランチ）"
+          }
+        }
+      }
+    },
+    "Delete (Used by a Worktree)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除（Worktree で使用中）"
+          }
+        }
+      }
+    },
+    "Create Worktrees in" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree を作る場所"
+          }
+        }
+      }
+    },
+    "Next to the repository" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリの隣"
+          }
+        }
+      }
+    },
+    "Reset" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元に戻す"
+          }
+        }
+      }
+    },
+    "Choose…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択…"
+          }
+        }
+      }
+    },
+    "Up to date" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "差はありません"
+          }
+        }
+      }
+    },
+    "%lld ahead, %lld behind" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld コミット進み、%2$lld コミット遅れ"
           }
         }
       }

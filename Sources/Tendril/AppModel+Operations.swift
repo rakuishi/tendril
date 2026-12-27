@@ -31,7 +31,7 @@ struct UndoHistory {
 
 extension AppModel {
     /// 続けて操作しても git がぶつからないよう、1 つずつ順番に行う
-    private func enqueue(_ work: @escaping @MainActor (GitClient, String) async throws -> Void) {
+    func enqueue(_ work: @escaping @MainActor (GitClient, String) async throws -> Void) {
         guard let path = worktreePath else { return }
         let previous = operationTask, client = client
         operationTask = Task {
@@ -136,9 +136,7 @@ extension AppModel {
     func setAmending(_ isOn: Bool) {
         guard let path = worktreePath, isOn != isAmending else { return }
         guard isOn else {
-            if drafts[path] == amendMessages[path] { drafts[path] = nil }
-            amendMessages[path] = nil
-            return
+            return endAmending(at: path)
         }
         amendMessages[path] = ""
         Task {
@@ -152,6 +150,13 @@ extension AppModel {
                 report(error)
             }
         }
+    }
+
+    /// 切り替えると直前のコミットが変わるので、Amend もやめる
+    func endAmending(at path: String) {
+        guard let message = amendMessages[path] else { return }
+        if drafts[path] == message { drafts[path] = nil }
+        amendMessages[path] = nil
     }
 
     func commitStaged() {
@@ -286,6 +291,8 @@ extension AppModel {
             try await client.apply(entry, direction, in: path)
             undoHistories[path]?.move(direction)
             if entry.movesHead { amendMessages[path] = nil }
+            if entry.switchesBranch { endAmending(at: path) }
+            if entry.changesRefs { await reloadRepository(at: path) }
             // コミットを取り消したら、メッセージを入力欄に戻す
             if let message = entry.message {
                 if direction == .undo, drafts[path] == nil { drafts[path] = message }

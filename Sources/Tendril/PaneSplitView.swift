@@ -75,6 +75,13 @@ final class PaneController: NSSplitViewController {
         focusPane(2)
     }
 
+    /// 見ていたブランチや Stash が消えると③の中身が入れ替わるので、③④にいたら②へ戻る
+    func leaveHistory() {
+        guard let focused = view.window?.firstResponder as? NSView,
+              splitViewItems[2...].contains(where: { focused.isDescendant(of: $0.viewController.view) }) else { return }
+        focusPane(1)
+    }
+
     func table(inPane index: Int) -> NSTableView? {
         Self.first(NSTableView.self, in: splitViewItems[index].viewController.view)
     }
