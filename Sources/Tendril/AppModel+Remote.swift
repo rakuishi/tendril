@@ -82,8 +82,12 @@ extension AppModel {
             do { target = try await client.pushTarget(in: path) } catch {
                 return reportFailure(String(localized: "Couldn’t push"), error)
             }
+            // 調べられなくても、ふつうのプッシュはできるようにする
+            let plan = try? await client.fixupPlan(for: target, in: path)
             guard worktreePath == path else { return }
-            if force {
+            if let plan {
+                offerIntegration(plan, target: target, force: force, at: path)
+            } else if force {
                 confirmation = Confirmation(
                     title: String(localized: "Force push to “\(target.name)”?"),
                     message: String(localized: "Replaces the remote branch with yours. Commits that are only on the remote will be removed from it.")
@@ -100,10 +104,15 @@ extension AppModel {
         }
     }
 
-    private func push(to target: PushTarget, force: Bool) {
+    /// plan があれば、Fixup を統合してから送る
+    func push(to target: PushTarget, force: Bool, integrating plan: FixupPlan? = nil) {
         start(.push, failure: String(localized: "Couldn’t push")) { [self] client, path in
             // 確認の間にブランチが変わっていたら、別のブランチを送ってしまう
             guard try await client.pushTarget(in: path) == target else { return }
+            if let plan {
+                guard try await integrate(plan, client, at: path) else { return }
+                try Task.checkCancellation()
+            }
             switch try await client.push(target, force: force, in: path) {
             case .upToDate: show(toast: String(localized: "Already up to date"))
             case .pushed: show(toast: String(localized: "Pushed to “\(target.name)”"))

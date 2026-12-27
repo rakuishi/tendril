@@ -158,8 +158,9 @@ extension AppModel {
     var isAmending: Bool { worktreePath.map { amendMessages[$0] != nil } ?? false }
 
     var canCommit: Bool {
-        !isCommitting && status.rebase == nil && !commitSubject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && (isAmending || !status.staged.isEmpty) && !status.unstaged.contains { $0.kind == .conflicted }
+        guard !isCommitting, status.rebase == nil, status.conflictCount == 0 else { return false }
+        if fixupTarget != nil { return !status.staged.isEmpty }
+        return !commitSubject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (isAmending || !status.staged.isEmpty)
     }
 
     /// 入力欄が空なら、直前のコミットのメッセージを入れる。オフにしたとき、書き換えていなければ取り除く
@@ -182,8 +183,9 @@ extension AppModel {
         }
     }
 
-    /// 切り替えると直前のコミットが変わるので、Amend もやめる
+    /// 切り替えると直前のコミットが変わるので、Amend と Fixup もやめる
     func endAmending(at path: String) {
+        fixupTargets[path] = nil
         guard let message = amendMessages[path] else { return }
         if drafts[path] == message { drafts[path] = nil }
         amendMessages[path] = nil
@@ -191,6 +193,7 @@ extension AppModel {
 
     func commitStaged() {
         guard canCommit, let path = worktreePath else { return }
+        if let target = fixupTarget { return commitFixup(target) }
         guard isAmending, let head = status.head else { return commit(amend: false) }
         Task {
             guard await client.isPushed(head, in: path) else { return commit(amend: true) }
@@ -287,7 +290,7 @@ extension AppModel {
             }
             try await client.apply(entry, direction, in: path)
             undoHistories[path]?.move(direction)
-            if entry.movesHead { amendMessages[path] = nil }
+            if entry.movesHead { amendMessages[path] = nil; fixupTargets[path] = nil }
             if entry.switchesBranch { endAmending(at: path) }
             if entry.changesRefs { await reloadRepository(at: path) }
             // コミットを取り消したら、メッセージを入力欄に戻す

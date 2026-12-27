@@ -1,12 +1,52 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "“%@” no longer tracks a remote branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' の Upstream を外しました"
+          }
+        }
+      }
+    },
+    "“%@” now tracks “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%1$@' の Upstream を '%2$@' にしました"
+          }
+        }
+      }
+    },
     "“%@” only has the commits from before you amended or rebased. Pulling brings them back and may cause conflicts. A force push replaces them with yours." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "'%@' にあるのは、Amend や Rebase で書き換える前の Commit だけです。\n\nPull すると、古い Commit が戻って Conflict することがあります。\nForce Push すると、手元の Commit に置き換わります。"
+          }
+        }
+      }
+    },
+    "“%@” still has conflict markers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' に Conflict の印が残っています"
+          }
+        }
+      }
+    },
+    "“%@” will be replaced with the result." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote の '%@' は、統合した内容に置き換わります。"
           }
         }
       }
@@ -87,12 +127,42 @@
         }
       }
     },
+    "%lld files still have conflict markers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ファイルに Conflict の印が残っています"
+          }
+        }
+      }
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
     "%lld of %lld staged" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%2$lld ファイル中 %1$lld を Stage"
+          }
+        }
+      }
+    },
+    "%lld of %lld: Applying “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld：'%3$@' を適用中"
           }
         }
       }
@@ -180,6 +250,16 @@
         }
       }
     },
+    "Adds the staged changes as a fixup. You can combine it with this commit when you push." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ステージした変更を Fixup として積みます。Push するときに、この Commit に統合できます。"
+          }
+        }
+      }
+    },
     "After" : {
       "localizations" : {
         "ja" : {
@@ -190,22 +270,22 @@
         }
       }
     },
+    "After the rebase finishes, ⌘Z brings back the original branch." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase が終わったあと、⌘Z で元の Branch に戻せます。"
+          }
+        }
+      }
+    },
     "Already up to date" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "すでに最新です"
-          }
-        }
-      }
-    },
-    "Amend" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amend"
           }
         }
       }
@@ -236,6 +316,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apply"
+          }
+        }
+      }
+    },
+    "Approved" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "承認済み"
           }
         }
       }
@@ -310,6 +400,16 @@
         }
       }
     },
+    "Changes requested" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更のリクエストあり"
+          }
+        }
+      }
+    },
     "Check the app name in Settings (⌘,)." : {
       "localizations" : {
         "ja" : {
@@ -320,12 +420,52 @@
         }
       }
     },
+    "Check the changes, then click Continue." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を確認して、Continue を押してください。"
+          }
+        }
+      }
+    },
     "Checked out in another Worktree" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "別の Worktree で Checkout 中"
+          }
+        }
+      }
+    },
+    "Checks failed" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI 失敗"
+          }
+        }
+      }
+    },
+    "Checks passed" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI 成功"
+          }
+        }
+      }
+    },
+    "Checks running" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI 実行中"
           }
         }
       }
@@ -350,12 +490,32 @@
         }
       }
     },
-    "Commit" : {
+    "Combines %lld fixups with the commits they’re for." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Commit"
+            "value" : "%lld 件の Fixup を、入れる先の Commit に統合します。"
+          }
+        }
+      }
+    },
+    "Combines 1 fixup with the commit it’s for." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 件の Fixup を、入れる先の Commit に統合します。"
+          }
+        }
+      }
+    },
+    "Commit the staged changes and go on" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage した内容で Commit して、続ける"
           }
         }
       }
@@ -380,6 +540,16 @@
         }
       }
     },
+    "Conflicts with “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' と Conflict しています"
+          }
+        }
+      }
+    },
     "Copied" : {
       "localizations" : {
         "ja" : {
@@ -400,6 +570,16 @@
         }
       }
     },
+    "Copy SHA and Subject" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SHA と Commit 名をコピー"
+          }
+        }
+      }
+    },
     "Couldn’t abort the rebase" : {
       "localizations" : {
         "ja" : {
@@ -416,6 +596,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stash を Apply できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t change the upstream of “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' の Upstream を変更できませんでした"
           }
         }
       }
@@ -446,6 +636,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t continue the rebase" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase を続けられませんでした"
           }
         }
       }
@@ -540,6 +740,16 @@
         }
       }
     },
+    "Couldn’t mark as resolved" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解決済みにできませんでした"
+          }
+        }
+      }
+    },
     "Couldn’t open “%@”" : {
       "localizations" : {
         "ja" : {
@@ -570,6 +780,16 @@
         }
       }
     },
+    "Couldn’t rebase “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' を Rebase できませんでした"
+          }
+        }
+      }
+    },
     "Couldn’t redo" : {
       "localizations" : {
         "ja" : {
@@ -586,6 +806,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Worktree を一覧から外せませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t skip the commit" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit を Skip できませんでした"
           }
         }
       }
@@ -1028,12 +1258,62 @@
         }
       }
     },
+    "Finished the rebase" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase しました"
+          }
+        }
+      }
+    },
+    "Fix the file, then select this to mark it as resolved" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを直してからチェックすると、解決済みになります"
+          }
+        }
+      }
+    },
+    "Fix the files, then select their checkboxes." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを直し、チェックを付けてください。"
+          }
+        }
+      }
+    },
+    "Fixup This Commit" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Commit に Fixup"
+          }
+        }
+      }
+    },
     "Folder not found: %@" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "フォルダが見つかりません：%@"
+          }
+        }
+      }
+    },
+    "Force Push As Is" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのまま Force Push"
           }
         }
       }
@@ -1088,6 +1368,16 @@
         }
       }
     },
+    "gh was not found. Install it, or set its path in Settings." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh が見つかりません。インストールするか、設定で場所を指定してください。"
+          }
+        }
+      }
+    },
     "Go back to before the rebase" : {
       "localizations" : {
         "ja" : {
@@ -1098,12 +1388,62 @@
         }
       }
     },
+    "Go to Branches" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches へ移動"
+          }
+        }
+      }
+    },
+    "Go to Changed Files" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更したファイルへ移動"
+          }
+        }
+      }
+    },
+    "Go to Commits" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commits へ移動"
+          }
+        }
+      }
+    },
+    "Go to Diff" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diff へ移動"
+          }
+        }
+      }
+    },
     "Go to This Worktree" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "この Worktree へ移動"
+          }
+        }
+      }
+    },
+    "Go to Workspaces" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workspaces へ移動"
           }
         }
       }
@@ -1148,6 +1488,46 @@
         }
       }
     },
+    "Integrate and Force Push" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統合して Force Push"
+          }
+        }
+      }
+    },
+    "Integrate and Push" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統合して Push"
+          }
+        }
+      }
+    },
+    "Integrate fixups and force push?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixup を統合して Force Push しますか？"
+          }
+        }
+      }
+    },
+    "Integrate fixups before pushing?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixup を統合してから Push しますか？"
+          }
+        }
+      }
+    },
     "It has commits that aren’t on any branch." : {
       "localizations" : {
         "ja" : {
@@ -1168,12 +1548,62 @@
         }
       }
     },
+    "It won’t be on the branch, and any fixes you made for it will be lost." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Commit は Branch に入りません。\n直しかけの内容も消えます。"
+          }
+        }
+      }
+    },
     "Its folder is gone:\n%@" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "フォルダがありません：\n%@"
+          }
+        }
+      }
+    },
+    "Leave this commit out and go on" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Commit を入れずに、続ける"
+          }
+        }
+      }
+    },
+    "Lines such as <<<<<<< and >>>>>>> will stay in the file." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<<<<<<< や >>>>>>> の行が、ファイルに残ったままになります。"
+          }
+        }
+      }
+    },
+    "Mark all conflicted files as resolved first" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に、Conflict したファイルをすべて解決済みにしてください"
+          }
+        }
+      }
+    },
+    "Mark as Resolved" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解決済みにする"
           }
         }
       }
@@ -1198,6 +1628,16 @@
         }
       }
     },
+    "Nested repositories can’t be staged here" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中にある別の Repository は、ここでは Stage できません"
+          }
+        }
+      }
+    },
     "New Branch" : {
       "localizations" : {
         "ja" : {
@@ -1214,6 +1654,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新しい Branch と Worktree"
+          }
+        }
+      }
+    },
+    "New Branch…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい Branch…"
+          }
+        }
+      }
+    },
+    "New Commit" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新規 Commit"
           }
         }
       }
@@ -1244,6 +1704,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repository が見つかりません。\n設定（⌘,）でフォルダを追加できます。"
+          }
+        }
+      }
+    },
+    "No unresolved conflicts" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未解決の Conflict なし"
+          }
+        }
+      }
+    },
+    "No unresolved conflicts (%lld resolved)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未解決の Conflict なし（解決済み %lld）"
+          }
+        }
+      }
+    },
+    "Not pushed yet" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ Push していない Commit"
+          }
+        }
+      }
+    },
+    "Not signed in to GitHub" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub に未ログイン"
           }
         }
       }
@@ -1348,6 +1848,16 @@
         }
       }
     },
+    "Path to gh" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh の場所"
+          }
+        }
+      }
+    },
     "Path to git" : {
       "localizations" : {
         "ja" : {
@@ -1418,6 +1928,16 @@
         }
       }
     },
+    "Push As Is" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのまま Push"
+          }
+        }
+      }
+    },
     "Push to “%@”?" : {
       "localizations" : {
         "ja" : {
@@ -1458,12 +1978,42 @@
         }
       }
     },
+    "Rebase “%@” onto “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%1$@' を '%2$@' に Rebase しますか？"
+          }
+        }
+      }
+    },
     "Rebasing" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rebase 中"
+          }
+        }
+      }
+    },
+    "Rebasing “%@” onto “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%1$@' を '%2$@' に Rebase 中"
+          }
+        }
+      }
+    },
+    "Rebasing onto “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' に Rebase 中"
           }
         }
       }
@@ -1494,6 +2044,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "やり直す"
+          }
+        }
+      }
+    },
+    "Reload and Fetch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再読み込みと Fetch"
           }
         }
       }
@@ -1676,6 +2236,46 @@
         }
       }
     },
+    "Shows pull requests and checks when gh is signed in. To sign in, run “gh auth login” in Terminal." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh にログインしていると、Pull Request と CI の状態を表示します。ログインするには、ターミナルで gh auth login を実行してください。"
+          }
+        }
+      }
+    },
+    "Signed in to GitHub as %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub に '%@' でログイン中"
+          }
+        }
+      }
+    },
+    "Skip the commit “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' を Skip しますか？"
+          }
+        }
+      }
+    },
+    "Skip this commit?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Commit を Skip しますか？"
+          }
+        }
+      }
+    },
     "Some repositories couldn’t be read" : {
       "localizations" : {
         "ja" : {
@@ -1854,12 +2454,32 @@
         }
       }
     },
+    "Switch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切り替え"
+          }
+        }
+      }
+    },
     "Switched to “%@”" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "'%@' に切り替えました"
+          }
+        }
+      }
+    },
+    "Switches to “%@” first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に '%@' に切り替えます。"
           }
         }
       }
@@ -1907,6 +2527,16 @@
         }
       }
     },
+    "The fixups are integrated, but not pushed yet. Fix the conflicted files, then push.\nYour original changes are also in the stash “autostash”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixup の統合は終わりましたが、まだ Push していません。\nConflict したファイルを直してから、Push してください。\n\n元の変更は、Stash の 'autostash' にも残っています。"
+          }
+        }
+      }
+    },
     "The last commit is already on the remote. If you amend it, the next push must be a force push, which overwrites the remote." : {
       "localizations" : {
         "ja" : {
@@ -1927,12 +2557,42 @@
         }
       }
     },
+    "The rebase finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase は終わっています。\nConflict したファイルを直してください。\n\n元の変更は、Stash の 'autostash' にも残っています。"
+          }
+        }
+      }
+    },
+    "The rebase stopped because of conflicts" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict したため、Rebase が止まっています"
+          }
+        }
+      }
+    },
     "The upstream of your branch “%@” isn’t “%@”.\nTo use another name, drag “%@” onto “Branches”." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "手元の '%1$@' の Upstream が '%2$@' ではありません。\n\n別の名前で作るには、'%3$@' を「Branches」にドラッグしてください。"
+          }
+        }
+      }
+    },
+    "This branch is checked out in another Worktree. Rebase it from there." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Branch は、別の Worktree で Checkout 中です。\nその Worktree に移動して Rebase してください。"
           }
         }
       }
@@ -1963,6 +2623,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使えない名前です。空白や ~ ^ : ? * [ などの記号は使えません"
+          }
+        }
+      }
+    },
+    "To show pull requests, run “gh auth login” in Terminal." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR を表示するには、ターミナルで「gh auth login」を実行してください。"
           }
         }
       }
@@ -2023,6 +2693,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ピン留めを外す"
+          }
+        }
+      }
+    },
+    "Unresolved conflicts: %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未解決の Conflict：%lld"
+          }
+        }
+      }
+    },
+    "Unresolved conflicts: %lld (%lld resolved)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未解決の Conflict：%1$lld（解決済み %2$lld）"
           }
         }
       }
@@ -2105,12 +2795,42 @@
         }
       }
     },
+    "Upstream" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream"
+          }
+        }
+      }
+    },
+    "Waiting for review" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レビュー待ち"
+          }
+        }
+      }
+    },
     "Went back to before the rebase" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rebase の前に戻しました"
+          }
+        }
+      }
+    },
+    "Where to put the staged changes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ステージした変更を入れる先"
           }
         }
       }
@@ -2145,12 +2865,32 @@
         }
       }
     },
+    "You can undo this with ⌘Z." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘Z で元に戻せます。"
+          }
+        }
+      }
+    },
     "Your changes and message are still here." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "変更とメッセージはそのまま残っています。"
+          }
+        }
+      }
+    },
+    "Your changes are still here." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更はそのまま残っています。"
           }
         }
       }
@@ -2171,616 +2911,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未コミットの変更が Conflict しました"
-          }
-        }
-      }
-    },
-    "Couldn’t change the upstream of “%@”" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'%@' の Upstream を変更できませんでした"
-          }
-        }
-      }
-    },
-    "“%@” now tracks “%@”" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'%1$@' の Upstream を '%2$@' にしました"
-          }
-        }
-      }
-    },
-    "“%@” no longer tracks a remote branch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'%@' の Upstream を外しました"
-          }
-        }
-      }
-    },
-    "Upstream" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Upstream"
-          }
-        }
-      }
-    },
-    "Switch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "切り替え"
-          }
-        }
-      }
-    },
-    "New Branch…" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新しい Branch…"
-          }
-        }
-      }
-    },
-    "Copy SHA and Subject" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SHA と Commit 名をコピー"
-          }
-        }
-      }
-    },
-    "“%@” still has conflict markers" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'%@' に Conflict の印が残っています"
-          }
-        }
-      }
-    },
-    "%lld files still have conflict markers" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ファイルに Conflict の印が残っています"
-          }
-        }
-      }
-    },
-    "%lld of %lld" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld / %2$lld"
-          }
-        }
-      }
-    },
-    "%lld of %lld: Applying “%@”" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld / %2$lld：'%3$@' を適用中"
-          }
-        }
-      }
-    },
-    "After the rebase finishes, ⌘Z brings back the original branch." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase が終わったあと、⌘Z で元の Branch に戻せます。"
-          }
-        }
-      }
-    },
-    "Check the changes, then click Continue." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "変更を確認して、Continue を押してください。"
-          }
-        }
-      }
-    },
-    "Commit the staged changes and go on" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stage した内容で Commit して、続ける"
-          }
-        }
-      }
-    },
-    "Couldn’t continue the rebase" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase を続けられませんでした"
-          }
-        }
-      }
-    },
-    "Couldn’t mark as resolved" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "解決済みにできませんでした"
-          }
-        }
-      }
-    },
-    "Couldn’t rebase “%@”" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'%@' を Rebase できませんでした"
-          }
-        }
-      }
-    },
-    "Couldn’t skip the commit" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit を Skip できませんでした"
-          }
-        }
-      }
-    },
-    "Finished the rebase" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase しました"
-          }
-        }
-      }
-    },
-    "It won’t be on the branch, and any fixes you made for it will be lost." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Commit は Branch に入りません。\n直しかけの内容も消えます。"
-          }
-        }
-      }
-    },
-    "Leave this commit out and go on" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Commit を入れずに、続ける"
-          }
-        }
-      }
-    },
-    "Lines such as <<<<<<< and >>>>>>> will stay in the file." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "<<<<<<< や >>>>>>> の行が、ファイルに残ったままになります。"
-          }
-        }
-      }
-    },
-    "Mark all conflicted files as resolved first" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先に、Conflict したファイルをすべて解決済みにしてください"
-          }
-        }
-      }
-    },
-    "Mark as Resolved" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "解決済みにする"
-          }
-        }
-      }
-    },
-    "Nested repositories can’t be staged here" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中にある別の Repository は、ここでは Stage できません"
-          }
-        }
-      }
-    },
-    "No unresolved conflicts" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未解決の Conflict なし"
-          }
-        }
-      }
-    },
-    "No unresolved conflicts (%lld resolved)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未解決の Conflict なし（解決済み %lld）"
-          }
-        }
-      }
-    },
-    "Rebasing “%@” onto “%@”" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'%1$@' を '%2$@' に Rebase 中"
-          }
-        }
-      }
-    },
-    "Rebasing onto “%@”" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'%@' に Rebase 中"
-          }
-        }
-      }
-    },
-    "Skip the commit “%@”?" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'%@' を Skip しますか？"
-          }
-        }
-      }
-    },
-    "Skip this commit?" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Commit を Skip しますか？"
-          }
-        }
-      }
-    },
-    "The rebase finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase は終わっています。\nConflict したファイルを直してください。\n\n元の変更は、Stash の 'autostash' にも残っています。"
-          }
-        }
-      }
-    },
-    "The rebase stopped because of conflicts" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict したため、Rebase が止まっています"
-          }
-        }
-      }
-    },
-    "Unresolved conflicts: %lld" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未解決の Conflict：%lld"
-          }
-        }
-      }
-    },
-    "Unresolved conflicts: %lld (%lld resolved)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未解決の Conflict：%1$lld（解決済み %2$lld）"
-          }
-        }
-      }
-    },
-    "Rebase “%@” onto “%@”?" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'%1$@' を '%2$@' に Rebase しますか？"
-          }
-        }
-      }
-    },
-    "Switches to “%@” first." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先に '%@' に切り替えます。"
-          }
-        }
-      }
-    },
-    "You can undo this with ⌘Z." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⌘Z で元に戻せます。"
-          }
-        }
-      }
-    },
-    "This branch is checked out in another Worktree. Rebase it from there." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Branch は、別の Worktree で Checkout 中です。\nその Worktree に移動して Rebase してください。"
-          }
-        }
-      }
-    },
-    "Fix the file, then select this to mark it as resolved" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ファイルを直してからチェックすると、解決済みになります"
-          }
-        }
-      }
-    },
-    "Fix the files, then select their checkboxes." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ファイルを直し、チェックを付けてください。"
-          }
-        }
-      }
-    },
-    "Approved" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "承認済み"
-          }
-        }
-      }
-    },
-    "Changes requested" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "変更のリクエストあり"
-          }
-        }
-      }
-    },
-    "Waiting for review" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "レビュー待ち"
-          }
-        }
-      }
-    },
-    "Checks passed" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CI 成功"
-          }
-        }
-      }
-    },
-    "Checks failed" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CI 失敗"
-          }
-        }
-      }
-    },
-    "Checks running" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CI 実行中"
-          }
-        }
-      }
-    },
-    "Conflicts with “%@”" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'%@' と Conflict しています"
-          }
-        }
-      }
-    },
-    "Path to gh" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gh の場所"
-          }
-        }
-      }
-    },
-    "Shows pull requests and checks when gh is signed in. To sign in, run “gh auth login” in Terminal." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gh にログインしていると、Pull Request と CI の状態を表示します。ログインするには、ターミナルで gh auth login を実行してください。"
-          }
-        }
-      }
-    },
-    "Signed in to GitHub as %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub に '%@' でログイン中"
-          }
-        }
-      }
-    },
-    "Not signed in to GitHub" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub に未ログイン"
-          }
-        }
-      }
-    },
-    "To show pull requests, run “gh auth login” in Terminal." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PR を表示するには、ターミナルで「gh auth login」を実行してください。"
-          }
-        }
-      }
-    },
-    "gh was not found. Install it, or set its path in Settings." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gh が見つかりません。インストールするか、設定で場所を指定してください。"
-          }
-        }
-      }
-    },
-    "Not pushed yet" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まだ Push していない Commit"
-          }
-        }
-      }
-    },
-    "Go to Workspaces" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Workspaces へ移動"
-          }
-        }
-      }
-    },
-    "Go to Branches" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Branches へ移動"
-          }
-        }
-      }
-    },
-    "Go to Changed Files" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "変更したファイルへ移動"
-          }
-        }
-      }
-    },
-    "Go to Commits" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commits へ移動"
-          }
-        }
-      }
-    },
-    "Go to Diff" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diff へ移動"
-          }
-        }
-      }
-    },
-    "Reload and Fetch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再読み込みと Fetch"
           }
         }
       }

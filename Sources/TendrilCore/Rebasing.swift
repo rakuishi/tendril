@@ -110,15 +110,33 @@ extension GitClient {
         }
         // ほかのブランチも一緒に動かす設定で始めていたら、全部は戻せないので記録しない
         let movesOthers = read("update-refs")?.isEmpty == false
+        var option = option
+        // Fixup の途中なら、混ぜるところまでは自分で行う。git に任せると、元のメッセージが作業用の説明文に置き換わる
+        if Self.exists(directory + "/message-fixup"), let head = read("amend"), try await line(["rev-parse", "HEAD"], in: worktree) == head {
+            if option == "--skip" { _ = try await runner.run(["reset", "-q", "--hard"], in: worktree) }
+            try await amendFixup(in: worktree)
+            option = "--continue"
+        }
         return try await runRebase(["rebase", option], from: movesOthers ? nil : read("orig-head"),
                                    branch: state.branch.map { "refs/heads/" + $0 }, in: worktree)
     }
 
-    func runRebase(_ arguments: [String], from: String?, branch: String?, in worktree: String) async throws -> RebaseResult {
+    func runRebase(_ arguments: [String], from: String?, branch: String?, title: String = "Rebase", in worktree: String) async throws -> RebaseResult {
         let stash = try await stashes(in: worktree).first?.sha
         do {
             // メッセージの編集は求めない。scissors は、# で始まる行をコメントとして消さないため
-            _ = try await runner.run(["-c", "core.editor=true", "-c", "commit.cleanup=scissors"] + arguments, in: worktree)
+            var arguments = arguments
+            while true {
+                do {
+                    _ = try await runner.run(["-c", "core.editor=true", "-c", "commit.cleanup=scissors"] + arguments, in: worktree)
+                    break
+                } catch let error as GitError where error.stderr.contains("You asked to amend the most recent commit") {
+                    // 混ぜたら変更が無くなったコミットで、git は止まる。続く Fixup が別のコミットに混ざらないよう、空のまま残して続ける
+                    guard await isOperationInProgress(in: worktree), try await status(in: worktree).conflictCount == 0 else { throw error }
+                    try await amendFixup(in: worktree)
+                    arguments = ["rebase", "--continue"]
+                }
+            }
         } catch let error as GitError {
             // 競合ではない失敗（署名など）は、理由をそのまま伝える
             guard await isOperationInProgress(in: worktree), try await status(in: worktree).conflictCount > 0 else { throw error }
@@ -127,10 +145,17 @@ extension GitClient {
         let head = try await line(["rev-parse", "HEAD"], in: worktree)
         let now = try? await line(["symbolic-ref", "-q", "HEAD"], in: worktree)
         var entry: UndoEntry?
-        if let from, let branch, now == branch, from != head { entry = try rebaseEntry(from: from, to: head, branch: branch) }
+        if let from, let branch, now == branch, from != head { entry = try rebaseEntry(title, from: from, to: head, branch: branch) }
         // 退避した変更を戻せなかったとき、git は成功として終わり、スタッシュに残す
         if try await stashes(in: worktree).first?.sha != stash, try await status(in: worktree).conflictCount > 0 { return .changesConflicted(entry) }
         return from == head ? .upToDate : .finished(entry)
+    }
+
+    /// ステージ済みの内容を、混ぜる先のコミットに入れる。Fixup だけなら、git が残した元のメッセージを使う
+    private func amendFixup(in worktree: String) async throws {
+        let file = (await rebaseDirectory(in: worktree) ?? "") + "/message-fixup"
+        _ = try await runner.run(["commit", "-q", "--amend", "--allow-empty", "--no-verify", "--cleanup=verbatim"]
+            + (Self.exists(file) ? ["-F", file] : ["--no-edit"]), in: worktree)
     }
 
     // MARK: 解決済みにする
@@ -153,11 +178,11 @@ extension GitClient {
 
     // MARK: 取り消し
 
-    private func rebaseEntry(from: String, to: String, branch: String) throws -> UndoEntry {
+    private func rebaseEntry(_ title: String, from: String, to: String, branch: String) throws -> UndoEntry {
         func state(_ head: String) -> RepositoryState {
             RepositoryState(head: head, branch: branch, indexDigest: Data(), indexCopy: nil, files: [:])
         }
-        return UndoEntry(title: "Rebase", message: nil, before: state(from), after: state(to), stash: nil,
+        return UndoEntry(title: title, message: nil, before: state(from), after: state(to), stash: nil,
                          isRebase: true, changesWorktree: false, backup: try BackupFolder())
     }
 

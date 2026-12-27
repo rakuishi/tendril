@@ -18,6 +18,7 @@ struct HistoryPane: View {
                         avatarVersion: AvatarStore.shared.version, canBranch: canBranch,
                         onDrag: { model.dragged = $0.map { .commit($0) } },
                         onNewBranch: { model.dropOnBranches(.commit($0)) },
+                        canFixup: { model.canFixup($0) }, onFixup: { model.startFixup($0) },
                         onSelect: { model.select(commit: $0) }, onReachEnd: { model.loadMoreCommits() })
                 .overlay { if model.commits.isEmpty && model.isLoadingCommits { ProgressView() } }
         }

@@ -1,29 +1,27 @@
 import SwiftUI
 import TendrilCore
 
-/// コミットメッセージの入力欄と、Amend、Commit ボタン
+/// コミットメッセージの入力欄と、どこに入れるかのプルダウン、Commit ボタン
 struct CommitBox: View {
     @Environment(AppModel.self) private var model
     @Environment(\.sidebarRowSize) private var rowSize
 
     var body: some View {
         @Bindable var model = model
-        let metrics = SidebarMetrics(rowSize)
+        let metrics = SidebarMetrics(rowSize), target = model.fixupTarget
         VStack(spacing: 8) {
             VStack(spacing: 0) {
-                MessageEditor(field: .subject, text: $model.commitSubject, placeholder: String(localized: "Subject"), textStyle: metrics.textStyle)
+                MessageEditor(field: .subject, text: target.map { .constant($0.subject) } ?? $model.commitSubject, isEditable: target == nil, placeholder: String(localized: "Subject"), textStyle: metrics.textStyle)
                     .frame(height: metrics.rowHeight + 2)
                 Divider().padding(.horizontal, 8)
-                MessageEditor(field: .body, text: $model.commitBody, placeholder: String(localized: "Body"), textStyle: metrics.textStyle)
+                MessageEditor(field: .body, text: target.map { .constant($0.body) } ?? $model.commitBody, isEditable: target == nil, placeholder: String(localized: "Body"), textStyle: metrics.textStyle)
                     .frame(height: 80)
             }
                 .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
                 .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.separator) }
             HStack(spacing: 8) {
-                Toggle("Amend", isOn: Binding(get: { model.isAmending }, set: { model.setAmending($0) }))
-                    .toggleStyle(.checkbox).font(metrics.text)
-                    .disabled(model.status.head == nil || model.isCommitting)
-                    .help("Replace the last commit with the staged changes and this message")
+                CommitDestinationPicker(targets: model.commitTargets, unpushed: model.unpushedTargets, selection: model.commitDestination,
+                                        font: .style(metrics.textStyle), isEnabled: !model.isCommitting) { model.setDestination($0) }
                 Spacer()
                 Button {
                     // 日本語の変換中なら、今の文字で確定してからコミットする
@@ -31,7 +29,7 @@ struct CommitBox: View {
                     model.commitStaged()
                 } label: {
                     // 文字は見えなくするだけにして、ボタンの幅を変えない
-                    Text(model.isAmending ? "Amend" : "Commit")
+                    Text(verbatim: target != nil ? "Fixup" : model.isAmending ? "Amend" : "Commit")
                         .opacity(model.isCommitting ? 0 : 1)
                         .overlay { if model.isCommitting { ProgressView().controlSize(.small) } }
                 }
@@ -50,6 +48,8 @@ struct MessageEditor: NSViewRepresentable {
     enum Field { case subject, body }
     let field: Field
     @Binding var text: String
+    /// Fixup では、混ぜる先のメッセージを見せるだけにする
+    var isEditable = true
     let placeholder: String
     let textStyle: NSFont.TextStyle
 
@@ -89,6 +89,10 @@ struct MessageEditor: NSViewRepresentable {
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.parent = self
         guard let view = scroll.documentView as? NSTextView else { return }
+        if view.isEditable != isEditable {
+            view.isEditable = isEditable
+            view.textColor = isEditable ? .labelColor : .tertiaryLabelColor
+        }
         // システム設定で大きさを変えたら、すぐに合わせる
         let font = NSFont.style(textStyle)
         if view.font != font { view.font = font; view.needsDisplay = true }
@@ -143,7 +147,7 @@ final class MessageTextView: NSTextView {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        guard string.isEmpty, !hasMarkedText() else { return }
+        guard string.isEmpty, isEditable, !hasMarkedText() else { return }
         let origin = NSPoint(x: textContainerInset.width + (textContainer?.lineFragmentPadding ?? 0), y: textContainerInset.height)
         (placeholder as NSString).draw(at: origin, withAttributes: [.font: font ?? .style(.body), .foregroundColor: NSColor.placeholderTextColor])
     }

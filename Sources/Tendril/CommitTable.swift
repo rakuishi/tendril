@@ -15,6 +15,8 @@ struct CommitTable: NSViewRepresentable {
     let canBranch: Bool
     let onDrag: (Commit?) -> Void
     let onNewBranch: (Commit) -> Void
+    let canFixup: (Commit) -> Bool
+    let onFixup: (Commit) -> Void
     let onSelect: (String) -> Void
     let onReachEnd: () -> Void
 
@@ -122,6 +124,9 @@ struct CommitTable: NSViewRepresentable {
             let commit = parent.commits[table.clickedRow]
             // 選んでいる行の上なら、選んでいるコミット全部を対象にする
             let rows = table.selectedRowIndexes.contains(table.clickedRow) ? table.selectedRowIndexes : [table.clickedRow]
+            if rows.count == 1, parent.canFixup(commit) {
+                menu.addItem(ActionMenuItem(String(localized: "Fixup This Commit")) { [parent] in parent.onFixup(commit) })
+            }
             if parent.canBranch, rows.count == 1 {
                 menu.addItem(ActionMenuItem(String(localized: "New Branch…")) { [parent] in parent.onNewBranch(commit) })
             }

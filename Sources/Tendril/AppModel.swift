@@ -97,6 +97,12 @@ final class AppModel {
     var drafts: [String: String] { didSet { defaults.set(drafts, forKey: "drafts") } }
     /// Amend がオンの作業場所と、そのとき読み込んだ直前のメッセージ
     var amendMessages: [String: String] = [:]
+    /// Fixup を選んでいる作業場所と、混ぜる先の SHA（AppModel+Fixup.swift）
+    var fixupTargets: [String: String] = [:]
+    /// 今の作業場所で、変更を混ぜられるコミット
+    private(set) var commitTargets = CommitTargets()
+    /// commitTargets のうち、まだ push していないもの
+    private(set) var unpushedTargets: Set<String> = []
     var isCommitting = false
     var confirmation: Confirmation?
     /// Stash する前に、名前を入れる画面を出しているか
@@ -140,6 +146,8 @@ final class AppModel {
     @ObservationIgnored private let fileSettler = Settler()
     @ObservationIgnored private var watcher: FileWatcher?
     @ObservationIgnored private var needsRefresh = false
+    /// commitTargets を読んだときの状態
+    @ObservationIgnored private var targetsSource: (head: String?, refs: RefSnapshot)?
 
     var client: GitClient { GitClient(executable: gitPath) }
 
@@ -241,6 +249,7 @@ final class AppModel {
         branchToReveal = nil
         sidebarSettler.cancel()
         refs = RefSnapshot(); stashes = []; sidebarItem = .changes
+        commitTargets = CommitTargets(); unpushedTargets = []; targetsSource = nil
         clearHistory()
     }
 
@@ -282,6 +291,7 @@ final class AppModel {
                 let (newStatus, newRefs, newStashes) = try await (status, refs, stashes)
                 try Task.checkCancellation()
                 apply(status: newStatus, refs: newRefs, stashes: newStashes, path: path)
+                try await loadCommitTargets(newStatus, newRefs, path: path)
             } catch {
                 report(error)
             }
@@ -289,6 +299,19 @@ final class AppModel {
             detailTask = nil
             if needsRefresh { needsRefresh = false; refresh() }
         }
+    }
+
+    /// コミットやブランチが変わったときだけ読み直す
+    private func loadCommitTargets(_ status: WorkingStatus, _ refs: RefSnapshot, path: String) async throws {
+        guard targetsSource?.head != status.head || targetsSource?.refs != refs else { return }
+        let targets = try await client.commitTargets(refs: refs, in: path)
+        let head = refs.locals.first(where: \.isHead)
+        let upstream = head.flatMap { $0.isUpstreamGone ? nil : $0.upstream }
+        let unpushed = refs.remotes.isEmpty || targets.last == nil ? []
+            : try await client.unpushedCommits(of: "HEAD", upstream: upstream, limit: 1000, worktree: path)
+        try Task.checkCancellation()
+        guard worktreePath == path else { return }
+        (commitTargets, unpushedTargets, targetsSource) = (targets, unpushed, (status.head, refs))
     }
 
     private func update(_ status: WorkingStatus, at path: String) {

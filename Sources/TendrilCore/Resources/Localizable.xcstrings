@@ -51,6 +51,16 @@
         }
       }
     },
+    "“%@” is no longer on this branch. Choose the commit again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' は、もうこの Branch にありません。\n入れる先を選び直してください。"
+          }
+        }
+      }
+    },
     "@@ New file (%lld lines) @@" : {
       "localizations" : {
         "en" : {
@@ -139,7 +149,27 @@
         }
       }
     },
+    "Change Upstream" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream の変更"
+          }
+        }
+      }
+    },
     "Check out a branch before pushing." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に Branch を Checkout してください。"
+          }
+        }
+      }
+    },
+    "Check out a branch before rebasing." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -309,6 +339,16 @@
         }
       }
     },
+    "Integrate Fixups" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixup の統合"
+          }
+        }
+      }
+    },
     "Large diff: showing the first %lld lines" : {
       "localizations" : {
         "ja" : {
@@ -325,6 +365,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ファイルが大きいため、%lld 行までを表示しています"
+          }
+        }
+      }
+    },
+    "Mark as Resolved" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解決済みにする"
           }
         }
       }
@@ -355,6 +405,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ファイル末尾に改行なし"
+          }
+        }
+      }
+    },
+    "Some files still have conflicts." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ Conflict しているファイルがあります。"
           }
         }
       }
@@ -399,6 +459,16 @@
         }
       }
     },
+    "The branch has changed. Try again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch が変わっています。\nもう一度試してください。"
+          }
+        }
+      }
+    },
     "The file has changed. Check the new diff, then try again." : {
       "localizations" : {
         "ja" : {
@@ -415,6 +485,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "フォルダが見つかったので、一覧から外しませんでした。"
+          }
+        }
+      }
+    },
+    "The rebase has moved on. Check it again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase の状態が変わっています。\n確認してから、もう一度試してください。"
           }
         }
       }
@@ -465,6 +545,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "次のファイルの未コミットの変更が上書きされます。\n先に Commit か Stash をしてください。"
+          }
+        }
+      }
+    },
+    "These files have unstaged changes. Stage or discard them first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のファイルに、Stage していない変更があります。\n先に Stage か Discard をしてください。"
           }
         }
       }
@@ -545,66 +635,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit に使う名前とメールアドレスが未設定です。\nターミナルの git config で、user.name と user.email を設定してください。"
-          }
-        }
-      }
-    },
-    "Change Upstream" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Upstream の変更"
-          }
-        }
-      }
-    },
-    "Check out a branch before rebasing." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先に Branch を Checkout してください。"
-          }
-        }
-      }
-    },
-    "Mark as Resolved" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "解決済みにする"
-          }
-        }
-      }
-    },
-    "Some files still have conflicts." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まだ Conflict しているファイルがあります。"
-          }
-        }
-      }
-    },
-    "The rebase has moved on. Check it again." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase の状態が変わっています。\n確認してから、もう一度試してください。"
-          }
-        }
-      }
-    },
-    "These files have unstaged changes. Stage or discard them first." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "次のファイルに、Stage していない変更があります。\n先に Stage か Discard をしてください。"
           }
         }
       }
