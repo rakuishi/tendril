@@ -17,7 +17,7 @@ struct TendrilApp: App {
                 Button("Redo") { model.undoFromMenu(.redo) }.keyboardShortcut("z", modifiers: [.command, .shift])
             }
             CommandGroup(after: .toolbar) {
-                Button("Reload") { model.rescan() }.keyboardShortcut("r")
+                Button("Reload") { model.reload() }.keyboardShortcut("r")
                 Divider()
                 ForEach(0..<4) { index in
                     Button("Go to Pane \(index + 1)") { PaneController.current?.focusPane(index) }
@@ -40,6 +40,8 @@ struct TendrilApp: App {
                 }
                 Divider()
                 Button("Stage / Unstage All") { model.toggleAllFiles() }
+                Button("Stop Fetch / Pull / Push") { model.stopRemoteAction() }
+                    .keyboardShortcut(".").disabled(model.remoteAction == nil)
             }
         }
         Settings { SettingsView().environment(model) }
@@ -51,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
         AppModel.shared.rescan()
+        AppModel.shared.startBackgroundFetch()
         #if DEBUG
         Snapshot.runIfRequested()
         #endif
@@ -74,10 +77,7 @@ struct MainView: View {
             .navigationTitle(model.repository?.name ?? "Tendril")
             .navigationSubtitle(model.worktree?.title ?? "")
             .toolbar {
-                ToolbarItem {
-                    Button { model.rescan() } label: { Label("Reload", systemImage: "arrow.clockwise") }
-                        .help("Reload repositories and status (⌘R)")
-                }
+                RemoteToolbar(model: model)
             }
             .alert("Something Went Wrong", isPresented: Binding(
                 get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil; model.errorOffersTerminal = false } })) {
@@ -128,6 +128,14 @@ struct SettingsView: View {
                 Stepper("Search depth: \(model.scanDepth) levels", value: $model.scanDepth, in: 1...5)
                     .onChange(of: model.scanDepth) { model.rescan() }
             }
+            Section {
+                Picker("Fetch automatically", selection: $model.fetchInterval) {
+                    Text("Off").tag(0)
+                    ForEach([1, 5, 15, 30, 60], id: \.self) { Text("Every \($0) min").tag($0) }
+                }
+            } footer: {
+                Text("Only fetches the repository you have selected.")
+            }
             Section("External Apps") {
                 TextField("Editor", text: $model.editorApp)
                 TextField("Terminal", text: $model.terminalApp)
@@ -140,7 +148,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 480, height: 470)
+        .frame(width: 480, height: 560)
     }
 
     private func addRoot() {

@@ -107,6 +107,11 @@ enum Snapshot {
         case "drop": if let stash = model.stashes.first { model.confirmDrop(stash) }
         case "write": // 作業ツリーのファイルを、アプリの外から書き換える
             if let path = model.worktreePath { try? Data("外で編集\n".utf8).write(to: URL(fileURLWithPath: path + "/" + parts[1])) }
+        case "fetch": model.reload()
+        case "pull": model.pull()
+        case "push": model.push(force: false)
+        case "force-push": model.push(force: true)
+        case "stop": model.stopRemoteAction()
         case "ok":
             let action = model.confirmation?.action
             model.confirmation = nil
@@ -122,7 +127,7 @@ enum Snapshot {
         let model = AppModel.shared
         let staged = model.files.map { $0.changes.count == 2 ? "−" : $0.staged != nil ? "✓" : "□" }.joined()
         let field = (responder as? MessageTextView).map { "\($0.field)" } ?? ""
-        return "ペイン\(pane.map { "\($0 + 1)" } ?? "?")\(field) 選択\(model.selectedPaths.count) 場所=\(model.worktree?.title ?? "") 項目=\(model.sidebarItem) 見出し=\(PaneFocus.shared.cursors) コミット=\(model.commit?.subject ?? "") ファイル=\(model.filePath ?? "") \(staged) 入力=\(model.commitMessage.debugDescription) amend=\(model.isAmending) HEAD=\(model.status.head?.prefix(7) ?? "なし") スタッシュ=\(model.stashes.map(\.message)) 通知=\(model.toast ?? "") 確認=\(model.confirmation?.title ?? "") エラー=\(model.errorMessage ?? "")"
+        return "ペイン\(pane.map { "\($0 + 1)" } ?? "?")\(field) 選択\(model.selectedPaths.count) 場所=\(model.worktree?.title ?? "") 項目=\(model.sidebarItem) 見出し=\(PaneFocus.shared.cursors) コミット=\(model.commit?.subject ?? "") ファイル=\(model.filePath ?? "") \(staged) 入力=\(model.commitMessage.debugDescription) amend=\(model.isAmending) HEAD=\(model.status.head?.prefix(7) ?? "なし") ↑\(model.status.ahead)↓\(model.status.behind) 上流=\(model.status.upstream ?? "なし") 実行中=\(model.remoteAction.map { "\($0)" } ?? "") スタッシュ=\(model.stashes.map(\.message)) 通知=\(model.toast ?? "") 確認=\(model.confirmation?.title ?? "") エラー=\(model.errorMessage ?? "")"
     }
 
     private static func send(_ name: String, isRepeat: Bool = false, releases: Bool = true) {

@@ -11,9 +11,7 @@ extension GitClient {
     /// 新しいファイルも含めて、すべての変更を保存する
     public func stashChanges(message: String, in worktree: String) async throws -> UndoEntry? {
         // マージなどの途中の状態は、スタッシュすると消えて元に戻せない
-        if await isOperationInProgress(in: worktree) {
-            throw OperationError(String(localized: "A merge or rebase is in progress. Finish it first.", bundle: #bundle))
-        }
+        try await checkNoOperationInProgress(in: worktree)
         let files = try await status(in: worktree).files
         // 中にある別のリポジトリ（サブモジュールなど）は、git stash の対象にならない
         let paths = Set(files.flatMap(\.changes).flatMap { [$0.oldPath, $0.path].compactMap { $0 } })

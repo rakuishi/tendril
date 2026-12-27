@@ -45,6 +45,8 @@ final class AppModel {
     var gitPath: String { didSet { defaults.set(gitPath, forKey: "gitPath") } }
     var editorApp: String { didSet { defaults.set(editorApp, forKey: "editorApp") } }
     var terminalApp: String { didSet { defaults.set(terminalApp, forKey: "terminalApp") } }
+    /// 裏でフェッチする間隔（分）。0 ならしない
+    var fetchInterval: Int { didSet { defaults.set(fetchInterval, forKey: "fetchInterval") } }
     var order: RepositoryOrder { didSet { defaults.set(order.rawValue, forKey: "order"); recentForOrder = recent } }
     var pinned: Set<String> { didSet { defaults.set(Array(pinned), forKey: "pinned") } }
     var collapsed: Set<String> { didSet { defaults.set(Array(collapsed), forKey: "collapsed") } }
@@ -93,6 +95,12 @@ final class AppModel {
     /// Stash する前に、名前を入れる画面を出しているか
     var isNamingStash = false
     var toast: String?
+    /// 実行中の、リモートとのやりとり（AppModel+Remote.swift）
+    var remoteAction: RemoteAction?
+    @ObservationIgnored var remoteTask: Task<Void, Never>?
+    @ObservationIgnored var backgroundFetch: Task<Void, Never>?
+    /// リポジトリごとの、最後にフェッチした時刻
+    @ObservationIgnored var lastFetches: [String: ContinuousClock.Instant] = [:]
     @ObservationIgnored var toastTask: Task<Void, Never>?
     @ObservationIgnored var undoHistories: [String: UndoHistory] = [:]
     @ObservationIgnored var operationTask: Task<Void, Never>?
@@ -121,6 +129,7 @@ final class AppModel {
         gitPath = defaults.string(forKey: "gitPath") ?? "/usr/bin/git"
         editorApp = defaults.string(forKey: "editorApp") ?? "Visual Studio Code"
         terminalApp = defaults.string(forKey: "terminalApp") ?? "Terminal"
+        fetchInterval = defaults.object(forKey: "fetchInterval") as? Int ?? 5
         order = RepositoryOrder(rawValue: defaults.string(forKey: "order") ?? "") ?? .name
         pinned = Set(defaults.stringArray(forKey: "pinned") ?? [])
         collapsed = Set(defaults.stringArray(forKey: "collapsed") ?? [])
@@ -229,6 +238,13 @@ final class AppModel {
     }
 
     // MARK: 更新
+
+    /// リモートの情報は全 Worktree で共有なので、①の ahead / behind もまとめて読み直す
+    func refreshStatuses(of repository: Repository) async {
+        for tree in repository.worktrees where !tree.isMissing && tree.path != worktreePath {
+            if let status = try? await client.status(in: tree.path), statuses[tree.path] != status { statuses[tree.path] = status }
+        }
+    }
 
     /// 選んでいる作業場所を読み直す。実行中に呼ばれたら、終わったあとにもう一度だけ行う。
     func refresh() {

@@ -39,7 +39,7 @@ extension AppModel {
         }
     }
 
-    private func record(_ entry: UndoEntry?, at path: String) {
+    func record(_ entry: UndoEntry?, at path: String) {
         if let entry { undoHistories[path, default: UndoHistory()].record(entry) }
     }
 
@@ -182,7 +182,7 @@ extension AppModel {
     }
 
     /// アプリの中では解決しない失敗。理由を見せて、ターミナルで続けられるようにする
-    private func reportFailure(_ summary: String, _ error: Error) {
+    func reportFailure(_ summary: String, _ error: Error) {
         var detail = error.localizedDescription
         if let error = error as? GitError {
             // フックの出力は最後のほうに理由があることが多い
@@ -248,6 +248,7 @@ extension AppModel {
                 return show(toast: direction == .undo ? String(localized: "Nothing to undo") : String(localized: "Nothing to redo"))
             }
             if let confirmed, confirmed != entry.id { return }
+            if let branch = entry.pushedBranch { return confirmPushUndo(entry, direction, branch: branch, at: path) }
             if confirmed == nil, entry.movesHead, await client.removesPushedCommit(entry, direction, in: path) {
                 confirmation = Confirmation(
                     title: String(localized: "Remove a pushed commit from this branch?"),
@@ -269,7 +270,7 @@ extension AppModel {
         }
     }
 
-    private func show(toast text: String) {
+    func show(toast text: String) {
         toast = text
         toastTask?.cancel()
         toastTask = Task {

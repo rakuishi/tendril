@@ -1,0 +1,221 @@
+import SwiftUI
+import TendrilCore
+
+enum RemoteAction { case fetch, pull, push }
+
+// MARK: リモートとのやりとり
+
+extension AppModel {
+    var canPush: Bool { remoteAction == nil && status.branch != nil && status.head != nil }
+    var canPull: Bool {
+        remoteAction == nil && status.upstream != nil && refs.locals.first(where: \.isHead)?.isUpstreamGone == false
+    }
+
+    /// 一度に 1 つだけ動かす。フェッチは手元の変更とぶつからないので、ほかの操作を待たせない
+    private func start(_ action: RemoteAction, failure: String, _ work: @escaping @MainActor (GitClient, String) async throws -> Void) {
+        guard remoteAction == nil, let path = worktreePath, let repository else { return }
+        remoteAction = action
+        let client = client, background = backgroundFetch
+        let previous = action == .fetch ? nil : operationTask
+        background?.cancel()
+        let task = Task {
+            await previous?.value
+            await background?.value
+            do {
+                try Task.checkCancellation()
+                try await work(client, path)
+            } catch is CancellationError {
+                show(toast: String(localized: "Stopped"))
+            } catch {
+                reportFailure(failure, error)
+            }
+            remoteAction = nil
+            lastFetches[repository.path] = .now
+            if worktreePath == path { refresh() }
+            // 中止したあとでも読み直せるよう、別の Task にする
+            Task { await refreshStatuses(of: repository) }
+        }
+        remoteTask = task
+        if action != .fetch { operationTask = task }
+    }
+
+    func stopRemoteAction() { remoteTask?.cancel() }
+
+    /// 一覧と状態を読み直し、リモートの最新の状態も取得する
+    func reload() {
+        rescan()
+        start(.fetch, failure: String(localized: "Couldn’t fetch.")) { [self] client, path in
+            guard await client.hasRemote(in: path) else { return }
+            try await client.fetch(in: path)
+            show(toast: String(localized: "Fetched"))
+        }
+    }
+
+    func pull() {
+        guard canPull else { return }
+        start(.pull, failure: String(localized: "Couldn’t finish the pull.")) { [self] client, path in
+            let result = try await client.pull(in: path)
+            if result != .upToDate { amendMessages[path] = nil }
+            switch result {
+            case .upToDate: show(toast: String(localized: "Already up to date"))
+            case .updated: show(toast: String(localized: "Pulled"))
+            case .changesConflicted:
+                errorOffersTerminal = true
+                errorMessage = String(localized: "Pulled, but your uncommitted changes conflict with the new commits. Fix the conflicted files. The original changes are also in the stash named “autostash”.")
+            }
+        }
+    }
+
+    func push(force: Bool) {
+        guard canPush, let path = worktreePath else { return }
+        Task {
+            let target: PushTarget
+            do { target = try await client.pushTarget(in: path) } catch {
+                return reportFailure(String(localized: "Couldn’t push."), error)
+            }
+            guard worktreePath == path else { return }
+            if force {
+                confirmation = Confirmation(
+                    title: String(localized: "Force push to “\(target.name)”?"),
+                    message: String(localized: "Replaces the remote branch with yours. Commits that are only on the remote will be removed from it.")
+                        + "\n" + String(localized: "You can undo this with ⌘Z until you quit the app."),
+                    button: "Force Push") { [self] in if worktreePath == path { push(to: target, force: true) } }
+            } else if let upstream = target.replacedUpstream {
+                confirmation = Confirmation(
+                    title: String(localized: "Push to “\(target.name)”?"),
+                    message: String(localized: "This branch tracks “\(upstream)”, which has a different name. After pushing, it will track “\(target.name)” instead. “\(upstream)” won’t change."),
+                    button: "Push") { [self] in if worktreePath == path { push(to: target, force: false) } }
+            } else {
+                push(to: target, force: false)
+            }
+        }
+    }
+
+    private func push(to target: PushTarget, force: Bool) {
+        start(.push, failure: String(localized: "Couldn’t push.")) { [self] client, path in
+            // 確認の間にブランチが変わっていたら、別のブランチを送ってしまう
+            guard try await client.pushTarget(in: path) == target else { return }
+            switch try await client.push(target, force: force, in: path) {
+            case .upToDate: show(toast: String(localized: "Already up to date"))
+            case .pushed: show(toast: String(localized: "Pushed to “\(target.name)”"))
+            case .forced(let entry):
+                record(entry, at: path)
+                show(toast: String(localized: "Force pushed to “\(target.name)”"))
+            }
+        }
+    }
+
+    /// フォースプッシュの取り消しも、リモートを書き換えるので必ず確認する
+    func confirmPushUndo(_ entry: UndoEntry, _ direction: UndoDirection, branch: String, at path: String) {
+        confirmation = Confirmation(
+            title: direction == .undo ? String(localized: "Undo the force push to “\(branch)”?") : String(localized: "Force push to “\(branch)” again?"),
+            message: direction == .undo ? String(localized: "Puts the remote branch back to how it was before the force push. Your local branch won’t change.")
+                : String(localized: "Replaces the remote branch with the one you force pushed."),
+            button: direction == .undo ? String(localized: "Undo") : String(localized: "Redo")
+        ) { [self] in
+            guard worktreePath == path else { return }
+            start(.push, failure: String(localized: "Couldn’t push.")) { [self] client, path in
+                guard undoHistories[path]?.next(direction)?.id == entry.id else { return }
+                try await client.apply(entry, direction, in: path)
+                undoHistories[path]?.move(direction)
+                show(toast: direction == .undo ? String(localized: "Undid “\(entry.title)”") : String(localized: "Redid “\(entry.title)”"))
+            }
+        }
+    }
+
+    // MARK: 裏でのフェッチ
+
+    /// 選んでいるリポジトリだけを、決めた間隔でフェッチする。失敗しても知らせず、次の回にまた試す
+    func startBackgroundFetch() {
+        Task {
+            while true {
+                try? await Task.sleep(for: .seconds(15))
+                fetchInBackgroundIfNeeded()
+            }
+        }
+    }
+
+    private func fetchInBackgroundIfNeeded() {
+        guard fetchInterval > 0, remoteAction == nil, backgroundFetch == nil, let path = worktreePath, let repository else { return }
+        if let last = lastFetches[repository.path], .now - last < .seconds(fetchInterval * 60) { return }
+        lastFetches[repository.path] = .now
+        let client = client
+        let task = Task {
+            if await client.hasRemote(in: path), !Task.isCancelled {
+                try? await client.fetch(background: true, in: path)
+                await refreshStatuses(of: repository)
+                if worktreePath == path { refresh() }
+            }
+            backgroundFetch = nil
+        }
+        backgroundFetch = task
+        // つながらないリモートを待ち続けない
+        Task {
+            try? await Task.sleep(for: .seconds(60))
+            task.cancel()
+        }
+    }
+}
+
+// MARK: ツールバー
+
+/// 再読み込み（フェッチを兼ねる）と、Pull / Push。実行中は、そのボタンに進行を出す（中止はメニューから）
+struct RemoteToolbar: ToolbarContent {
+    let model: AppModel
+
+    var body: some ToolbarContent {
+        ToolbarItemGroup {
+            Button { model.reload() } label: {
+                RemoteLabel(title: String(localized: "Reload"), icon: "arrow.clockwise", showsTitle: false, isRunning: model.remoteAction == .fetch)
+            }
+            .disabled(model.remoteAction != nil)
+            .help("Reload and fetch from the remote (⌘R)")
+        }
+        // 再読み込みと Pull / Push を、別のまとまりに分ける
+        if #available(macOS 26, *) { ToolbarSpacer(.fixed) }
+        ToolbarItemGroup {
+            Button { model.pull() } label: {
+                RemoteLabel(title: "Pull", icon: "arrow.down.to.line", count: model.status.behind, isRunning: model.remoteAction == .pull)
+            }
+            .disabled(!model.canPull)
+            .help("Pull: bring in remote commits and place yours on top (rebase)")
+            PushButton(model: model)
+        }
+    }
+}
+
+/// ⌥ を押している間は、フォースプッシュに変わる
+private struct PushButton: View {
+    let model: AppModel
+    @State private var isForce = false
+
+    var body: some View {
+        Button { model.push(force: NSEvent.modifierFlags.contains(.option)) } label: {
+            RemoteLabel(title: isForce ? "Force Push" : "Push", icon: isForce ? "exclamationmark.triangle" : "arrow.up.to.line",
+                        count: model.status.ahead, isRunning: model.remoteAction == .push)
+        }
+        .disabled(!model.canPush)
+        .help("Push. Hold ⌥ to force push")
+        .onModifierKeysChanged(mask: .option) { isForce = $1.contains(.option) }
+    }
+}
+
+private struct RemoteLabel: View {
+    let title: String
+    let icon: String
+    var count = 0
+    var showsTitle = true
+    let isRunning: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .opacity(isRunning ? 0 : 1)
+                .overlay { if isRunning { ProgressView().controlSize(.small) } }
+            if showsTitle { Text(verbatim: title) }
+            if count > 0 { Text(verbatim: "\(count)").font(.callout.monospacedDigit()) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(count > 0 ? "\(title), \(count)" : title)
+    }
+}

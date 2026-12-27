@@ -47,11 +47,14 @@ public struct UndoEntry: Identifiable, Sendable {
     let before: RepositoryState
     let after: RepositoryState
     let stash: StashChange?
+    var push: PushChange?
     /// スタッシュの一覧だけを変えたのなら false。ほかの状態とは関係なく取り消せる
     let changesWorktree: Bool
     let backup: BackupFolder
 
     public var movesHead: Bool { before.head != after.head }
+    /// フォースプッシュの記録なら、書き換えるリモートブランチの名前（origin/main など）
+    public var pushedBranch: String? { push?.target.name }
 }
 
 public enum UndoDirection: Sendable { case undo, redo }
@@ -90,6 +93,7 @@ extension GitClient {
 
     /// 操作を取り消す、またはやり直す。記録したあとに外で変わっていたら、何もせずに失敗する。
     public func apply(_ entry: UndoEntry, _ direction: UndoDirection, in worktree: String) async throws {
+        if let push = entry.push { return try await apply(push, direction, in: worktree) }
         let changed = OperationError(String(localized: "Something changed after “\(entry.title)”. Stopped so that no changes are lost.", bundle: #bundle))
         // 取り消しで一覧に戻すスタッシュは今は無く、消すスタッシュは今もあるはず
         let addsStash = entry.stash.map { $0.isAdded == (direction == .redo) } ?? false
@@ -136,6 +140,10 @@ extension GitClient {
     }
 
     // MARK: 状態の控えと復元
+
+    func currentState(in worktree: String) async throws -> RepositoryState {
+        try await state(paths: [], backup: nil, in: worktree)
+    }
 
     private func state(paths: Set<String>, backup: BackupFolder?, in worktree: String) async throws -> RepositoryState {
         let head = try? await line(["rev-parse", "-q", "--verify", "HEAD"], in: worktree)

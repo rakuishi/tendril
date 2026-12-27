@@ -1,0 +1,154 @@
+import Foundation
+
+/// プッシュ先。git の設定から決める
+public struct PushTarget: Equatable, Sendable {
+    public let remote: String
+    public let branch: String
+    /// 今の上流を、同じ名前のリモートブランチに置き換えるときの、元の上流（origin/main など）
+    public let replacedUpstream: String?
+    let setsUpstream: Bool
+
+    /// 画面に出す名前
+    public var name: String { remote + "/" + branch }
+    var ref: String { "refs/heads/" + branch }
+    var trackingRef: String { "refs/remotes/" + name }
+}
+
+/// フォースプッシュで上書きした、リモートのブランチ
+struct PushChange: Sendable {
+    let target: PushTarget
+    let old: String
+    let new: String
+}
+
+public enum PullResult: Sendable, Equatable {
+    case upToDate, updated
+    /// 取り込みは終わったが、退避した変更を戻すときに競合した。変更はスタッシュにも残っている
+    case changesConflicted
+}
+
+public enum PushResult: Sendable {
+    case upToDate, pushed
+    /// リモートの履歴を書き換えた。取り消せる
+    case forced(UndoEntry)
+}
+
+/// リモートとのやりとり
+extension GitClient {
+    public func hasRemote(in worktree: String) async -> Bool {
+        (try? await runner.run(["remote"], in: worktree))?.isEmpty == false
+    }
+
+    // MARK: フェッチ・プル
+
+    /// background のときは、利用者の操作の邪魔をしない（FETCH_HEAD を書き換えず、ログインも求めない）
+    public func fetch(background: Bool = false, in worktree: String) async throws {
+        let options = background ? ["--no-write-fetch-head", "--no-auto-maintenance"] : []
+        _ = try await runner.run((background ? ["-c", "credential.interactive=false"] : [])
+            + ["fetch", "-q", "--prune"] + options, in: worktree)
+    }
+
+    /// 取り込んでから、自分のコミットをその上に載せ直す（git pull --rebase と同じ）。
+    /// 途中で止まったときは、その状態のまま失敗する。続きはターミナルで行う
+    public func pull(in worktree: String) async throws -> PullResult {
+        // 変更を退避するときに、マージの途中の状態が消えてしまう
+        try await checkNoOperationInProgress(in: worktree)
+        try await fetch(in: worktree)
+        try Task.checkCancellation()
+        // 載せ直しの途中で止めると中途半端な状態が残るので、ここからは中止を受け付けない
+        return try await Task { try await rebaseOntoUpstream(in: worktree) }.value
+    }
+
+    private func rebaseOntoUpstream(in worktree: String) async throws -> PullResult {
+        let head = try await line(["rev-parse", "HEAD"], in: worktree)
+        let stash = try await stashes(in: worktree).first?.sha
+        do {
+            _ = try await runner.run(["rebase", "-q", "--autostash"], in: worktree)
+        } catch let error as GitError {
+            guard await isOperationInProgress(in: worktree) else { throw error }
+            throw OperationError(String(localized: "The rebase stopped because of conflicts. Fix the files, then run “git rebase --continue” in Terminal. To go back, run “git rebase --abort”.", bundle: #bundle))
+        }
+        // 退避した変更を戻せなかったとき、git は成功として終わり、スタッシュに残す
+        if try await stashes(in: worktree).first?.sha != stash, try await !status(in: worktree).unstaged.filter({ $0.kind == .conflicted }).isEmpty {
+            return .changesConflicted
+        }
+        return try await line(["rev-parse", "HEAD"], in: worktree) == head ? .upToDate : .updated
+    }
+
+    // MARK: プッシュ
+
+    /// 今のブランチのプッシュ先。いつも同じ名前のリモートブランチに送る。
+    /// origin/main から作ったブランチは上流が origin/main になることがあり、そのまま送ると main を書き換えてしまうため
+    public func pushTarget(in worktree: String) async throws -> PushTarget {
+        guard let branch = try? await line(["symbolic-ref", "-q", "--short", "HEAD"], in: worktree) else {
+            throw OperationError(String(localized: "Check out a branch before pushing.", bundle: #bundle))
+        }
+        func config(_ key: String) async -> String? { try? await line(["config", "--get", key], in: worktree) }
+        let remotes = Parsers.fields(try await runner.run(["remote"], in: worktree), separator: UInt8(ascii: "\n"))
+        let upstreamRemote = await config("branch.\(branch).remote"), merge = await config("branch.\(branch).merge")
+        var candidates = [await config("branch.\(branch).pushRemote"), await config("remote.pushDefault"), upstreamRemote, "origin"].compactMap { $0 }
+        if remotes.count == 1 { candidates += remotes }
+        guard let remote = candidates.first(where: remotes.contains) else {
+            throw OperationError(remotes.isEmpty ? String(localized: "This repository has no remote.", bundle: #bundle)
+                : String(localized: "Couldn’t tell which remote to push to. Push once from Terminal with “git push -u”.", bundle: #bundle))
+        }
+        guard let upstreamRemote, let merge else {
+            return PushTarget(remote: remote, branch: branch, replacedUpstream: nil, setsUpstream: true)
+        }
+        // 取り込み元とは別のリモートに送る設定なら、上流はそのままにする
+        let isSame = merge == "refs/heads/" + branch || (upstreamRemote != remote && upstreamRemote != ".")
+        let upstream = merge.hasPrefix("refs/heads/") ? String(merge.dropFirst(11)) : merge
+        return PushTarget(remote: remote, branch: branch,
+                          replacedUpstream: isSame ? nil : (upstreamRemote == "." ? upstream : upstreamRemote + "/" + upstream),
+                          setsUpstream: !isSame)
+    }
+
+    /// force でも、手元に取り込んでいない変更がリモートにあれば、git が断る
+    public func push(_ target: PushTarget, force: Bool = false, in worktree: String) async throws -> PushResult {
+        let new = try await line(["rev-parse", "HEAD"], in: worktree)
+        let old = try? await line(["rev-parse", "-q", "--verify", target.trackingRef], in: worktree)
+        var options = target.setsUpstream ? ["--set-upstream"] : []
+        // リモートにまだ無いブランチでは、上書きするものが無い
+        if force, let old {
+            options += await hasIncluded(old, in: worktree) ? ["--force-with-lease=\(target.ref):\(old)"]
+                : ["--force-with-lease=" + target.ref, "--force-if-includes"]
+        }
+        try await runPush(options, target, source: target.ref, in: worktree)
+        guard let old, old != new else { return old == nil ? .pushed : .upToDate }
+        if (try? await runner.run(["merge-base", "--is-ancestor", old, new], in: worktree)) != nil { return .pushed }
+        let state = try await currentState(in: worktree)
+        return .forced(UndoEntry(title: "Force Push", message: nil, before: state, after: state, stash: nil,
+                                 push: PushChange(target: target, old: old, new: new),
+                                 changesWorktree: false, backup: try BackupFolder()))
+    }
+
+    /// そのコミットが、今のブランチに入っていたことがあるか。あれば、上書きしても知らない変更は消えない。
+    /// git の --force-if-includes も同じことを調べるが、リモートの記録が最後に変わった時刻より前の履歴は見ない。
+    /// フォースプッシュを取り消すとその時刻が新しくなり、もう一度送れなくなるので、自分で調べる
+    private func hasIncluded(_ commit: String, in worktree: String) async -> Bool {
+        guard let branch = try? await line(["symbolic-ref", "-q", "HEAD"], in: worktree),
+              let log = try? await runner.run(["rev-list", "-g", "-n", "1000", branch, "--"], in: worktree) else { return false }
+        let entries = Set(Parsers.fields(log, separator: UInt8(ascii: "\n")))
+        guard !entries.isEmpty,
+              let missing = try? await runner.run(["rev-list", "-n", "1", commit, "--not"] + entries + ["--"], in: worktree) else { return false }
+        return missing.isEmpty
+    }
+
+    /// リモートが自分の送ったときのままなら、上書き前（やり直しなら上書き後）に戻す
+    func apply(_ push: PushChange, _ direction: UndoDirection, in worktree: String) async throws {
+        let (current, goal) = direction == .undo ? (push.new, push.old) : (push.old, push.new)
+        try await runPush(["--force-with-lease=\(push.target.ref):\(current)"], push.target, source: goal, in: worktree)
+    }
+
+    private func runPush(_ options: [String], _ target: PushTarget, source: String, in worktree: String) async throws {
+        do {
+            _ = try await runner.run(["push"] + options + [target.remote, source + ":" + target.ref], in: worktree)
+        } catch let error as GitError {
+            // [remote rejected] は、リモート側の決まり（ブランチの保護など）で断られたもの。理由は git の出力にある
+            guard error.stderr.contains("! [rejected]") else { throw error }
+            throw OperationError(["(fetch first)", "(non-fast-forward)"].contains { error.stderr.contains($0) }
+                ? String(localized: "“\(target.name)” has commits that aren’t in your branch. Pull first. If you amended or rebased on purpose, hold ⌥ and click Push to force push.", bundle: #bundle)
+                : String(localized: "“\(target.name)” has changes you haven’t brought in. Stopped so that they aren’t overwritten.", bundle: #bundle))
+        }
+    }
+}

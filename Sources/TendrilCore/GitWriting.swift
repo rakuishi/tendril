@@ -49,6 +49,12 @@ extension GitClient {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    func checkNoOperationInProgress(in worktree: String) async throws {
+        if await isOperationInProgress(in: worktree) {
+            throw OperationError(String(localized: "A merge or rebase is in progress. Finish it first.", bundle: #bundle))
+        }
+    }
+
     func isOperationInProgress(in worktree: String) async -> Bool {
         guard let gitDir = try? await line(["rev-parse", "--path-format=absolute", "--git-dir"], in: worktree) else { return false }
         return ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"]

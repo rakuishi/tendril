@@ -11,6 +11,26 @@
         }
       }
     },
+    "“%@” has changes you haven’t brought in. Stopped so that they aren’t overwritten." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」に、まだ取り込んでいない変更があります。上書きしないよう、中止しました。"
+          }
+        }
+      }
+    },
+    "“%@” has commits that aren’t in your branch. Pull first. If you amended or rebased on purpose, hold ⌥ and click Push to force push." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」に、手元のブランチには無い Commit があります。先に Pull してください。Amend や Rebase で意図して書き換えたのなら、⌥ を押しながら Push を押すと Force push できます。"
+          }
+        }
+      }
+    },
     "@@ New file (%lld lines) @@" : {
       "localizations" : {
         "en" : {
@@ -89,12 +109,32 @@
         }
       }
     },
+    "Check out a branch before pushing." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push する前に、ブランチをチェックアウトしてください。"
+          }
+        }
+      }
+    },
     "Couldn’t restore the staged changes." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stage の内容を戻せませんでした。"
+          }
+        }
+      }
+    },
+    "Couldn’t tell which remote to push to. Push once from Terminal with “git push -u”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どの Remote に Push するか決められませんでした。一度ターミナルから「git push -u」で Push してください。"
           }
         }
       }
@@ -249,6 +289,16 @@
         }
       }
     },
+    "The rebase stopped because of conflicts. Fix the files, then run “git rebase --continue” in Terminal. To go back, run “git rebase --abort”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合したため、Rebase が途中で止まっています。ファイルを直してから、ターミナルで「git rebase --continue」を実行してください。元に戻すには「git rebase --abort」を実行します。"
+          }
+        }
+      }
+    },
     "There are no changes to stash." : {
       "localizations" : {
         "ja" : {
@@ -295,6 +345,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "この種類のファイルは、行単位では操作できません。"
+          }
+        }
+      }
+    },
+    "This repository has no remote." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Repository には Remote がありません。"
           }
         }
       }

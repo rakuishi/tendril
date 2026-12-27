@@ -102,6 +102,16 @@
         }
       }
     },
+    "Already up to date" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すでに最新です"
+          }
+        }
+      }
+    },
     "Amend" : {
       "localizations" : {
         "ja" : {
@@ -292,12 +302,42 @@
         }
       }
     },
+    "Couldn’t fetch." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch できませんでした。"
+          }
+        }
+      }
+    },
+    "Couldn’t finish the pull." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull を完了できませんでした。"
+          }
+        }
+      }
+    },
     "Couldn’t open with “%@”. Check the app name in Settings (⌘,)." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」で開けませんでした。設定（⌘,）でアプリ名を確認してください。"
+          }
+        }
+      }
+    },
+    "Couldn’t push." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push できませんでした。"
           }
         }
       }
@@ -460,6 +500,16 @@
         }
       }
     },
+    "Every %lld min" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分ごと"
+          }
+        }
+      }
+    },
     "Exit code %lld" : {
       "localizations" : {
         "ja" : {
@@ -490,12 +540,62 @@
         }
       }
     },
+    "Fetch automatically" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動で Fetch"
+          }
+        }
+      }
+    },
+    "Fetched" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch しました"
+          }
+        }
+      }
+    },
     "Folder not found: %@" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "フォルダが見つかりません：%@"
+          }
+        }
+      }
+    },
+    "Force push to “%@” again?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」にもう一度 Force push しますか？"
+          }
+        }
+      }
+    },
+    "Force push to “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」に Force push しますか？"
+          }
+        }
+      }
+    },
+    "Force pushed to “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」に Force push しました"
           }
         }
       }
@@ -620,12 +720,32 @@
         }
       }
     },
+    "Off" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "Only fetches the repository you have selected." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んでいる Repository だけが対象です。"
           }
         }
       }
@@ -700,6 +820,76 @@
         }
       }
     },
+    "Pull: bring in remote commits and place yours on top (rebase)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull：Remote の Commit を取り込み、自分の Commit をその上に載せ直す（Rebase）"
+          }
+        }
+      }
+    },
+    "Pulled" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull しました"
+          }
+        }
+      }
+    },
+    "Pulled, but your uncommitted changes conflict with the new commits. Fix the conflicted files. The original changes are also in the stash named “autostash”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull は終わりましたが、Commit していない変更が、取り込んだ内容と競合しています。競合したファイルを直してください。元の変更は「autostash」という Stash にも残っています。"
+          }
+        }
+      }
+    },
+    "Push to “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」に Push しますか？"
+          }
+        }
+      }
+    },
+    "Push. Hold ⌥ to force push" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push（⌥ を押しながらで Force push）"
+          }
+        }
+      }
+    },
+    "Pushed to “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」に Push しました"
+          }
+        }
+      }
+    },
+    "Puts the remote branch back to how it was before the force push. Your local branch won’t change." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote のブランチを、Force push する前の状態に戻します。手元のブランチは変わりません。"
+          }
+        }
+      }
+    },
     "Recently Used" : {
       "localizations" : {
         "ja" : {
@@ -740,16 +930,6 @@
         }
       }
     },
-    "Reload repositories and status (⌘R)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一覧と状態を読み直す（⌘R）"
-          }
-        }
-      }
-    },
     "Remove" : {
       "localizations" : {
         "ja" : {
@@ -786,6 +966,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "直前の Commit を、Stage した変更とこのメッセージで作り直す"
+          }
+        }
+      }
+    },
+    "Replaces the remote branch with the one you force pushed." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote のブランチを、Force push した内容に置き換えます。"
+          }
+        }
+      }
+    },
+    "Replaces the remote branch with yours. Commits that are only on the remote will be removed from it." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote のブランチを、手元の内容で置き換えます。Remote にしかない Commit は、Remote から消えます。"
           }
         }
       }
@@ -1016,6 +1216,16 @@
         }
       }
     },
+    "Stopped" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中止しました"
+          }
+        }
+      }
+    },
     "Subject" : {
       "localizations" : {
         "ja" : {
@@ -1069,6 +1279,16 @@
         }
       }
     },
+    "This branch tracks “%@”, which has a different name. After pushing, it will track “%@” instead. “%@” won’t change." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このブランチの Upstream は、名前の違う「%1$@」です。Push すると、Upstream が「%2$@」に変わります。「%3$@」は変わりません。"
+          }
+        }
+      }
+    },
     "This is a new file, so the file itself will be deleted." : {
       "localizations" : {
         "ja" : {
@@ -1105,6 +1325,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取り消す"
+          }
+        }
+      }
+    },
+    "Undo the force push to “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」への Force push を取り消しますか？"
           }
         }
       }
@@ -1203,6 +1433,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "アプリを閉じるまでは、⌘Z で戻せます。"
+          }
+        }
+      }
+    },
+    "Reload and fetch from the remote (⌘R)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再読み込みと Fetch（⌘R）"
+          }
+        }
+      }
+    },
+    "Stop Fetch / Pull / Push" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch / Pull / Push を中止"
           }
         }
       }
