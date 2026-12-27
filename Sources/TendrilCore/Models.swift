@@ -67,7 +67,11 @@ public struct WorkingFile: Identifiable, Hashable, Sendable {
     public var change: FileChange { staged ?? unstaged! }
     public var changes: [FileChange] { [staged, unstaged].compactMap { $0 } }
     /// 競合中のファイルと、中にある別のリポジトリは、チェックボックスでは扱わない
+    /// チェックを付け外しできる。競合中のファイルは、付けると解決済みになる
+    public var canCheck: Bool { canToggle || isConflicted }
     public var canToggle: Bool { unstaged?.kind != .conflicted && !path.hasSuffix("/") }
+
+    public var isConflicted: Bool { unstaged?.kind == .conflicted }
 
     init?(path: String, staged: FileChange?, unstaged: FileChange?) {
         guard staged != nil || unstaged != nil else { return nil }

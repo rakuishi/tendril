@@ -57,7 +57,7 @@ struct SidebarList: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let rebase = model.status.rebase { RebaseBanner(rebase: rebase, conflicts: model.status.conflictCount) { model.abortRebase() } }
+            if let rebase = model.status.rebase { RebaseBanner(rebase: rebase, model: model) }
             list
         }
     }
@@ -150,6 +150,7 @@ struct SidebarList: View {
         return row(.ref(branch.refName), icon: "cloud", title: item.title, indent: indent) {}
             .activates { model.activate(.ref(branch.refName)) }
             .draggable(branch: branch, model: model)
+            .dropTarget(model: model, accepts: { model.canRebase($0, onto: branch) }) { model.offerRebase($0, onto: branch) }
             .help(branch.name)
             .contextMenu {
                 Button("Switch") { model.activate(.ref(branch.refName)) }
@@ -197,6 +198,7 @@ struct SidebarList: View {
         }
         .activates { model.activate(.ref(branch.refName)) }
         .draggable(branch: branch, model: model)
+        .dropTarget(model: model, accepts: { model.canRebase($0, onto: branch) }) { model.offerRebase($0, onto: branch) }
         .help(branchHelp(branch))
         .contextMenu {
             if isElsewhere { Button("Go to This Worktree") { model.goToWorktree(of: branch) } }
@@ -253,28 +255,37 @@ private extension View {
     }
 }
 
-/// Rebase が途中で止まっている間、一覧の上に出す。どのコミットを見ていても、抜け出せるようにする
+/// Rebase が途中で止まっている間、一覧の上に出す。どのコミットを見ていても、続けるか抜け出せるようにする
 private struct RebaseBanner: View {
     let rebase: RebaseState
-    let conflicts: Int
-    let onAbort: () -> Void
+    let model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).fontWeight(.medium)
-                    Group {
-                        if conflicts > 0 { Text("\(conflicts) conflicted files") }
-                        else { Text("No conflicts left. To continue, run “git rebase --continue” in Terminal.") }
-                    }
-                    .font(.subheadline).foregroundStyle(.secondary)
+        let conflicts = model.status.conflictCount
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).fontWeight(.semibold)
+                Text(summary(conflicts))
+                Group {
+                    if conflicts > 0 { Text("Fix the files, then select their checkboxes.") }
+                    else { Text("Check the changes, then click Continue.") }
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                .font(.subheadline).foregroundStyle(.secondary)
             }
-            Button(action: onAbort) { Text(verbatim: "Abort").frame(maxWidth: .infinity) }
-                .help("Go back to before the rebase")
+            .fixedSize(horizontal: false, vertical: true)
+            if rebase.total > 0 {
+                VStack(alignment: .leading, spacing: 4) {
+                    ProgressView(value: Double(min(rebase.step, rebase.total)), total: Double(rebase.total)).accessibilityLabel(Text(verbatim: "Rebase"))
+                    Text(progress).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).help(progress)
+                }
+            }
+            HStack(spacing: 6) {
+                button("Continue") { model.continueRebase() }
+                    .buttonStyle(.borderedProminent).disabled(!model.canContinueRebase)
+                    .help(conflicts > 0 ? "Mark all conflicted files as resolved first" : "Commit the staged changes and go on")
+                button("Skip") { model.confirmSkip() }.help("Leave this commit out and go on")
+                button("Abort") { model.abortRebase() }.help("Go back to before the rebase")
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -283,8 +294,28 @@ private struct RebaseBanner: View {
         .accessibilityElement(children: .contain)
     }
 
+    private func button(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(verbatim: title).lineLimit(1).fixedSize().frame(maxWidth: .infinity) }
+    }
+
     private var title: String {
-        let name = rebase.branch.map { String(localized: "Rebasing \($0)") } ?? String(localized: "Rebasing")
-        return rebase.total > 0 ? "\(name) (\(rebase.step)/\(rebase.total))" : name
+        switch (rebase.branch, rebase.onto) {
+        case (let branch?, let onto?): String(localized: "Rebasing “\(branch)” onto “\(onto)”")
+        case (nil, let onto?): String(localized: "Rebasing onto “\(onto)”")
+        default: String(localized: "Rebasing")
+        }
+    }
+
+    private func summary(_ conflicts: Int) -> String {
+        switch (conflicts, rebase.resolved) {
+        case (0, 0): String(localized: "No unresolved conflicts")
+        case (0, let resolved): String(localized: "No unresolved conflicts (\(resolved) resolved)")
+        case (_, 0): String(localized: "Unresolved conflicts: \(conflicts)")
+        case (_, let resolved): String(localized: "Unresolved conflicts: \(conflicts) (\(resolved) resolved)")
+        }
+    }
+
+    private var progress: String {
+        rebase.subject.map { String(localized: "\(rebase.step) of \(rebase.total): Applying “\($0)”") } ?? String(localized: "\(rebase.step) of \(rebase.total)")
     }
 }

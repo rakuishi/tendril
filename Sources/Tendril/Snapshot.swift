@@ -114,6 +114,13 @@ enum Snapshot {
         case "force-push": model.push(force: true)
         case "stop": model.stopRemoteAction()
         case "abort": model.abortRebase()
+        case "continue": model.continueRebase()
+        case "skip": model.confirmSkip()
+        case "resolve": model.markResolved(model.files)
+        case "rebase": // rebase=手元の名前>載せる先の名前
+            let names = parts[1].split(separator: ">").map(String.init)
+            if let branch = model.refs.locals.first(where: { $0.name == names[0] }),
+               let target = (model.refs.locals + model.refs.remotes).first(where: { $0.name == names[1] }) { model.rebase(branch, onto: target) }
         case "activate": model.activate(.ref(parts[1])) // ダブルクリック・Return と同じ
         case "delete": if let branch = model.refs.locals.first(where: { $0.name == parts[1] }) { model.deleteBranch(branch) }
         case "upstream": // upstream=手元の名前>リモートの名前。名前が無ければ外す
@@ -231,6 +238,11 @@ private enum DragProbe {
 
     private static var menuObserver: NSObjectProtocol?
     static func openMenu(_ point: NSPoint, choosing titles: [String], in window: NSWindow) {
+        chooseFromNextMenu(titles)
+        NSApp.postEvent(event(.rightMouseDown, location(point, window), 1, window), atStart: false)
+    }
+    /// 次に開いたメニューの中身を出し、項目を選ぶ。項目が無ければ閉じるだけ
+    static func chooseFromNextMenu(_ titles: [String]) {
         menuObserver = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { note in
             nonisolated(unsafe) let object = note.object
             MainActor.assumeIsolated {
@@ -245,7 +257,6 @@ private enum DragProbe {
                 }
             }
         }
-        NSApp.postEvent(event(.rightMouseDown, location(point, window), 1, window), atStart: false)
     }
     private static func describe(_ menu: NSMenu) -> String {
         menu.delegate?.menuNeedsUpdate?(menu)

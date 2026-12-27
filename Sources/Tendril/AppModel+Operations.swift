@@ -6,6 +6,8 @@ struct Confirmation {
     let title: String
     let message: String
     let button: String
+    /// 取り戻しにくい操作なら、ボタンを赤くする
+    var isDestructive = true
     /// 代わりに選べるもう 1 つの操作
     var alternative: (button: String, action: @MainActor () -> Void)?
     let action: @MainActor () -> Void
@@ -24,11 +26,21 @@ struct Failure {
 struct UndoHistory {
     private(set) var done: [UndoEntry] = []
     private(set) var undone: [UndoEntry] = []
+    /// Rebase の途中で行ったもの。Rebase が先に進むと戻せなくなる
+    private var duringRebase: Set<UndoEntry.ID> = []
 
-    mutating func record(_ entry: UndoEntry) {
+    mutating func record(_ entry: UndoEntry, duringRebase isDuringRebase: Bool) {
+        if isDuringRebase { duringRebase.insert(entry.id) }
         done.append(entry)
         if done.count > 100 { done.removeFirst() }
         undone = []
+    }
+    /// 残しておくと、その前の操作まで戻せなくなる
+    mutating func forgetRebaseSteps() {
+        guard !duringRebase.isEmpty else { return }
+        done.removeAll { duringRebase.contains($0.id) }
+        undone.removeAll { duringRebase.contains($0.id) }
+        duringRebase = []
     }
     func next(_ direction: UndoDirection) -> UndoEntry? { direction == .undo ? done.last : undone.last }
     mutating func move(_ direction: UndoDirection) {
@@ -52,12 +64,14 @@ extension AppModel {
     }
 
     func record(_ entry: UndoEntry?, at path: String) {
-        if let entry { undoHistories[path, default: UndoHistory()].record(entry) }
+        guard let entry else { return }
+        undoHistories[path, default: UndoHistory()].record(entry, duringRebase: statuses[path]?.rebase != nil && !entry.isRebase)
     }
 
     // MARK: ステージ
 
     func setStaged(_ isStaged: Bool, _ targets: [WorkingFile]) {
+        if isStaged { markResolved(targets) }
         let targets = targets.filter { $0.canToggle && (isStaged ? $0.unstaged != nil : $0.staged != nil) }
         guard !targets.isEmpty else { return }
         enqueue(isStaged ? String(localized: "Couldn’t stage") : String(localized: "Couldn’t unstage")) { [self] client, path in
@@ -76,7 +90,7 @@ extension AppModel {
 
     /// すべてステージ済みなら解除し、そうでなければすべてステージする
     func toggle(_ files: [WorkingFile]) {
-        let targets = files.filter(\.canToggle)
+        let targets = files.filter(\.canCheck)
         setStaged(targets.contains { $0.unstaged != nil }, targets)
     }
 
@@ -143,7 +157,7 @@ extension AppModel {
     var isAmending: Bool { worktreePath.map { amendMessages[$0] != nil } ?? false }
 
     var canCommit: Bool {
-        !isCommitting && !commitSubject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !isCommitting && status.rebase == nil && !commitSubject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && (isAmending || !status.staged.isEmpty) && !status.unstaged.contains { $0.kind == .conflicted }
     }
 
@@ -238,29 +252,6 @@ extension AppModel {
         ) { [self] in
             enqueue(String(localized: "Couldn’t drop the stash")) { [self] client, path in record(try await client.dropStash(stash, in: path), at: path) }
         }
-    }
-
-    // MARK: Rebase
-
-    /// 直しかけのものが消えるときだけ確認する
-    func abortRebase() {
-        let failure = String(localized: "Couldn’t abort the rebase")
-        enqueue(failure) { [self] client, path in
-            guard statuses[path]?.rebase != nil else { return }
-            guard await client.abortLosesWork(in: path) else { return try await abortRebase(client, path) }
-            confirmation = Confirmation(
-                title: String(localized: "Abort the rebase?"),
-                message: String(localized: "Goes back to how the branch was before the rebase. Files you fixed during the rebase will be lost. You can’t undo this."),
-                button: "Abort"
-            ) { [self] in
-                if worktreePath == path { enqueue(failure) { [self] in try await abortRebase($0, $1) } }
-            }
-        }
-    }
-
-    private func abortRebase(_ client: GitClient, _ path: String) async throws {
-        try await client.abortRebase(in: path)
-        show(toast: String(localized: "Went back to before the rebase"))
     }
 
     // MARK: 取り消し・やり直し

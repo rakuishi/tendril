@@ -31,34 +31,6 @@
         }
       }
     },
-    "%lld conflicted files" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conflicted file"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conflicted files"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ファイルが Conflict"
-          }
-        }
-      }
-    },
     "%lld files changed" : {
       "localizations" : {
         "en" : {
@@ -404,16 +376,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conflict"
-          }
-        }
-      }
-    },
-    "Conflicted files and nested repositories can’t be staged here" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict 中のファイルや、中にある別の Repository は、ここでは Stage できません"
           }
         }
       }
@@ -1286,16 +1248,6 @@
         }
       }
     },
-    "No conflicts left. To continue, run “git rebase --continue” in Terminal." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict はありません。\n続けるには、ターミナルで git rebase --continue を実行します。"
-          }
-        }
-      }
-    },
     "No repositories found.\nAdd a folder in Settings (⌘,)." : {
       "localizations" : {
         "ja" : {
@@ -1522,16 +1474,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rebase 中"
-          }
-        }
-      }
-    },
-    "Rebasing %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ を Rebase 中"
           }
         }
       }
@@ -2329,6 +2271,346 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SHA と Commit 名をコピー"
+          }
+        }
+      }
+    },
+    "“%@” still has conflict markers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' に Conflict の印が残っています"
+          }
+        }
+      }
+    },
+    "%lld files still have conflict markers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ファイルに Conflict の印が残っています"
+          }
+        }
+      }
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld: Applying “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld：'%3$@' を適用中"
+          }
+        }
+      }
+    },
+    "After the rebase finishes, ⌘Z brings back the original branch." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase が終わったあと、⌘Z で元の Branch に戻せます。"
+          }
+        }
+      }
+    },
+    "Check the changes, then click Continue." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を確認して、Continue を押してください。"
+          }
+        }
+      }
+    },
+    "Commit the staged changes and go on" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage した内容で Commit して、続ける"
+          }
+        }
+      }
+    },
+    "Couldn’t continue the rebase" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase を続けられませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t mark as resolved" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解決済みにできませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t rebase “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' を Rebase できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t skip the commit" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit を Skip できませんでした"
+          }
+        }
+      }
+    },
+    "Finished the rebase" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase しました"
+          }
+        }
+      }
+    },
+    "It won’t be on the branch, and any fixes you made for it will be lost." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Commit は Branch に入りません。\n直しかけの内容も消えます。"
+          }
+        }
+      }
+    },
+    "Leave this commit out and go on" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Commit を入れずに、続ける"
+          }
+        }
+      }
+    },
+    "Lines such as <<<<<<< and >>>>>>> will stay in the file." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<<<<<<< や >>>>>>> の行が、ファイルに残ったままになります。"
+          }
+        }
+      }
+    },
+    "Mark all conflicted files as resolved first" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に、Conflict したファイルをすべて解決済みにしてください"
+          }
+        }
+      }
+    },
+    "Mark as Resolved" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解決済みにする"
+          }
+        }
+      }
+    },
+    "Nested repositories can’t be staged here" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中にある別の Repository は、ここでは Stage できません"
+          }
+        }
+      }
+    },
+    "No unresolved conflicts" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未解決の Conflict なし"
+          }
+        }
+      }
+    },
+    "No unresolved conflicts (%lld resolved)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未解決の Conflict なし（解決済み %lld）"
+          }
+        }
+      }
+    },
+    "Rebasing “%@” onto “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%1$@' を '%2$@' に Rebase 中"
+          }
+        }
+      }
+    },
+    "Rebasing onto “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' に Rebase 中"
+          }
+        }
+      }
+    },
+    "Skip the commit “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' を Skip しますか？"
+          }
+        }
+      }
+    },
+    "Skip this commit?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Commit を Skip しますか？"
+          }
+        }
+      }
+    },
+    "The rebase finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase は終わっています。\nConflict したファイルを直してください。\n\n元の変更は、Stash の 'autostash' にも残っています。"
+          }
+        }
+      }
+    },
+    "The rebase stopped because of conflicts" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict したため、Rebase が止まっています"
+          }
+        }
+      }
+    },
+    "Unresolved conflicts: %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未解決の Conflict：%lld"
+          }
+        }
+      }
+    },
+    "Unresolved conflicts: %lld (%lld resolved)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未解決の Conflict：%1$lld（解決済み %2$lld）"
+          }
+        }
+      }
+    },
+    "Rebase “%@” onto “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%1$@' を '%2$@' に Rebase しますか？"
+          }
+        }
+      }
+    },
+    "Switches to “%@” first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に '%@' に切り替えます。"
+          }
+        }
+      }
+    },
+    "You can undo this with ⌘Z." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘Z で元に戻せます。"
+          }
+        }
+      }
+    },
+    "This branch is checked out in another Worktree. Rebase it from there." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Branch は、別の Worktree で Checkout 中です。\nその Worktree に移動して Rebase してください。"
+          }
+        }
+      }
+    },
+    "Fix the file, then select this to mark it as resolved" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを直してからチェックすると、解決済みになります"
+          }
+        }
+      }
+    },
+    "Fix the files, then select their checkboxes." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを直し、チェックを付けてください。"
           }
         }
       }

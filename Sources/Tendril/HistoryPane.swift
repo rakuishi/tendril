@@ -32,11 +32,14 @@ private struct ChangesList: View {
     var body: some View {
         let files = model.files, metrics = SidebarMetrics(rowSize)
         VStack(spacing: 0) {
-            CommitBox()
-            Divider()
+            // Rebase 中は、Continue が元のメッセージでコミットする
+            if model.status.rebase == nil {
+                CommitBox()
+                Divider()
+            }
             if !files.isEmpty {
                 HStack(spacing: 8) {
-                    StageCheckbox(files: files.filter(\.canToggle), label: String(localized: "Stage all files"))
+                    StageCheckbox(files: files.filter(\.canCheck), label: String(localized: "Stage all files"))
                     Text("\(files.count { $0.staged != nil }) of \(files.count) staged").foregroundStyle(.secondary)
                     Spacer()
                 }
@@ -48,25 +51,27 @@ private struct ChangesList: View {
                 ForEach(files) { file in
                     HStack(spacing: 8) {
                         StageCheckbox(files: [file], label: String(localized: "Stage \(file.path)"))
-                            .disabled(!file.canToggle)
-                            .help(file.canToggle ? "" : String(localized: "Conflicted files and nested repositories can’t be staged here"))
+                            .disabled(!file.canCheck)
+                            .help(file.canToggle ? "" : file.isConflicted ? String(localized: "Fix the file, then select this to mark it as resolved")
+                                : String(localized: "Nested repositories can’t be staged here"))
                         FileRow(file: file.change, markFont: metrics.detail).font(metrics.text)
                     }
                     .listRowSeparator(.hidden)
-                    .contextMenu {
-                        // 選んでいる行の上なら、選んでいるファイル全部を対象にする
-                        let selected = model.selectedPaths.contains(file.path) ? model.selectedFiles : [file]
-                        let targets = selected.filter(\.canToggle)
-                        if !targets.isEmpty {
-                            Button(targets.contains { $0.unstaged != nil } ? "Stage" : "Unstage") { model.toggle(targets) }
-                        }
-                        Button("Show in Finder") { if let root = model.worktreePath { model.revealInFinder(root + "/" + file.path) } }
-                        Button("Copy Path") { NSPasteboard.copy(selected.map(\.path).joined(separator: "\n")) }
-                        if !targets.isEmpty {
-                            Divider()
-                            Button("Discard Changes…", role: .destructive) { model.confirmDiscard(targets) }
-                        }
-                    }
+                }
+            }
+            // 選んでいる行の上なら、選んでいるファイル全部が渡ってくる
+            .contextMenu(forSelectionType: String.self) { paths in
+                let selected = files.filter { paths.contains($0.path) }, targets = selected.filter(\.canToggle)
+                if !targets.isEmpty {
+                    Button(targets.contains { $0.unstaged != nil } ? "Stage" : "Unstage") { model.toggle(targets) }
+                }
+                if let first = selected.first {
+                    Button("Show in Finder") { if let root = model.worktreePath { model.revealInFinder(root + "/" + first.path) } }
+                    Button("Copy Path") { NSPasteboard.copy(selected.map(\.path).joined(separator: "\n")) }
+                }
+                if !targets.isEmpty {
+                    Divider()
+                    Button("Discard Changes…", role: .destructive) { model.confirmDiscard(targets) }
                 }
             }
             .onKeyPress(keys: [.return, .space], phases: .down) { press in

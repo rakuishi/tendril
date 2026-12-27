@@ -76,7 +76,7 @@ import Testing
         // コミットどうしの競合：止まった状態のまま渡す
         let t = try sandbox()
         try theyPush(t, "b.txt", "theirs\n"); try t.write("b.txt", "mine\n"); try t.commit("mine")
-        await #expect(throws: OperationError.self) { try await client.pull(in: t.repo) }
+        #expect(try await client.pull(in: t.repo) == .stopped)
         #expect(FileManager.default.fileExists(atPath: t.repo + "/.git/rebase-merge"))
         // 始められなかったときは、何も変わらない
         let u = try sandbox()
@@ -96,9 +96,9 @@ import Testing
         try s.write("a.txt", "editing\n"); try s.write("new.txt", "n\n")
         let before = try head(s)
         #expect(try await client.status(in: s.repo).rebase == nil)
-        await #expect(throws: OperationError.self) { try await client.pull(in: s.repo) }
+        #expect(try await client.pull(in: s.repo) == .stopped)
         let status = try await client.status(in: s.repo)
-        #expect(status.rebase == RebaseState(branch: "main", step: 1, total: 2) && status.conflictCount == 1)
+        #expect(status.rebase == RebaseState(branch: "main", step: 1, total: 2, subject: "mine", onto: "origin/main") && status.conflictCount == 1)
         // 触っていなければ確認はいらない。関係のない新しいファイルは残る
         #expect(await !client.abortLosesWork(in: s.repo))
         // 直しかけ、直してステージ済み、続けたあとは、確認がいる
@@ -119,13 +119,13 @@ import Testing
         // 2 つ目で止まったとき：1 つ目を手で直したかもしれない
         let s = try sandbox()
         try theyPush(s, "b.txt", "theirs\n"); try s.write("m.txt", "m\n"); try s.commit("mine"); try s.write("b.txt", "mine\n"); try s.commit("mine2")
-        await #expect(throws: OperationError.self) { try await client.pull(in: s.repo) }
+        #expect(try await client.pull(in: s.repo) == .stopped)
         #expect(try await client.status(in: s.repo).rebase?.step == 2)
         #expect(await client.abortLosesWork(in: s.repo))
         // 元のブランチにあるファイルと同じ名前で、新しく作ったファイル
         let t = try sandbox()
         try theyPush(t, "b.txt", "theirs\n"); try t.write("b.txt", "mine\n"); try t.commit("mine"); try t.write("later.txt", "1\n"); try t.commit("mine2")
-        await #expect(throws: OperationError.self) { try await client.pull(in: t.repo) }
+        #expect(try await client.pull(in: t.repo) == .stopped)
         #expect(await !client.abortLosesWork(in: t.repo))
         try t.write("later.txt", "new\n")
         #expect(await client.abortLosesWork(in: t.repo))
@@ -141,7 +141,7 @@ import Testing
         guard case .rewritten(let target) = try await client.pull(in: s.repo) else { Issue.record("止まるはず"); return }
         #expect(target.name == "origin/main")
         #expect(try head(s) == new && remote(s) == old)
-        await #expect(throws: OperationError.self) { try await client.pull(evenIfRewritten: true, in: s.repo) }
+        #expect(try await client.pull(evenIfRewritten: true, in: s.repo) == .stopped)
         try await client.abortRebase(in: s.repo)
         guard case .forced = try await push(s, force: true) else { Issue.record("記録されない"); return }
         #expect(try await client.pull(in: s.repo) == .upToDate)

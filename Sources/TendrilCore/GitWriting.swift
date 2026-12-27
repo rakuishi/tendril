@@ -20,7 +20,7 @@ extension GitClient {
     }
 
     /// 渡すのは、操作で動かす側の変更だけにする。ステージ済みの名前変更の元のパスは、もうどこにも無く、git add が失敗する
-    private func updateIndex(_ command: [String], _ changes: [FileChange], in worktree: String) async throws {
+    func updateIndex(_ command: [String], _ changes: [FileChange], in worktree: String) async throws {
         // 名前の変更では、元のパスも一緒に操作する
         let paths = Set(changes.flatMap { [$0.oldPath, $0.path].compactMap { $0 } })
         // パスを渡さないと全ファイルが対象になるので、空なら何もしない

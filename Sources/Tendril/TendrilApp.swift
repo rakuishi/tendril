@@ -93,7 +93,7 @@ struct MainView: View {
             } message: { Text($0.message) }
             .alert(model.confirmation?.title ?? "", isPresented: Binding(
                 get: { model.confirmation != nil }, set: { if !$0 { model.confirmation = nil } }), presenting: model.confirmation) { item in
-                Button(item.button, role: .destructive, action: item.action)
+                Button(item.button, role: item.isDestructive ? .destructive : nil, action: item.action)
                 if let alternative = item.alternative { Button(alternative.button, action: alternative.action) }
                 Button("Cancel", role: .cancel) {}
             } message: { Text($0.message) }

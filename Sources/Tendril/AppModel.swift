@@ -198,7 +198,7 @@ final class AppModel {
                     group.addTask { (tree.path, try? await client.status(in: tree.path)) }
                 }
                 for await (path, status) in group where !Task.isCancelled {
-                    if let status { statuses[path] = status }
+                    if let status { update(status, at: path) }
                 }
             }
         }
@@ -251,7 +251,7 @@ final class AppModel {
     /// リモートの情報は全 Worktree で共有なので、①の ahead / behind もまとめて読み直す
     func refreshStatuses(of repository: Repository) async {
         for tree in repository.worktrees where !tree.isMissing && tree.path != worktreePath {
-            if let status = try? await client.status(in: tree.path), statuses[tree.path] != status { statuses[tree.path] = status }
+            if let status = try? await client.status(in: tree.path) { update(status, at: tree.path) }
         }
     }
 
@@ -276,10 +276,16 @@ final class AppModel {
         }
     }
 
+    private func update(_ status: WorkingStatus, at path: String) {
+        // ターミナルで進めたときも含めて、Rebase が先に進んだら、途中の操作の記録は使えない
+        if let old = statuses[path]?.rebase, !old.isSamePlace(as: status.rebase) { undoHistories[path]?.forgetRebaseSteps() }
+        if statuses[path] != status { statuses[path] = status }
+    }
+
     private func apply(status: WorkingStatus, refs newRefs: RefSnapshot, stashes newStashes: [Stash], path: String) {
         let historyChanged = newRefs != refs || newStashes != stashes || statuses[path]?.head != status.head
         let branchChanged = worktree.map { $0.branch != status.branch } ?? false
-        if statuses[path] != status { statuses[path] = status }
+        update(status, at: path)
         if refs != newRefs { refs = newRefs }
         if stashes != newStashes { stashes = newStashes }
 

@@ -55,7 +55,7 @@ extension AppModel {
         guard canPull else { return }
         start(.pull, failure: String(localized: "Couldn’t finish the pull")) { [self] client, path in
             let result = try await client.pull(evenIfRewritten: evenIfRewritten, in: path)
-            if [.updated, .changesConflicted].contains(result) { amendMessages[path] = nil }
+            if [.updated, .changesConflicted, .stopped].contains(result) { amendMessages[path] = nil }
             switch result {
             case .rewritten(let target):
                 guard worktreePath == path else { return }
@@ -69,9 +69,8 @@ extension AppModel {
             case .upToDate: show(toast: String(localized: "Already up to date"))
             case .updated: show(toast: String(localized: "Pulled"))
             case .changesConflicted:
-                self.failure = Failure(
-                    title: String(localized: "Your uncommitted changes conflict"),
-                    message: String(localized: "The pull finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”."), offersTerminal: true)
+                reportConflictedChanges(String(localized: "The pull finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”."), at: path)
+            case .stopped: reportStoppedRebase(at: path)
             }
         }
     }

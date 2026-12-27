@@ -419,16 +419,6 @@
         }
       }
     },
-    "The rebase stopped because of conflicts.\nFix the files, then run “git rebase --continue” in Terminal. To go back, click Abort." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict したため、Rebase が止まっています。\n\nファイルを直して、ターミナルで git rebase --continue を実行してください。\nやめるときは、Abort を押します。"
-          }
-        }
-      }
-    },
     "The remote refused the push, for example because the branch is protected." : {
       "localizations" : {
         "ja" : {
@@ -565,6 +555,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Upstream の変更"
+          }
+        }
+      }
+    },
+    "Check out a branch before rebasing." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に Branch を Checkout してください。"
+          }
+        }
+      }
+    },
+    "Mark as Resolved" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解決済みにする"
+          }
+        }
+      }
+    },
+    "Some files still have conflicts." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ Conflict しているファイルがあります。"
+          }
+        }
+      }
+    },
+    "The rebase has moved on. Check it again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase の状態が変わっています。\n確認してから、もう一度試してください。"
+          }
+        }
+      }
+    },
+    "These files have unstaged changes. Stage or discard them first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のファイルに、Stage していない変更があります。\n先に Stage か Discard をしてください。"
+          }
+        }
+      }
+    },
+    "Your uncommitted changes would be overwritten. Commit or stash them first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未コミットの変更が上書きされます。\n先に Commit か Stash をしてください。"
           }
         }
       }

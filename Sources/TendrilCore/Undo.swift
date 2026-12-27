@@ -52,6 +52,8 @@ public struct UndoEntry: Identifiable, Sendable {
     var push: PushChange?
     /// ブランチや Worktree の変更。あれば、ほかの状態は見ない
     var refs: RefChange?
+    /// Rebase の記録なら true。before と after は、ブランチと先端のコミットだけを持つ
+    public internal(set) var isRebase = false
     /// スタッシュの一覧だけを変えたのなら false。ほかの状態とは関係なく取り消せる
     let changesWorktree: Bool
     let backup: BackupFolder
@@ -106,6 +108,7 @@ extension GitClient {
         if let push = entry.push { return try await apply(push, direction, in: worktree) }
         let changed = OperationError(String(localized: "Something changed after “\(entry.title)”. Nothing was done, so that no changes are lost.", bundle: #bundle))
         if let refs = entry.refs { return try await apply(refs, direction, orThrow: changed, in: worktree) }
+        if entry.isRebase { return try await applyRebase(entry, direction, orThrow: changed, in: worktree) }
         // 取り消しで一覧に戻すスタッシュは今は無く、消すスタッシュは今もあるはず
         let addsStash = entry.stash.map { $0.isAdded == (direction == .redo) } ?? false
         if let stash = entry.stash?.stash, try await hasStash(stash, in: worktree) == addsStash { throw changed }

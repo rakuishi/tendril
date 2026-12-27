@@ -25,6 +25,8 @@ public enum PullResult: Sendable, Equatable {
     case upToDate, updated
     /// 取り込みは終わったが、退避した変更を戻すときに競合した。変更はスタッシュにも残っている
     case changesConflicted
+    /// 競合して、載せ直しの途中で止まった
+    case stopped
     /// 上流にあるのは、手元で書き換える前のコミットだけ。取り込まずに止めた
     case rewritten(PushTarget)
 }
@@ -51,7 +53,7 @@ extension GitClient {
     }
 
     /// 取り込んでから、自分のコミットをその上に載せ直す（git pull --rebase と同じ）。
-    /// 途中で止まったときは、その状態のまま失敗する。続きはターミナルで行う。
+    /// 競合したら、途中で止まった状態のまま返す。
     /// 書き換える前のコミットを取り込もうとしているときは、evenIfRewritten でなければ止める
     public func pull(evenIfRewritten: Bool = false, in worktree: String) async throws -> PullResult {
         // 変更を退避するときに、マージの途中の状態が消えてしまう
@@ -81,18 +83,12 @@ extension GitClient {
 
     private func rebaseOntoUpstream(in worktree: String) async throws -> PullResult {
         let head = try await line(["rev-parse", "HEAD"], in: worktree)
-        let stash = try await stashes(in: worktree).first?.sha
-        do {
-            _ = try await runner.run(["rebase", "-q", "--autostash"], in: worktree)
-        } catch let error as GitError {
-            guard await isOperationInProgress(in: worktree) else { throw error }
-            throw OperationError(String(localized: "The rebase stopped because of conflicts.\nFix the files, then run “git rebase --continue” in Terminal. To go back, click Abort.", bundle: #bundle), offersTerminal: true)
+        return switch try await runRebase(["rebase", "-q", "--autostash"], from: head, branch: nil, in: worktree) {
+        case .upToDate: .upToDate
+        case .finished: .updated
+        case .changesConflicted: .changesConflicted
+        case .stopped: .stopped
         }
-        // 退避した変更を戻せなかったとき、git は成功として終わり、スタッシュに残す
-        if try await stashes(in: worktree).first?.sha != stash, try await !status(in: worktree).unstaged.filter({ $0.kind == .conflicted }).isEmpty {
-            return .changesConflicted
-        }
-        return try await line(["rev-parse", "HEAD"], in: worktree) == head ? .upToDate : .updated
     }
 
     // MARK: プッシュ

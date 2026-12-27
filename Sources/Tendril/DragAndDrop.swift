@@ -15,14 +15,16 @@ extension View {
     }
 
     /// 落とせるものが上に来たら、枠を出す
-    func dropTarget(model: AppModel, isEnabled: Bool = true, perform: @escaping (DragItem) -> Void) -> some View {
-        modifier(DropTarget(model: model, isEnabled: isEnabled, perform: perform))
+    func dropTarget(model: AppModel, isEnabled: Bool = true, accepts: @escaping (DragItem) -> Bool = { _ in true },
+                    perform: @escaping (DragItem) -> Void) -> some View {
+        modifier(DropTarget(model: model, isEnabled: isEnabled, accepts: accepts, perform: perform))
     }
 }
 
 private struct DropTarget: ViewModifier {
     let model: AppModel
     let isEnabled: Bool
+    let accepts: (DragItem) -> Bool
     let perform: (DragItem) -> Void
     @State private var isTargeted = false
 
@@ -37,7 +39,7 @@ private struct DropTarget: ViewModifier {
         let target: DropTarget
         @Binding var isTargeted: Bool
 
-        func validateDrop(info: DropInfo) -> Bool { target.isEnabled && target.model.dragged != nil }
+        func validateDrop(info: DropInfo) -> Bool { target.isEnabled && target.model.dragged.map(target.accepts) == true }
         func dropEntered(info: DropInfo) { isTargeted = true }
         func dropExited(info: DropInfo) { isTargeted = false }
         func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .copy) }
