@@ -303,4 +303,81 @@ import Testing
         await #expect(throws: OperationError.self) { try await client.forgetWorktree(present, in: s.repo) }
         #expect(FileManager.default.fileExists(atPath: base + "/two"))
     }
+
+    // MARK: 名前の変更
+
+    @Test(arguments: ["topic", "feat/X", "feat/x/more", "Feat/x"])
+    func renameKeepsSettingsAndUndoes(_ name: String) async throws {
+        let s = try withRemote()
+        try s.git("switch", "-qc", "feat/x", "--track", "origin/feat/x"); try s.git("config", "branch.feat/x.description", "memo")
+        try s.write("a.txt", "edited\n")
+        let before = try snapshot(s), entry = try #require(try await client.renameBranch(local(s, "feat/x"), to: name, in: s.repo))
+        let branch = try await local(s, name)
+        #expect(try await client.refs(in: s.repo).locals.count == 2)
+        #expect(branch.isHead && branch.upstream == "origin/feat/x" && entry.renamedBranch?.to == name)
+        #expect(try s.git("config", "branch.\(name).description") == "memo")
+        // 次のプッシュは、確認してから新しい名前で送る
+        #expect(try await client.pushTarget(in: s.repo).replacedUpstream == "origin/feat/x")
+        try await roundTrip(s, entry, from: before)
+        // コミットが増えていても戻せる
+        try await client.apply(entry, .redo, in: s.repo)
+        try s.commit("more"); let head = try s.git("rev-parse", "HEAD")
+        try await client.apply(entry, .undo, in: s.repo)
+        #expect(try await local(s, "feat/x").sha == head)
+        #expect(try await client.renameBranch(local(s, "feat/x"), to: "feat/x", in: s.repo) == nil)
+    }
+
+    @Test func renameElsewhereAndRefusals() async throws {
+        let s = try sandbox()
+        try s.git("branch", "taken"); try s.git("worktree", "add", "-q", s.root + "/tree", "-b", "other")
+        let entry = try #require(try await client.renameBranch(local(s, "other"), to: "renamed", in: s.repo))
+        #expect(try await client.headPosition(in: s.root + "/tree") == .branch("renamed"))
+        // 元の名前のブランチが新しくできていたら戻さない
+        try s.git("branch", "other")
+        await #expect(throws: OperationError.self) { try await client.apply(entry, .undo, in: s.repo) }
+        let renamed = try await local(s, "renamed"), before = try snapshot(s)
+        await #expect(throws: GitError.self) { _ = try await client.renameBranch(renamed, to: "taken", in: s.repo) }
+        await #expect(throws: OperationError.self) { _ = try await client.renameBranch(renamed, to: "-bad", in: s.repo) }
+        #expect(try snapshot(s) == before)
+        // 途中の Rebase で使っているもの
+        try s.write("a.txt", "main\n"); try s.commit("main")
+        let tree = s.root + "/tree"
+        try s.git("-C", tree, "commit", "-q", "--allow-empty", "-m", "e"); try Data("tree\n".utf8).write(to: URL(fileURLWithPath: tree + "/a.txt"))
+        try s.git("-C", tree, "commit", "-qam", "tree"); _ = try? s.git("-C", tree, "rebase", "main")
+        let busy = try await local(s, "renamed")
+        await #expect(throws: OperationError.self) { _ = try await client.renameBranch(busy, to: "free", in: s.repo) }
+    }
+
+    // MARK: リモートのブランチの削除
+
+    @Test func deleteRemoteBranchAndRestore() async throws {
+        let s = try withRemote()
+        func remote() async throws -> Branch { try #require(try await client.refs(in: s.repo).remotes.first { $0.name == "origin/feat/x" }) }
+        func onServer() throws -> String { try s.git("ls-remote", "origin", "refs/heads/feat/x") }
+        var branch = try await remote()
+        #expect(try await client.looseCommitCount(ofRemote: branch, in: s.repo) == 1)
+        try s.git("branch", "-q", "feat/x", "origin/feat/x")
+        #expect(try await client.looseCommitCount(ofRemote: branch, in: s.repo) == 0)
+        try s.git("branch", "-qD", "feat/x"); try s.git("push", "-q", "origin", "origin/feat/x:refs/heads/copy")
+        #expect(try await client.looseCommitCount(ofRemote: branch, in: s.repo) == 0)
+
+        try s.git("branch", "-q", "--track", "feat/x", "origin/feat/x")
+        let entry = try await client.deleteRemoteBranch(branch, in: s.repo)
+        #expect(try onServer().isEmpty && entry.deletesRemoteBranch && entry.pushedBranch == "origin/feat/x")
+        #expect(try await local(s, "feat/x").isUpstreamGone)
+        try await client.apply(entry, .undo, in: s.repo)
+        #expect(try onServer().hasPrefix(branch.sha))
+        let restored = try await local(s, "feat/x")
+        #expect(restored.upstream == "origin/feat/x" && !restored.isUpstreamGone)
+        try await client.apply(entry, .redo, in: s.repo)
+        #expect(try onServer().isEmpty)
+        // 同じ名前のブランチができていたら、上書きしない
+        try s.git("push", "-q", "origin", "main:refs/heads/feat/x")
+        await #expect(throws: OperationError.self) { try await client.apply(entry, .undo, in: s.repo) }
+        // 見たあとにリモートが進んでいたら、消さない
+        branch = try await remote()
+        try s.git("push", "-q", s.root + "/remote.git", "+" + s.git("rev-parse", "feat/x") + ":refs/heads/feat/x")
+        await #expect(throws: OperationError.self) { _ = try await client.deleteRemoteBranch(branch, in: s.repo) }
+        #expect(try !onServer().isEmpty)
+    }
 }

@@ -32,6 +32,8 @@ struct RefChange: Sendable {
     var worktree: (record: WorktreeRecord, isAdded: Bool)?
     /// 上流の変更。ほかの変更とは一緒に行わない
     var upstream: (branch: String, from: [BranchRecord.ConfigEntry], to: [BranchRecord.ConfigEntry])?
+    /// ブランチ名の変更。ほかの変更とは一緒に行わない
+    var rename: (from: String, to: String)?
 }
 
 /// 新しいブランチの始点
@@ -218,6 +220,32 @@ extension GitClient {
         try await replaceConfig([], with: record.config, in: worktree)
     }
 
+    // MARK: 名前の変更
+
+    /// 手元の名前だけを変える。上流などの設定と、使っている Worktree は、git が新しい名前に付け替える
+    public func renameBranch(_ branch: Branch, to name: String, in worktree: String) async throws -> UndoEntry? {
+        guard name != branch.name else { return nil }
+        try await checkName(name, in: worktree)
+        try await moveBranch(from: branch.name, to: name, in: worktree)
+        return try refEntry(String(localized: "Rename Branch", bundle: #bundle), RefChange(rename: (branch.name, name)))
+    }
+
+    private func moveBranch(from: String, to: String, in worktree: String) async throws {
+        // 大文字と小文字だけの違いは、Mac では「もうある」とみなされるので、上書きの指定が要る
+        let option = from.lowercased() == to.lowercased() ? "-M" : "-m"
+        do {
+            _ = try await runner.run(["branch", option, from, to], in: worktree)
+        } catch let error as GitError where error.stderr.contains("is being rebased") || error.stderr.contains("is being bisected") {
+            throw OperationError(String(localized: "“\(from)” is in the middle of a rebase or bisect. Finish it first.", bundle: #bundle))
+        }
+    }
+
+    /// rev-parse は、Mac では大文字と小文字の違う名前も見つけてしまうので、一覧から探す
+    private func hasLocalBranch(_ name: String, in worktree: String) async throws -> Bool {
+        let refs = try await runner.run(["for-each-ref", "--format=%(refname)", "refs/heads/" + name], in: worktree)
+        return Parsers.fields(refs, separator: UInt8(ascii: "\n")).contains("refs/heads/" + name)
+    }
+
     // MARK: 上流
 
     /// 手元のブランチの上流を変える。upstream はリモートのブランチの正式名（refs/remotes/...）で、nil なら外す
@@ -261,6 +289,11 @@ extension GitClient {
             guard try await branchRecord(branch, in: worktree) != nil,
                   try await upstreamConfig(of: branch, in: worktree) == current else { throw changed }
             return try await replaceConfig(current, with: target, in: worktree)
+        }
+        if let (old, new) = change.rename {
+            let (current, target) = isRedo ? (old, new) : (new, old)
+            guard try await hasLocalBranch(current, in: worktree), try await !hasLocalBranch(target, in: worktree) else { throw changed }
+            return try await moveBranch(from: current, to: target, in: worktree)
         }
         let adds = (branch: change.branch.map { $0.isAdded == isRedo }, worktree: change.worktree.map { $0.isAdded == isRedo })
         if let record = change.branch?.record, let adds = adds.branch {

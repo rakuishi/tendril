@@ -123,12 +123,57 @@ extension AppModel {
         }
     }
 
-    /// フォースプッシュの取り消しも、リモートを書き換えるので必ず確認する
+    /// デフォルトブランチは消せない
+    func isDefault(_ branch: Branch) -> Bool {
+        let name = RefSnapshot.localName(ofRemote: branch.name)
+        return refs.defaultBranch(ofRemote: String(branch.name.dropLast(name.count + 1))) == name
+    }
+
+    /// ほかの人にも影響するので、必ず確認する
+    func confirmDeleteRemote(_ branch: Branch) {
+        guard remoteAction == nil, let path = worktreePath else { return }
+        Task {
+            let loose: Int
+            do { loose = try await client.looseCommitCount(ofRemote: branch, in: path) } catch {
+                return reportFailure(String(localized: "Couldn’t delete “\(branch.name)”"), error)
+            }
+            guard worktreePath == path else { return }
+            let message = String(localized: "Other people won’t be able to use this branch anymore. Your local branches won’t change.")
+            var warnings: [String] = []
+            if loose == 1 { warnings.append(String(localized: "It has 1 commit that isn’t on any other branch.")) }
+            if loose > 1 { warnings.append(String(localized: "It has \(loose) commits that aren’t on any other branch.")) }
+            if let pullRequest = openPullRequest(from: branch) {
+                warnings.append(String(localized: "The open pull request #\(String(pullRequest.number)) will be closed. ⌘Z won’t reopen it."))
+            }
+            confirmation = Confirmation(
+                title: String(localized: "Delete “\(branch.name)” from the remote?"),
+                message: [message, warnings.joined(separator: "\n"), String(localized: "You can undo this with ⌘Z until you quit the app.")]
+                    .filter { !$0.isEmpty }.joined(separator: "\n\n"),
+                button: String(localized: "Delete Remote Branch")
+            ) { [self] in
+                guard worktreePath == path else { return }
+                start(.push, failure: String(localized: "Couldn’t delete “\(branch.name)”")) { [self] client, path in
+                    record(try await client.deleteRemoteBranch(branch, in: path), at: path)
+                    show(toast: String(localized: "Deleted “\(branch.name)”"))
+                }
+            }
+        }
+    }
+
+    /// リモートを書き換えた操作の取り消しも、また書き換えることになるので必ず確認する
     func confirmPushUndo(_ entry: UndoEntry, _ direction: UndoDirection, branch: String, at path: String) {
+        let (title, message) = switch (entry.deletesRemoteBranch, direction) {
+        case (false, .undo): (String(localized: "Undo the force push to “\(branch)”?"),
+                              String(localized: "Puts the remote branch back to how it was before the force push. Your local branch won’t change."))
+        case (false, .redo): (String(localized: "Force push to “\(branch)” again?"),
+                              String(localized: "Replaces the remote branch with the one you force pushed."))
+        case (true, .undo): (String(localized: "Restore “\(branch)” on the remote?"),
+                             String(localized: "Pushes the deleted branch again. Closed pull requests won’t reopen."))
+        case (true, .redo): (String(localized: "Delete “\(branch)” from the remote again?"),
+                             String(localized: "Other people won’t be able to use this branch anymore. Your local branches won’t change."))
+        }
         confirmation = Confirmation(
-            title: direction == .undo ? String(localized: "Undo the force push to “\(branch)”?") : String(localized: "Force push to “\(branch)” again?"),
-            message: direction == .undo ? String(localized: "Puts the remote branch back to how it was before the force push. Your local branch won’t change.")
-                : String(localized: "Replaces the remote branch with the one you force pushed."),
+            title: title, message: message,
             button: direction == .undo ? String(localized: "Undo") : String(localized: "Redo")
         ) { [self] in
             guard worktreePath == path else { return }

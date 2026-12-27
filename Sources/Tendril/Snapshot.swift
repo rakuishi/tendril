@@ -126,6 +126,8 @@ enum Snapshot {
             if let branch = model.refs.locals.first(where: { $0.name == names[0] }),
                let target = (model.refs.locals + model.refs.remotes).first(where: { $0.name == names[1] }) { model.rebase(branch, onto: target) }
         case "activate": model.activate(.ref(parts[1])) // ダブルクリック・Return と同じ
+        case "rename": if let branch = model.refs.locals.first(where: { $0.name == parts[1] }) { model.askNewName(of: branch) }
+        case "delete-remote": if let branch = model.refs.remotes.first(where: { $0.name == parts[1] }) { model.confirmDeleteRemote(branch) }
         case "delete": if let branch = model.refs.locals.first(where: { $0.name == parts[1] }) { model.deleteBranch(branch) }
         case "upstream": // upstream=手元の名前>リモートの名前。名前が無ければ外す
             let names = parts[1].split(separator: ">", omittingEmptySubsequences: false).map(String.init)

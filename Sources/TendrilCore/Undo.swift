@@ -77,8 +77,11 @@ public struct UndoEntry: Identifiable, Sendable {
     let backup: BackupFolder
 
     public var movesHead: Bool { before.head != after.head }
-    /// フォースプッシュの記録なら、書き換えるリモートブランチの名前（origin/main など）
+    /// リモートを書き換えた記録なら、そのブランチの名前（origin/main など）
     public var pushedBranch: String? { push?.target.name }
+    /// リモートのブランチを消した記録か
+    public var deletesRemoteBranch: Bool { push.map { $0.new == nil } ?? false }
+    public var renamedBranch: (from: String, to: String)? { refs?.rename }
     /// ブランチの切り替えや、ブランチ・Worktree の増減を含むか
     public var changesRefs: Bool { refs != nil }
     /// ブランチの削除を含むか

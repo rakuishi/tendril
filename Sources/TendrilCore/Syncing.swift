@@ -14,11 +14,12 @@ public struct PushTarget: Equatable, Sendable {
     var trackingRef: String { "refs/remotes/" + name }
 }
 
-/// フォースプッシュで上書きした、リモートのブランチ
+/// フォースプッシュで上書きした、または消した、リモートのブランチ
 struct PushChange: Sendable {
     let target: PushTarget
-    let old: String
-    let new: String
+    /// nil は、ブランチが無いこと
+    let old: String?
+    let new: String?
 }
 
 public enum PullResult: Sendable, Equatable {
@@ -153,15 +154,44 @@ extension GitClient {
     /// リモートが自分の送ったときのままなら、上書き前（やり直しなら上書き後）に戻す
     func apply(_ push: PushChange, _ direction: UndoDirection, in worktree: String) async throws {
         let (current, goal) = direction == .undo ? (push.new, push.old) : (push.old, push.new)
-        try await runPush(["--force-with-lease=\(push.target.ref):\(current)"], push.target, source: goal, in: worktree)
+        try await replaceRemote(push.target, from: current, to: goal, in: worktree)
     }
 
-    private func runPush(_ options: [String], _ target: PushTarget, source: String, in worktree: String) async throws {
+    /// リモートが current のままなら goal にする。nil は、ブランチが無いこと
+    private func replaceRemote(_ target: PushTarget, from current: String?, to goal: String?, in worktree: String) async throws {
+        let rejection = current == nil ? String(localized: "“\(target.name)” already exists on the remote.", bundle: #bundle)
+            : goal == nil ? String(localized: "“\(target.name)” has changed on the remote. Fetch and check it again.", bundle: #bundle) : nil
+        try await runPush(["--force-with-lease=\(target.ref):\(current ?? "")"], target, source: goal ?? "", rejection: rejection, in: worktree)
+    }
+
+    // MARK: リモートのブランチの削除
+
+    /// ほかのどのブランチにも無い、消すと失われるコミットの数
+    public func looseCommitCount(ofRemote branch: Branch, in worktree: String) async throws -> Int {
+        Int(try await line(["rev-list", "--count", branch.refName, "--not", "--branches", "--exclude=" + branch.name, "--remotes", "--"], in: worktree)) ?? 0
+    }
+
+    /// 手元のブランチは消さない。画面で見たときからリモートが動いていたら、git が断る
+    public func deleteRemoteBranch(_ branch: Branch, in worktree: String) async throws -> UndoEntry {
+        let remotes = Parsers.fields(try await runner.run(["remote"], in: worktree), separator: UInt8(ascii: "\n"))
+        guard let remote = remotes.filter({ branch.name.hasPrefix($0 + "/") }).max(by: { $0.count < $1.count }) else {
+            throw OperationError(String(localized: "Couldn’t tell which remote “\(branch.name)” is on.", bundle: #bundle))
+        }
+        let target = PushTarget(remote: remote, branch: String(branch.name.dropFirst(remote.count + 1)), replacedUpstream: nil, setsUpstream: false)
+        try await replaceRemote(target, from: branch.sha, to: nil, in: worktree)
+        let state = try await currentState(in: worktree)
+        return UndoEntry(title: String(localized: "Delete Remote Branch", bundle: #bundle), message: nil, before: state, after: state, stash: nil,
+                         push: PushChange(target: target, old: branch.sha, new: nil), changesWorktree: false, backup: try BackupFolder())
+    }
+
+    /// rejection は、git が断ったときの理由。無ければ、プッシュのときの説明を出す
+    private func runPush(_ options: [String], _ target: PushTarget, source: String, rejection: String? = nil, in worktree: String) async throws {
         do {
             _ = try await runner.run(["push"] + options + [target.remote, source + ":" + target.ref], in: worktree)
         } catch let error as GitError {
             // [remote rejected] は、リモート側の決まり（ブランチの保護など）で断られたもの。理由は git の出力にある
             guard error.stderr.contains("! [rejected]") else { throw error }
+            if let rejection { throw OperationError(rejection) }
             throw OperationError(["(fetch first)", "(non-fast-forward)"].contains { error.stderr.contains($0) }
                 ? String(localized: "“\(target.name)” has commits you don’t have. Pull first.\nIf you just amended or rebased, hold ⌥ and click Push to force push.", bundle: #bundle)
                 : String(localized: "“\(target.name)” has changes you haven’t brought in. Pull and check them first.", bundle: #bundle))

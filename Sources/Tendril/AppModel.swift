@@ -112,7 +112,7 @@ final class AppModel {
     /// ドラッグ中のもの。ドラッグをやめても残るので、次にマウスを押したときに消す
     @ObservationIgnored var dragged: DragItem?
     /// 次に読み直したときに、②で選ぶブランチ
-    @ObservationIgnored private var branchToReveal: String?
+    @ObservationIgnored var branchToReveal: String?
     var toast: String?
     /// 実行中の、リモートとのやりとり（AppModel+Remote.swift）
     var remoteAction: RemoteAction?

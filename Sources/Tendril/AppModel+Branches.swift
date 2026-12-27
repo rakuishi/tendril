@@ -21,7 +21,7 @@ enum DragItem {
     }
 }
 
-/// 新しいブランチの名前を入れるシートの内容
+/// ブランチの名前を入れるシートの内容
 struct NewBranchRequest: Identifiable {
     let id = UUID()
     let source: DragItem
@@ -30,7 +30,9 @@ struct NewBranchRequest: Identifiable {
     /// 最初に入れておく名前。元のブランチの名前にする
     let suggestedName: String
     /// ブランチと一緒に Worktree も作る
-    let makesWorktree: Bool
+    var makesWorktree = false
+    /// 新しく作らずに、このブランチの名前を変える
+    var renamed: Branch?
 }
 
 extension Branch {
@@ -114,6 +116,31 @@ extension AppModel {
         }
     }
 
+    func askNewName(of branch: Branch) {
+        guard let path = worktreePath else { return }
+        newBranch = NewBranchRequest(source: .branch(branch), path: path, suggestedName: branch.name, renamed: branch)
+    }
+
+    private func renameBranch(_ branch: Branch, to name: String) {
+        enqueue(String(localized: "Couldn’t rename “\(branch.name)”")) { [self] client, path in
+            try await followingRename(from: branch.name, to: name, at: path) {
+                record(try await client.renameBranch(branch, to: name, in: path), at: path)
+            }
+            show(toast: String(localized: "Renamed to “\(name)”"))
+        }
+    }
+
+    /// 名前が変わっても、②で選んだままにする。使っている Worktree は①の表示も変わる
+    func followingRename(from old: String, to new: String, at path: String, _ body: () async throws -> Void) async throws {
+        // 変えた直後に画面が読み直されることがあるので、先に伝えておく
+        if worktreePath == path, sidebarItem == .ref("refs/heads/" + old) { reveal(branch: new) }
+        do { try await body() } catch {
+            if branchToReveal == new { branchToReveal = nil }
+            throw error
+        }
+        await reloadRepository(at: path)
+    }
+
     /// 追いかけるリモートのブランチを変える。nil なら外す
     func setUpstream(of branch: Branch, to upstream: Branch?) {
         guard branch.upstream != upstream?.name else { return }
@@ -158,6 +185,7 @@ extension AppModel {
     func submit(_ request: NewBranchRequest, name: String) {
         newBranch = nil
         guard worktreePath == request.path else { return }
+        if let branch = request.renamed { return renameBranch(branch, to: name) }
         if request.makesWorktree { createWorktree(newBranch: name, from: request.source.start) }
         else { createBranch(name, from: request.source.start, switching: false) }
     }

@@ -11,12 +11,32 @@
         }
       }
     },
+    "“%@” already exists on the remote." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote に '%@' がすでにあります。"
+          }
+        }
+      }
+    },
     "“%@” can’t be used as a branch name." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "'%@' は Branch 名に使えません。"
+          }
+        }
+      }
+    },
+    "“%@” has changed on the remote. Fetch and check it again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote の '%@' が変わっています。\nFetch して、もう一度確かめてください。"
           }
         }
       }
@@ -47,6 +67,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "'%@' に、手元に無い Commit があります。\n先に Pull してください。\n\nAmend や Rebase をしたあとなら、⌥ を押しながら Push を押すと Force Push できます。"
+          }
+        }
+      }
+    },
+    "“%@” is in the middle of a rebase or bisect. Finish it first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' は、Rebase か Bisect の途中です。\n先に終わらせてください。"
           }
         }
       }
@@ -229,6 +259,16 @@
         }
       }
     },
+    "Couldn’t tell which remote “%@” is on." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' がどの Remote のものか、わかりませんでした。"
+          }
+        }
+      }
+    },
     "Couldn’t tell which remote to push to. Run “git push -u” once in Terminal." : {
       "localizations" : {
         "ja" : {
@@ -265,6 +305,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Branch の削除"
+          }
+        }
+      }
+    },
+    "Delete Remote Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote の Branch の削除"
           }
         }
       }
@@ -405,6 +455,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ファイル末尾に改行なし"
+          }
+        }
+      }
+    },
+    "Rename Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch 名の変更"
           }
         }
       }

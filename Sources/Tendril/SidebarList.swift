@@ -157,6 +157,11 @@ struct SidebarList: View {
                 Button("Switch") { model.activate(.ref(branch.refName)) }
                 newBranchButton(branch)
                 copyNameButton(branch)
+                Divider()
+                Button(model.isDefault(branch) ? "Delete (Default Branch)" : "Delete from Remote…", role: .destructive) {
+                    model.confirmDeleteRemote(branch)
+                }
+                .disabled(model.isDefault(branch) || model.remoteAction != nil)
             }
     }
 
@@ -209,6 +214,7 @@ struct SidebarList: View {
             else { Button("Switch") { model.activate(.ref(branch.refName)) }.disabled(branch.isHead) }
             UpstreamMenu(branch: branch, model: model)
             newBranchButton(branch)
+            Button("Rename…") { model.askNewName(of: branch) }
             copyNameButton(branch)
             Divider()
             // 削除できないときは、理由を見せて押せなくする

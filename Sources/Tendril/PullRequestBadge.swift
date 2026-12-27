@@ -13,6 +13,14 @@ extension AppModel {
         return all.find(branch: name, sha: branch.sha)
     }
 
+    /// リモートのブランチから出した、開いている PR
+    func openPullRequest(from branch: Branch) -> PullRequest? {
+        let name = RefSnapshot.localName(ofRemote: branch.name)
+        guard let path = repository?.path, branch.name == "origin/" + name,
+              let found = pullRequests[path]?.find(branch: name, sha: branch.sha), found.isOpen else { return nil }
+        return found
+    }
+
     /// リポジトリ単位でまとめて取り、全 Worktree で使い回す。失敗しても知らせず、前の内容を残す
     func loadPullRequests(ifOlderThan age: Duration = .zero) {
         guard let path = worktreePath, let repo = repository?.path else { return }

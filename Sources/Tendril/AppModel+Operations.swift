@@ -288,11 +288,17 @@ extension AppModel {
                 ) { [self] in if worktreePath == path { applyUndo(direction, confirmed: entry.id) } }
                 return
             }
-            try await client.apply(entry, direction, in: path)
+            if let (old, new) = entry.renamedBranch {
+                try await followingRename(from: direction == .undo ? new : old, to: direction == .undo ? old : new, at: path) {
+                    try await client.apply(entry, direction, in: path)
+                }
+            } else {
+                try await client.apply(entry, direction, in: path)
+                if entry.changesRefs { await reloadRepository(at: path) }
+            }
             undoHistories[path]?.move(direction)
             if entry.movesHead { amendMessages[path] = nil; fixupTargets[path] = nil }
             if entry.switchesBranch { endAmending(at: path) }
-            if entry.changesRefs { await reloadRepository(at: path) }
             // コミットを取り消したら、メッセージを入力欄に戻す
             if let message = entry.message {
                 if direction == .undo, drafts[path] == nil { drafts[path] = message }

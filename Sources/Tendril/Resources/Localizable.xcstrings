@@ -21,6 +21,16 @@
         }
       }
     },
+    "“%@” on the remote keeps its name." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote の '%@' の名前は変わりません"
+          }
+        }
+      }
+    },
     "“%@” only has the commits from before you amended or rebased. Pulling brings them back and may cause conflicts. A force push replaces them with yours." : {
       "localizations" : {
         "ja" : {
@@ -810,6 +820,16 @@
         }
       }
     },
+    "Couldn’t rename “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' の名前を変更できませんでした"
+          }
+        }
+      }
+    },
     "Couldn’t skip the commit" : {
       "localizations" : {
         "ja" : {
@@ -950,6 +970,26 @@
         }
       }
     },
+    "Delete “%@” from the remote again?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度、Remote から '%@' を削除しますか？"
+          }
+        }
+      }
+    },
+    "Delete “%@” from the remote?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote から '%@' を削除しますか？"
+          }
+        }
+      }
+    },
     "Delete “%@”?" : {
       "localizations" : {
         "ja" : {
@@ -970,6 +1010,16 @@
         }
       }
     },
+    "Delete (Default Branch)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除（デフォルトの Branch）"
+          }
+        }
+      }
+    },
     "Delete (Used by a Worktree)" : {
       "localizations" : {
         "ja" : {
@@ -986,6 +1036,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Branch を削除"
+          }
+        }
+      }
+    },
+    "Delete from Remote…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote から削除…"
+          }
+        }
+      }
+    },
+    "Delete Remote Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote から削除"
           }
         }
       }
@@ -1528,6 +1598,26 @@
         }
       }
     },
+    "It has %lld commits that aren’t on any other branch." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの Branch に無い Commit が %lld 件あります。"
+          }
+        }
+      }
+    },
+    "It has 1 commit that isn’t on any other branch." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの Branch に無い Commit が 1 件あります。"
+          }
+        }
+      }
+    },
     "It has commits that aren’t on any branch." : {
       "localizations" : {
         "ja" : {
@@ -1848,6 +1938,16 @@
         }
       }
     },
+    "Other people won’t be able to use this branch anymore. Your local branches won’t change." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの人も、この Branch を使えなくなります。\n手元の Branch は変わりません。"
+          }
+        }
+      }
+    },
     "Path to gh" : {
       "localizations" : {
         "ja" : {
@@ -1964,6 +2064,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "'%@' に Push しました"
+          }
+        }
+      }
+    },
+    "Pushes the deleted branch again. Closed pull requests won’t reopen." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除した Branch を、もう一度 Push します。\n閉じた PR は、自動では開きません。"
           }
         }
       }
@@ -2118,12 +2228,52 @@
         }
       }
     },
+    "Rename" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更"
+          }
+        }
+      }
+    },
+    "Rename “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' の名前を変更"
+          }
+        }
+      }
+    },
+    "Rename…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前を変更…"
+          }
+        }
+      }
+    },
     "Renamed" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "名前の変更"
+          }
+        }
+      }
+    },
+    "Renamed to “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前を '%@' に変更しました"
           }
         }
       }
@@ -2164,6 +2314,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "元に戻す"
+          }
+        }
+      }
+    },
+    "Restore “%@” on the remote?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote の '%@' を元に戻しますか？"
           }
         }
       }
@@ -2543,6 +2703,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "直前の Commit は Remote にもあります。\n\nAmend すると、次は Force Push（Remote の上書き）が必要になります。"
+          }
+        }
+      }
+    },
+    "The open pull request #%@ will be closed. ⌘Z won’t reopen it." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開いている PR #%@ が閉じます。⌘Z で戻しても、PR は自動では開きません。"
           }
         }
       }
