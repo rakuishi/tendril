@@ -73,7 +73,7 @@ private struct ChangesList: View {
                 }
                 if !targets.isEmpty {
                     Divider()
-                    Button("Discard Changes…", role: .destructive) { model.confirmDiscard(targets) }
+                    DestructiveMenuButton("Discard Changes…") { model.confirmDiscard(targets) }
                 }
             } primaryAction: { paths in  // ダブルクリック
                 model.openFiles(files.filter { paths.contains($0.path) })

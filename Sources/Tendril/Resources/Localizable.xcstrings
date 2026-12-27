@@ -400,6 +400,16 @@
         }
       }
     },
+    "Browser" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザ"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "ja" : {
@@ -1918,6 +1928,16 @@
         }
       }
     },
+    "Open in" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開く"
+          }
+        }
+      }
+    },
     "Open in Finder" : {
       "localizations" : {
         "ja" : {
@@ -2610,16 +2630,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subject"
-          }
-        }
-      }
-    },
-    "Switch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "切り替え"
           }
         }
       }

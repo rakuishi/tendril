@@ -2,6 +2,25 @@ import Observation
 import SwiftUI
 import TendrilCore
 
+/// 削除など、取り戻しにくい操作のメニュー項目。macOS は role を付けても赤くしないので、色を付ける
+struct DestructiveMenuButton: View {
+    let title: LocalizedStringKey
+    let isDisabled: Bool
+    let action: () -> Void
+
+    init(_ title: LocalizedStringKey, isDisabled: Bool = false, action: @escaping () -> Void) {
+        (self.title, self.isDisabled, self.action) = (title, isDisabled, action)
+    }
+
+    var body: some View {
+        Button(role: .destructive, action: action) {
+            // 押せないときは、ほかの項目と同じ灰色にする
+            isDisabled ? Text(title) : Text(title).foregroundStyle(Color(nsColor: Palette.removed))
+        }
+        .disabled(isDisabled)
+    }
+}
+
 /// ①②と、③の Changes で共通の寸法。システム設定の「サイドバーのアイコンサイズ」（小・中・大）に合わせる。
 struct SidebarMetrics {
     let rowHeight: CGFloat

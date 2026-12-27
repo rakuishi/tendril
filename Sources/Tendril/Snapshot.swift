@@ -273,11 +273,20 @@ private enum DragProbe {
             }
         }
     }
+    private static func save(_ icon: NSImage, _ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["TENDRIL_SNAPSHOT_DIR"], let data = icon.tiffRepresentation else { return }
+        try? NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/icon-" + name + ".png"))
+    }
+    private static func isRed(_ item: NSMenuItem) -> Bool {
+        guard let title = item.attributedTitle, title.length > 0,
+              let color = (title.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor)?.usingColorSpace(.sRGB) else { return false }
+        return color.redComponent > 0.8 && color.greenComponent < 0.5
+    }
     private static func describe(_ menu: NSMenu) -> String {
         menu.delegate?.menuNeedsUpdate?(menu)
         menu.update()
         return "[" + menu.items.map { item in
-            item.isSeparatorItem ? "--" : (item.state == .on ? "✓" : "") + item.title + (item.isEnabled ? "" : "（無効）") + (item.submenu.map(describe) ?? "")
+            item.isSeparatorItem ? "--" : (item.state == .on ? "✓" : "") + (isRed(item) ? "赤:" : "") + (item.image.map { icon in save(icon, item.title); return "🖼\(Int(icon.size.width)) " } ?? "") + item.title + (item.isEnabled ? "" : "（無効）") + (item.submenu.map(describe) ?? "")
         }.joined(separator: " | ") + "]"
     }
 

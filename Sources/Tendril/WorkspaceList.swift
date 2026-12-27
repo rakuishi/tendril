@@ -49,12 +49,11 @@ struct WorkspaceList: View {
         .dropTarget(model: model, isEnabled: model.canDrop(on: repo)) { model.dropOnWorkspace($0) }
         .help(tree.isMissing ? String(localized: "Folder not found: \(tree.path)") : "\(repo.name) / \(tree.title)\n\(tree.path)")
         .contextMenu {
-            Button("Open in Finder") { model.revealInFinder(tree.path) }
-            Button("Open in Terminal") { model.open(tree.path, with: model.terminalApp) }
+            OpenMenu(path: tree.path, webURL: repo.webURL, model: model)
             Button(isPinned ? String(localized: "Unpin") : String(localized: "Pin")) { model.togglePin(repo) }
             if model.canDelete(tree, in: repo) {
                 Divider()
-                Button(tree.isMissing ? "Remove from List…" : "Delete Worktree…", role: .destructive) { model.confirmDelete(tree, in: repo) }
+                DestructiveMenuButton(tree.isMissing ? "Remove from List…" : "Delete Worktree…") { model.confirmDelete(tree, in: repo) }
             }
         }
     }

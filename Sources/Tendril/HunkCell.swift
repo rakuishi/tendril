@@ -79,10 +79,13 @@ extension NSPasteboard {
 
 final class ActionMenuItem: NSMenuItem {
     private let handler: () -> Void
-    init(_ title: String, _ handler: @escaping () -> Void) {
+    init(_ title: String, isDestructive: Bool = false, _ handler: @escaping () -> Void) {
         self.handler = handler
         super.init(title: title, action: #selector(run), keyEquivalent: "")
         target = self
+        if isDestructive {
+            attributedTitle = NSAttributedString(string: title, attributes: [.foregroundColor: Palette.removed, .font: NSFont.menuFont(ofSize: 0)])
+        }
     }
     required init(coder: NSCoder) { fatalError() }
     @objc private func run() { handler() }

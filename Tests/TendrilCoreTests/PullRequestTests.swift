@@ -90,4 +90,15 @@ import Testing
         """)
         #expect(await github.load(in: dir + "/repo")?.map(\.number) == [2, 1])
     }
+
+    @Test(arguments: [
+        ("git@github.com:owner/repo.git", "https://github.com/owner/repo"), ("https://github.com/owner/repo", "https://github.com/owner/repo"),
+        ("https://user:secret@example.com:8443/group/sub/repo.git/", "https://example.com:8443/group/sub/repo"),
+        ("ssh://git@gitlab.example.com:2222/a/b.git", "https://gitlab.example.com/a/b"), ("http://git.example.com/a/b", "http://git.example.com/a/b"),
+        ("/tmp/repo.git", nil), ("../repo.git", nil), ("file:///tmp/a.b/repo", nil), ("git@work:owner/repo.git", nil),
+        ("javascript://example.com/x", nil), ("https://example.com/", nil), ("", nil),
+    ] as [(String, String?)])
+    func webPageOfRemote(_ remote: String, _ expected: String?) {
+        #expect(Repository.webURL(fromRemote: remote)?.absoluteString == expected)
+    }
 }

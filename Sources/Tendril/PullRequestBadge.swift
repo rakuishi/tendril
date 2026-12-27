@@ -39,11 +39,13 @@ extension AppModel {
         }
     }
 
-    func open(_ pullRequest: PullRequest) {
+    func open(_ pullRequest: PullRequest) { open(web: pullRequest.url) }
+
+    func open(web url: URL) {
         #if DEBUG
-        if Snapshot.isRunning { return print("開く \(pullRequest.url)") }
+        if Snapshot.isRunning { return print("開く \(url)") }
         #endif
-        NSWorkspace.shared.open(pullRequest.url)
+        NSWorkspace.shared.open(url)
     }
 }
 

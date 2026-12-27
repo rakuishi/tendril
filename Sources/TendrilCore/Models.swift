@@ -4,13 +4,42 @@ public struct Repository: Identifiable, Hashable, Sendable {
     /// メインの作業ツリー（bare の場合はリポジトリ自体）のパス
     public let path: String
     public let worktrees: [Worktree]
+    /// origin の Web ページ
+    public let webURL: URL?
     /// メインの作業ツリーと path が同じなので、一覧で区別できるようにする
     public var id: String { "repo:" + path }
     public var name: String { (path as NSString).lastPathComponent }
 
-    public init(path: String, worktrees: [Worktree]) {
+    public init(path: String, worktrees: [Worktree], webURL: URL? = nil) {
         self.path = path
         self.worktrees = worktrees
+        self.webURL = webURL
+    }
+
+    /// リモートの URL から、ブラウザで開くアドレスを作る。ユーザー名やトークンは含めない。
+    /// フォルダのパスや、~/.ssh/config で付けた別名（点の無いホスト名）など、Web のアドレスがわからないものは nil
+    static func webURL(fromRemote remote: String) -> URL? {
+        var result = URLComponents()
+        if remote.contains("://") {
+            guard let url = URLComponents(string: remote), let scheme = url.scheme?.lowercased(),
+                  ["https", "http", "ssh", "git"].contains(scheme) else { return nil }
+            result.scheme = scheme == "http" ? "http" : "https"
+            result.host = url.host
+            result.path = url.path
+            // ssh の番号は、Web のものとは別
+            if scheme.hasPrefix("http") { result.port = url.port }
+        } else {
+            // git@github.com:owner/repo.git の形
+            guard let colon = remote.firstIndex(of: ":"), !remote[..<colon].contains("/") else { return nil }
+            let path = remote[remote.index(after: colon)...]
+            result.scheme = "https"
+            result.host = remote[..<colon].split(separator: "@").last.map(String.init)
+            result.path = path.hasPrefix("/") ? String(path) : "/" + path
+        }
+        while result.path.hasSuffix("/") { result.path.removeLast() }
+        if result.path.hasSuffix(".git") { result.path.removeLast(4) }
+        guard let host = result.host, host.contains("."), result.path.count > 1 else { return nil }
+        return result.url
     }
 }
 

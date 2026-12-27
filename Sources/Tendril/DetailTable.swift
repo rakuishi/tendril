@@ -160,7 +160,7 @@ struct DetailTable: NSViewRepresentable {
             let menu = NSMenu()
             for action in actions.reversed() {
                 if action.operation == .discard, menu.numberOfItems > 0 { menu.addItem(.separator()) }
-                menu.addItem(ActionMenuItem(action.title) { [perform] in perform?(action) })
+                menu.addItem(ActionMenuItem(action.title, isDestructive: action.operation == .discard) { [perform] in perform?(action) })
             }
             return menu
         }

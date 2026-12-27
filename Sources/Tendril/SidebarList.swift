@@ -85,7 +85,7 @@ struct SidebarList: View {
                                 .contextMenu {
                                     Button("Apply") { model.applyStash(stash) }
                                     Divider()
-                                    Button("Drop…") { model.confirmDrop(stash) }
+                                    DestructiveMenuButton("Drop…") { model.confirmDrop(stash) }
                                 }
                         }
                     }
@@ -154,24 +154,15 @@ struct SidebarList: View {
             .dropTarget(model: model, accepts: { model.canRebase($0, onto: branch) }) { model.offerRebase($0, onto: branch) }
             .help(branch.name)
             .contextMenu {
-                Button("Switch") { model.activate(.ref(branch.refName)) }
-                newBranchButton(branch)
                 copyNameButton(branch)
                 Divider()
-                Button(model.isDefault(branch) ? "Delete (Default Branch)" : "Delete from Remote…", role: .destructive) {
-                    model.confirmDeleteRemote(branch)
-                }
-                .disabled(model.isDefault(branch) || model.remoteAction != nil)
+                DestructiveMenuButton(model.isDefault(branch) ? "Delete (Default Branch)" : "Delete from Remote…",
+                                      isDisabled: model.isDefault(branch) || model.remoteAction != nil) { model.confirmDeleteRemote(branch) }
             }
     }
 
     private func copyNameButton(_ branch: Branch) -> some View {
         Button("Copy Branch Name") { NSPasteboard.copy(branch.name) }
-    }
-
-    /// 「Branches」見出しに落としたときと同じ
-    private func newBranchButton(_ branch: Branch) -> some View {
-        Button("New Branch…") { model.dropOnBranches(.branch(branch)) }
     }
 
     /// マウスを重ねたときの説明。標準のツールチップは太字にできないので、名前だけの行にして目立たせる
@@ -211,17 +202,13 @@ struct SidebarList: View {
         .help(branchHelp(branch))
         .contextMenu {
             if isElsewhere { Button("Go to This Worktree") { model.goToWorktree(of: branch) } }
-            else { Button("Switch") { model.activate(.ref(branch.refName)) }.disabled(branch.isHead) }
             UpstreamMenu(branch: branch, model: model)
-            newBranchButton(branch)
             Button("Rename…") { model.askNewName(of: branch) }
             copyNameButton(branch)
             Divider()
             // 削除できないときは、理由を見せて押せなくする
-            Button(branch.isHead ? "Delete (Current Branch)" : isElsewhere ? "Delete (Used by a Worktree)" : "Delete", role: .destructive) {
-                model.deleteBranch(branch)
-            }
-            .disabled(branch.isHead || isElsewhere)
+            DestructiveMenuButton(branch.isHead ? "Delete (Current Branch)" : isElsewhere ? "Delete (Used by a Worktree)" : "Delete",
+                                  isDisabled: branch.isHead || isElsewhere) { model.deleteBranch(branch) }
         }
     }
 }

@@ -15,10 +15,12 @@ public struct GitClient: Sendable {
     // MARK: 作業場所
 
     public func repository(at path: String) async throws -> Repository? {
+        async let remote = line(["remote", "get-url", "origin"], in: path)
         let data = try await runner.run(["worktree", "list", "--porcelain", "-z"], in: path)
         let worktrees = Parsers.worktrees(data)
         guard let main = worktrees.first else { return nil }
-        return Repository(path: main.path, worktrees: worktrees.filter { !$0.isBare })
+        return Repository(path: main.path, worktrees: worktrees.filter { !$0.isBare },
+                          webURL: (try? await remote).flatMap(Repository.webURL))
     }
 
     /// ファイル監視の対象にする git の管理フォルダ
