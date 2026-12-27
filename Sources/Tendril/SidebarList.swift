@@ -197,6 +197,7 @@ struct SidebarList: View {
         .contextMenu {
             if isElsewhere { Button("Go to This Worktree") { model.goToWorktree(of: branch) } }
             else { Button("Switch to This Branch") { model.activate(.ref(branch.refName)) }.disabled(branch.isHead) }
+            UpstreamMenu(branch: branch, model: model)
             Divider()
             copyNameButton(branch)
             Divider()
@@ -206,6 +207,40 @@ struct SidebarList: View {
             }
             .disabled(branch.isHead || isElsewhere)
         }
+    }
+}
+
+/// 追いかけるリモートのブランチを選ぶ。今のものにチェックを付ける
+private struct UpstreamMenu: View {
+    let branch: Branch
+    let model: AppModel
+
+    var body: some View {
+        // よく選ぶ、同じ名前のものを上に置く
+        let same = model.refs.remotes.filter { RefSnapshot.localName(ofRemote: $0.name) == branch.name }
+        let others = model.refs.remotes.filter { RefSnapshot.localName(ofRemote: $0.name) != branch.name }
+        Menu("Upstream") {
+            item("None", isOn: branch.upstream == nil) { model.setUpstream(of: branch, to: nil) }
+            // リモートから消えたものなど、下の一覧に無いもの
+            if let upstream = branch.upstream, !model.refs.remotes.contains(where: { $0.name == upstream }) {
+                item(branch.isUpstreamGone ? String(localized: "\(upstream) (deleted on remote)") : upstream, isOn: true) {}.disabled(true)
+            }
+            choices(same)
+            choices(others)
+        }
+    }
+
+    @ViewBuilder private func choices(_ remotes: [Branch]) -> some View {
+        if !remotes.isEmpty {
+            Divider()
+            ForEach(remotes) { remote in
+                item(remote.name, isOn: branch.upstream == remote.name) { model.setUpstream(of: branch, to: remote) }
+            }
+        }
+    }
+
+    private func item(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Toggle(isOn: Binding(get: { isOn }, set: { _ in action() })) { Text(verbatim: title) }
     }
 }
 

@@ -30,6 +30,8 @@ struct RefChange: Sendable {
     var head: (from: HeadPosition, to: HeadPosition)?
     var branch: (record: BranchRecord, isAdded: Bool)?
     var worktree: (record: WorktreeRecord, isAdded: Bool)?
+    /// 上流の変更。ほかの変更とは一緒に行わない
+    var upstream: (branch: String, from: [BranchRecord.ConfigEntry], to: [BranchRecord.ConfigEntry])?
 }
 
 /// 新しいブランチの始点
@@ -213,9 +215,34 @@ extension GitClient {
     private func restoreBranch(_ record: BranchRecord, in worktree: String) async throws {
         // 空文字は「まだ無いこと」の指定
         _ = try await runner.run(["update-ref", "-m", "tendril: undo/redo", "refs/heads/" + record.name, record.sha, ""], in: worktree)
-        for entry in record.config {
-            _ = try await runner.run(["config", "--local", "--add", entry.key, entry.value], in: worktree)
+        try await replaceConfig([], with: record.config, in: worktree)
+    }
+
+    // MARK: 上流
+
+    /// 手元のブランチの上流を変える。upstream はリモートのブランチの正式名（refs/remotes/...）で、nil なら外す
+    public func setUpstream(of branch: Branch, to upstream: String?, in worktree: String) async throws -> UndoEntry? {
+        let from = try await upstreamConfig(of: branch.name, in: worktree)
+        if let upstream {
+            _ = try await runner.run(["branch", "-q", "--set-upstream-to=" + upstream, branch.name], in: worktree)
+        } else {
+            guard !from.isEmpty else { return nil }
+            _ = try await runner.run(["branch", "--unset-upstream", branch.name], in: worktree)
         }
+        let to = try await upstreamConfig(of: branch.name, in: worktree)
+        guard from != to else { return nil }
+        return try refEntry(String(localized: "Change Upstream", bundle: #bundle), RefChange(upstream: (branch.name, from, to)))
+    }
+
+    /// 上流を変えると git が書き換える設定。rebase は branch.autoSetupRebase があると加わる
+    private func upstreamConfig(of name: String, in worktree: String) async throws -> [BranchRecord.ConfigEntry] {
+        let keys = ["remote", "merge", "rebase"].map { "branch." + name + "." + $0 }
+        return try await branchRecord(name, in: worktree)?.config.filter { keys.contains($0.key) } ?? []
+    }
+
+    private func replaceConfig(_ current: [BranchRecord.ConfigEntry], with target: [BranchRecord.ConfigEntry], in worktree: String) async throws {
+        for key in Set(current.map(\.key)) { _ = try await runner.run(["config", "--local", "--unset-all", key], in: worktree) }
+        for entry in target { _ = try await runner.run(["config", "--local", "--add", entry.key, entry.value], in: worktree) }
     }
 
     // MARK: 取り消し
@@ -229,6 +256,12 @@ extension GitClient {
     /// 記録したときのままかを先にすべて確かめ、それから「作る → 移る → 消す」の順に行う
     func apply(_ change: RefChange, _ direction: UndoDirection, orThrow changed: OperationError, in worktree: String) async throws {
         let isRedo = direction == .redo
+        if let (branch, from, to) = change.upstream {
+            let (current, target) = isRedo ? (from, to) : (to, from)
+            guard try await branchRecord(branch, in: worktree) != nil,
+                  try await upstreamConfig(of: branch, in: worktree) == current else { throw changed }
+            return try await replaceConfig(current, with: target, in: worktree)
+        }
         let adds = (branch: change.branch.map { $0.isAdded == isRedo }, worktree: change.worktree.map { $0.isAdded == isRedo })
         if let record = change.branch?.record, let adds = adds.branch {
             let now = try? await line(["rev-parse", "-q", "--verify", "refs/heads/" + record.name], in: worktree)

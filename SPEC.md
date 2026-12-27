@@ -166,6 +166,7 @@
 | ブランチ作成 | D&D（§3.2） | `git branch` / `git switch -c` |
 | ブランチ切り替え | ダブルクリック、Return、右クリック | `git switch`。リモートのブランチなら、手元に持ってきて切り替える。詳細は下記 |
 | ブランチ削除 | 右クリック | `git branch -D`。今いる場所か上流に含まれていれば確認なしで消し、含まれていなければ確認する（`git branch -d` と同じ基準） |
+| 上流（upstream）の変更 | 右クリック → Upstream | `git branch --set-upstream-to` / `--unset-upstream`。リモートのブランチの一覧から選び、「None」で外す。同じ名前のものを一番上に出す。⌘Z で戻せる |
 | Worktree 作成 | D&D（§3.3） | `git worktree add` |
 | Worktree 削除 | ①で右クリック | `git worktree remove` |
 

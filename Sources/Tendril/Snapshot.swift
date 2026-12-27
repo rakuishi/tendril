@@ -116,6 +116,11 @@ enum Snapshot {
         case "abort": model.abortRebase()
         case "activate": model.activate(.ref(parts[1])) // ダブルクリック・Return と同じ
         case "delete": if let branch = model.refs.locals.first(where: { $0.name == parts[1] }) { model.deleteBranch(branch) }
+        case "upstream": // upstream=手元の名前>リモートの名前。名前が無ければ外す
+            let names = parts[1].split(separator: ">", omittingEmptySubsequences: false).map(String.init)
+            if let branch = model.refs.locals.first(where: { $0.name == names[0] }) {
+                model.setUpstream(of: branch, to: model.refs.remotes.first { $0.name == names[1] })
+            }
         case "delete-worktree":
             for repo in model.repositories { for tree in repo.worktrees where tree.title == parts[1] { model.confirmDelete(tree, in: repo) } }
         case "drop-branch", "drop-worktree": // ドロップしたあとの処理だけ
@@ -138,6 +143,9 @@ enum Snapshot {
         case "click", "double-click":
             let point = parts[1].split(separator: ",").compactMap { Double($0) }
             DragProbe.click(NSPoint(x: point[0], y: point[1]), count: parts[0] == "click" ? 1 : 2, in: window)
+        case "menu": // menu=x,y>項目>項目：右クリックメニューを開いて中身を出し、項目があれば選ぶ
+            let parts = parts[1].split(separator: ">").map(String.init), point = parts[0].split(separator: ",").compactMap { Double($0) }
+            DragProbe.openMenu(NSPoint(x: point[0], y: point[1]), choosing: Array(parts.dropFirst()), in: window)
         case "other": // 確認の、もう 1 つのボタン
             let action = model.confirmation?.alternative?.action
             model.confirmation = nil
@@ -216,6 +224,32 @@ private enum DragProbe {
     private static func event(_ type: NSEvent.EventType, _ location: NSPoint, _ count: Int, _ window: NSWindow) -> NSEvent {
         NSEvent.mouseEvent(with: type, location: location, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1)!
+    }
+
+    private static var menuObserver: NSObjectProtocol?
+    static func openMenu(_ point: NSPoint, choosing titles: [String], in window: NSWindow) {
+        menuObserver = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { note in
+            nonisolated(unsafe) let object = note.object
+            MainActor.assumeIsolated {
+                guard let menu = object as? NSMenu, let current = menuObserver else { return }
+                NotificationCenter.default.removeObserver(current); menuObserver = nil
+                print("メニュー " + describe(menu))
+                menu.cancelTrackingWithoutAnimation()
+                var target: NSMenu? = menu
+                for title in titles {
+                    guard let menu = target, let index = menu.items.firstIndex(where: { $0.title == title }) else { return print("ありません：\(title)") }
+                    if let next = menu.items[index].submenu { target = next } else { menu.performActionForItem(at: index) }
+                }
+            }
+        }
+        NSApp.postEvent(event(.rightMouseDown, location(point, window), 1, window), atStart: false)
+    }
+    private static func describe(_ menu: NSMenu) -> String {
+        menu.delegate?.menuNeedsUpdate?(menu)
+        menu.update()
+        return "[" + menu.items.map { item in
+            item.isSeparatorItem ? "--" : (item.state == .on ? "✓" : "") + item.title + (item.isEnabled ? "" : "（無効）") + (item.submenu.map(describe) ?? "")
+        }.joined(separator: " | ") + "]"
     }
 
     static func click(_ point: NSPoint, count: Int, in window: NSWindow) {

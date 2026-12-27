@@ -558,6 +558,16 @@
           }
         }
       }
+    },
+    "Change Upstream" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream の変更"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

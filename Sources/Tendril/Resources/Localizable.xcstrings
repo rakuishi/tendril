@@ -2272,6 +2272,46 @@
           }
         }
       }
+    },
+    "Couldn’t change the upstream of “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' の Upstream を変更できませんでした"
+          }
+        }
+      }
+    },
+    "“%@” now tracks “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%1$@' の Upstream を '%2$@' にしました"
+          }
+        }
+      }
+    },
+    "“%@” no longer tracks a remote branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' の Upstream を外しました"
+          }
+        }
+      }
+    },
+    "Upstream" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

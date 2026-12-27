@@ -182,6 +182,42 @@ import Testing
 
     private func repository(_ s: Sandbox) async throws -> Repository { try #require(try await client.repository(at: s.repo)) }
 
+    // MARK: 上流
+
+    @Test func upstreamIsSetChangedAndRemoved() async throws {
+        let s = try withRemote()
+        func upstream() async throws -> String? { try await local(s, "main").upstream }
+        // 変える
+        var before = try snapshot(s)
+        try await roundTrip(s, client.setUpstream(of: local(s, "main"), to: "refs/remotes/origin/feat/x", in: s.repo), from: before)
+        #expect(try await upstream() == "origin/main")
+        // 外す。ほかの設定は残す
+        try s.git("config", "branch.main.description", "memo")
+        try await roundTrip(s, client.setUpstream(of: local(s, "main"), to: nil, in: s.repo), from: before)
+        _ = try await client.setUpstream(of: local(s, "main"), to: nil, in: s.repo)
+        #expect(try await upstream() == nil)
+        #expect(try s.git("config", "branch.main.description") == "memo")
+        #expect(try await client.setUpstream(of: local(s, "main"), to: nil, in: s.repo) == nil)
+        // 無いところに付ける。autoSetupRebase で増える設定も戻す
+        try s.git("config", "branch.autoSetupRebase", "always")
+        before = try snapshot(s)
+        let config = try s.git("config", "--local", "--list")
+        try await roundTrip(s, client.setUpstream(of: local(s, "main"), to: "refs/remotes/origin/main", in: s.repo), from: before)
+        #expect(try s.git("config", "--local", "--list") == config)
+    }
+
+    @Test func goneUpstreamIsRemovedAndOutsideChangeStopsUndo() async throws {
+        let s = try withRemote()
+        try s.git("branch", "--track", "x", "origin/feat/x"); try s.git("update-ref", "-d", "refs/remotes/origin/feat/x")
+        #expect(try await local(s, "x").isUpstreamGone)
+        let entry = try #require(try await client.setUpstream(of: local(s, "x"), to: nil, in: s.repo))
+        #expect(try await local(s, "x").upstream == nil)
+        // 外で付け直されていたら、取り消さない
+        try s.git("branch", "-q", "--set-upstream-to=origin/main", "x")
+        await #expect(throws: OperationError.self) { try await client.apply(entry, .undo, in: s.repo) }
+        #expect(try await local(s, "x").upstream == "origin/main")
+    }
+
     @Test func worktreePaths() async throws {
         let s = try sandbox()
         let base = s.repo + ".worktrees"

@@ -114,6 +114,16 @@ extension AppModel {
         }
     }
 
+    /// 追いかけるリモートのブランチを変える。nil なら外す
+    func setUpstream(of branch: Branch, to upstream: Branch?) {
+        guard branch.upstream != upstream?.name else { return }
+        enqueue(String(localized: "Couldn’t change the upstream of “\(branch.name)”")) { [self] client, path in
+            record(try await client.setUpstream(of: branch, to: upstream?.refName, in: path), at: path)
+            show(toast: upstream.map { String(localized: "“\(branch.name)” now tracks “\($0.name)”") }
+                ?? String(localized: "“\(branch.name)” no longer tracks a remote branch"))
+        }
+    }
+
     // MARK: ドラッグ＆ドロップ
 
     /// 「Branches」見出しに落としたとき
