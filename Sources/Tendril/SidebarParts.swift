@@ -241,9 +241,9 @@ struct HeadChip: View {
     @Environment(\.sidebarRowIsActive) private var isActive
     var body: some View {
         Text(verbatim: "HEAD").font(.subheadline.weight(.medium))
-            .foregroundStyle(isActive ? Color(nsColor: .alternateSelectedControlTextColor) : .primary)
+            .foregroundStyle(Color(nsColor: isActive ? .selectedContentBackgroundColor : Palette.headText))
             .padding(.horizontal, 5).frame(height: 17)
-            .background(isActive ? Color.white.opacity(0.25) : Color(nsColor: Palette.branches[0]).opacity(Palette.headOpacity), in: RoundedRectangle(cornerRadius: 4))
+            .background(Color(nsColor: isActive ? .white : Palette.label(.head)), in: RoundedRectangle(cornerRadius: 4))
             .fixedSize()
             .accessibilityLabel("Current branch")
     }

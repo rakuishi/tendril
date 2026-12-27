@@ -258,21 +258,25 @@ final class CommitCell: NSTableCellView {
         (text as NSString).draw(in: rect, withAttributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
     }
 
+    /// HEAD は塗りつぶし、ほかは色の点と文字だけにする
     private func draw(label: RefLabel, x: CGFloat, y: CGFloat, limit: CGFloat, selected: Bool) -> CGFloat {
-        let color: NSColor = switch label.kind {
-        case .head, .local: Palette.branches[0]
-        case .remote: Palette.remoteBranch
-        case .tag: Palette.modified
+        let isHead = label.kind == .head
+        let font = NSFont.style(.subheadline, weight: isHead ? .bold : .medium)
+        let text = ceil((label.name as NSString).size(withAttributes: [.font: font]).width) + 2
+        // 強調色の行の上では、塗りと点を白にする
+        (selected ? .white : Palette.label(label.kind)).setFill()
+        if isHead {
+            let width = min(text + 8, limit)
+            NSBezierPath(roundedRect: NSRect(x: x, y: y, width: width, height: 17), xRadius: 4, yRadius: 4).fill()
+            draw(label.name, in: NSRect(x: x + 5, y: y + 1, width: width - 8, height: 15), font: font,
+                 color: selected ? .selectedContentBackgroundColor : Palette.headText)
+            return width + 2
         }
-        let font = NSFont.style(.subheadline, weight: label.kind == .head ? .bold : .medium)
-        let width = min(ceil((label.name as NSString).size(withAttributes: [.font: font]).width) + 10, limit)
-        let rect = NSRect(x: x, y: y, width: width, height: 17)
-        let path = NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)
-        (selected ? NSColor.white.withAlphaComponent(0.25) : color.withAlphaComponent(label.kind == .head ? Palette.headOpacity : 0.2)).setFill()
-        path.fill()
-        draw(label.name, in: NSRect(x: x + 5, y: y + 1, width: width - 8, height: 15), font: font,
+        let dot: CGFloat = 9, gap: CGFloat = 4, width = min(dot + gap + text, limit)
+        NSBezierPath(ovalIn: NSRect(x: x, y: y + 4, width: dot, height: dot)).fill()
+        draw(label.name, in: NSRect(x: x + dot + gap, y: y + 1, width: width - dot - gap, height: 15), font: font,
              color: selected ? .alternateSelectedControlTextColor : .labelColor)
-        return width
+        return width + 4  // 枠が無いので、隣のラベルとの間を広めにとる
     }
 
     private func drawAvatar(of commit: Commit, in rect: NSRect) {

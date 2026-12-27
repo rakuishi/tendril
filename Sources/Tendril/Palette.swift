@@ -1,4 +1,5 @@
 import SwiftUI
+import TendrilCore
 
 /// アプリで使う色。すべて Apple のシステムカラーから選ぶ（ライトとダークは macOS が切り替える）
 enum Palette {
@@ -14,8 +15,16 @@ enum Palette {
     /// 上流にだけあるコミットの線。リモートのラベルと同じ色
     static let remoteBranch = NSColor.systemTeal
 
-    /// HEAD のラベルの背景。同じ色のほかのブランチより濃くする
-    static let headOpacity = 0.38
+    /// 履歴のラベル。HEAD だけを塗り、ほかは点の色に使う
+    static func label(_ kind: RefLabel.Kind) -> NSColor {
+        switch kind {
+        case .head, .local: .systemBlue
+        case .remote: .systemTeal
+        case .tag: .systemYellow
+        }
+    }
+    /// HEAD の塗りの上の文字
+    static let headText = NSColor.white
 
     /// 差分の行の背景
     static let addedBackground = NSColor.systemGreen.withAlphaComponent(0.15)
