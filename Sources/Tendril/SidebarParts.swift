@@ -160,6 +160,8 @@ extension EnvironmentValues {
     @Entry var sidebarFocused = false
     /// 行が強調色で選択されているか。右端の印の色を、背景に埋もれないように変える
     @Entry var sidebarRowIsActive = false
+    /// 行が選択されているか。強調色か灰色かは問わない
+    @Entry var sidebarRowIsSelected = false
     /// キーボードで今いる見出し・フォルダ
     @Entry var sidebarCursor: String?
 }
@@ -212,7 +214,7 @@ struct SidebarRow<Trailing: View>: View {
                 .lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 4)
                 trailing.font(metrics.detail.monospacedDigit()).foregroundStyle(style.text(.secondary))
-                    .environment(\.sidebarRowIsActive, style == .active)
+                    .environment(\.sidebarRowIsActive, style == .active).environment(\.sidebarRowIsSelected, style != .none)
             }
             .padding(.leading, 8 + CGFloat(indent) * metrics.iconWidth).padding(.trailing, 8)
             .frame(height: detail == nil ? metrics.rowHeight : metrics.tallRowHeight)

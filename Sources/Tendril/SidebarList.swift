@@ -146,7 +146,9 @@ struct SidebarList: View {
 
     private func remoteRow(_ item: BranchGroup.Item, indent: Int) -> some View {
         let branch = item.branch
-        return row(.ref(branch.refName), icon: "cloud", title: item.title, indent: indent) {}
+        return row(.ref(branch.refName), icon: "cloud", title: item.title, indent: indent) {
+            if let pullRequest = model.pullRequest(of: branch) { PullRequestBadge(pullRequest: pullRequest) }
+        }
             .activates { model.activate(.ref(branch.refName)) }
             .draggable(branch: branch, model: model)
             .dropTarget(model: model, accepts: { model.canRebase($0, onto: branch) }) { model.offerRebase($0, onto: branch) }
@@ -195,6 +197,7 @@ struct SidebarList: View {
         let icon = !isElsewhere ? "git.branch" : branch.worktreePath == model.repository?.path ? "folder" : "git.worktree"
         return row(.ref(branch.refName), icon: icon, title: item.title, indent: indent, isCurrent: branch.isHead) {
             AheadBehind(ahead: branch.ahead, behind: branch.behind)
+            if let pullRequest = model.pullRequest(of: branch) { PullRequestBadge(pullRequest: pullRequest) }
         }
         .accessibilityValue(branch.isHead ? String(localized: "Current branch") : isElsewhere ? String(localized: "Checked out in another Worktree") : "")
         .activates { model.activate(.ref(branch.refName)) }

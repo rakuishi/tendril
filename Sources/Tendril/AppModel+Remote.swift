@@ -31,7 +31,7 @@ extension AppModel {
             }
             remoteAction = nil
             lastFetches[repository.path] = .now
-            if worktreePath == path { refresh() }
+            if worktreePath == path { refresh(); loadPullRequests() }
             // 中止したあとでも読み直せるよう、別の Task にする
             Task { await refreshStatuses(of: repository) }
         }
@@ -153,7 +153,7 @@ extension AppModel {
             if await client.hasRemote(in: path), !Task.isCancelled {
                 try? await client.fetch(background: true, in: path)
                 await refreshStatuses(of: repository)
-                if worktreePath == path { refresh() }
+                if worktreePath == path { refresh(); loadPullRequests() }
             }
             backgroundFetch = nil
         }

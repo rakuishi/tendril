@@ -5,6 +5,8 @@ import AppKit
 /// TENDRIL_SNAPSHOT_WORKTREE で対象の作業場所（パス）を選べる。
 @MainActor
 enum Snapshot {
+    static var isRunning: Bool { ProcessInfo.processInfo.environment["TENDRIL_SNAPSHOT_DIR"] != nil }
+
     static func runIfRequested() {
         let env = ProcessInfo.processInfo.environment
         guard let dir = env["TENDRIL_SNAPSHOT_DIR"] else { return }

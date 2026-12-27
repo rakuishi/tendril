@@ -26,6 +26,15 @@ enum Palette {
     /// HEAD の塗りの上の文字
     static let headText = NSColor.white
 
+    /// CI の結果
+    static func checks(_ checks: PullRequest.Checks) -> NSColor {
+        switch checks {
+        case .passed: .systemGreen
+        case .failed: .systemRed
+        case .running: .systemOrange
+        }
+    }
+
     /// 差分の行の背景
     static let addedBackground = NSColor.systemGreen.withAlphaComponent(0.15)
     static let removedBackground = NSColor.systemRed.withAlphaComponent(0.15)

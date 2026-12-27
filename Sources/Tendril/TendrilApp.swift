@@ -162,10 +162,15 @@ struct SettingsView: View {
             } footer: {
                 Text(verbatim: model.worktreeFolder.isEmpty ? "<repo>.worktrees/<branch>" : "\((model.worktreeFolder as NSString).abbreviatingWithTildeInPath)/<repo>/<branch>")
             }
-            Section("External Apps") {
+            Section {
                 TextField("Editor", text: $model.editorApp)
                 TextField("Terminal", text: $model.terminalApp)
                 TextField("Path to git", text: $model.gitPath)
+                TextField("Path to gh", text: $model.ghPath)
+            } header: {
+                Text("External Apps")
+            } footer: {
+                Text("Shows pull requests and checks when gh is signed in. To sign in, run “gh auth login” in Terminal.")
             }
             Section {
                 Toggle("Get author avatars from GitHub", isOn: Bindable(AvatarStore.shared).isEnabled)

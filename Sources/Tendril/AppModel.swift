@@ -43,6 +43,7 @@ final class AppModel {
     var roots: [String] { didSet { defaults.set(roots, forKey: "roots") } }
     var scanDepth: Int { didSet { defaults.set(scanDepth, forKey: "scanDepth") } }
     var gitPath: String { didSet { defaults.set(gitPath, forKey: "gitPath") } }
+    var ghPath: String { didSet { defaults.set(ghPath, forKey: "ghPath") } }
     var editorApp: String { didSet { defaults.set(editorApp, forKey: "editorApp") } }
     var terminalApp: String { didSet { defaults.set(terminalApp, forKey: "terminalApp") } }
     /// 裏でフェッチする間隔（分）。0 ならしない
@@ -111,6 +112,9 @@ final class AppModel {
     @ObservationIgnored var backgroundFetch: Task<Void, Never>?
     /// リポジトリごとの、最後にフェッチした時刻
     @ObservationIgnored var lastFetches: [String: ContinuousClock.Instant] = [:]
+    /// リポジトリごとの PR（PullRequestBadge.swift）
+    var pullRequests: [String: [PullRequest]] = [:]
+    @ObservationIgnored var pullRequestLoads: [String: (date: ContinuousClock.Instant, task: Task<Void, Never>)] = [:]
     @ObservationIgnored var toastTask: Task<Void, Never>?
     @ObservationIgnored var undoHistories: [String: UndoHistory] = [:]
     @ObservationIgnored var operationTask: Task<Void, Never>?
@@ -136,6 +140,7 @@ final class AppModel {
         roots = defaults.stringArray(forKey: "roots") ?? [NSHomeDirectory() + "/Projects"]
         scanDepth = defaults.object(forKey: "scanDepth") as? Int ?? 2
         gitPath = defaults.string(forKey: "gitPath") ?? "/usr/bin/git"
+        ghPath = defaults.string(forKey: "ghPath") ?? GitHubPullRequests.defaultPath
         editorApp = defaults.string(forKey: "editorApp") ?? "Visual Studio Code"
         terminalApp = defaults.string(forKey: "terminalApp") ?? "Terminal"
         fetchInterval = defaults.object(forKey: "fetchInterval") as? Int ?? 5
@@ -217,6 +222,8 @@ final class AppModel {
             watch(path)
             refresh()
             AvatarStore.shared.load(worktree: path, client: client)
+            // 行き来するたびに問い合わせない
+            loadPullRequests(ifOlderThan: .seconds(60))
         }
     }
 

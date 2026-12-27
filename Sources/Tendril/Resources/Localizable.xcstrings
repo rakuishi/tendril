@@ -2604,6 +2604,96 @@
           }
         }
       }
+    },
+    "Approved" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "承認済み"
+          }
+        }
+      }
+    },
+    "Changes requested" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更のリクエストあり"
+          }
+        }
+      }
+    },
+    "Waiting for review" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レビュー待ち"
+          }
+        }
+      }
+    },
+    "Checks passed" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI 成功"
+          }
+        }
+      }
+    },
+    "Checks failed" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI 失敗"
+          }
+        }
+      }
+    },
+    "Checks running" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI 実行中"
+          }
+        }
+      }
+    },
+    "Conflicts with “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' と Conflict しています"
+          }
+        }
+      }
+    },
+    "Path to gh" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh の場所"
+          }
+        }
+      }
+    },
+    "Shows pull requests and checks when gh is signed in. To sign in, run “gh auth login” in Terminal." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh にログインしていると、Pull Request と CI の状態を表示します。ログインするには、ターミナルで gh auth login を実行してください。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
