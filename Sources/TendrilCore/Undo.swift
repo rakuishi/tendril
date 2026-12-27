@@ -11,10 +11,28 @@ public struct OperationError: Error, LocalizedError, Equatable, Sendable {
 }
 
 /// 控えの置き場所。使われなくなったらフォルダごと消す
-final class BackupFolder: Sendable {
+public final class BackupFolder: Sendable {
+    private static let prefix = "tendril-undo-"
+    /// 起動しているアプリごとに分ける。番号（pid）を付けて、終わったアプリのものを見分ける
+    private static let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent(prefix + "\(ProcessInfo.processInfo.processIdentifier)")
+
+    /// 終了するときに呼ぶ。アプリが終わるときは deinit が呼ばれないので、まとめて消す
+    public static func removeAll() { try? FileManager.default.removeItem(at: root) }
+
+    /// 異常終了などで残ったものを消す。ほかに起動している Tendril のものは残す
+    public static func removeLeftovers() { removeLeftovers(in: FileManager.default.temporaryDirectory) }
+
+    static func removeLeftovers(in directory: URL) {
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? [] where name.hasPrefix(prefix) {
+            guard let pid = pid_t(name.dropFirst(prefix.count)), pid > 0, kill(pid, 0) != 0, errno == ESRCH else { continue }
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+        }
+    }
+
     let url: URL
     init() throws {
-        url = FileManager.default.temporaryDirectory.appendingPathComponent("tendril-undo-\(UUID().uuidString)")
+        url = Self.root.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
     }

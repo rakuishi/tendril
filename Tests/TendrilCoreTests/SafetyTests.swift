@@ -26,4 +26,16 @@ import Testing
         let error = GitError(arguments: ["--no-pager", "-c", "core.fsmonitor=false", "fetch", "-q"], exitCode: 1, stderr: "x")
         #expect(error.localizedDescription.contains("git fetch"))
     }
+
+    /// 終わったアプリの控えだけを消す
+    @Test func leftoverBackupsAreRemoved() throws {
+        let s = try Sandbox()
+        let ended = Process()
+        ended.executableURL = URL(fileURLWithPath: "/usr/bin/true")
+        try ended.run(); ended.waitUntilExit()
+        let names = ["tendril-undo-\(ended.processIdentifier)", "tendril-undo-\(getpid())", "tendril-undo-other", "unrelated"]
+        for name in names { try FileManager.default.createDirectory(atPath: s.root + "/" + name + "/x", withIntermediateDirectories: true) }
+        BackupFolder.removeLeftovers(in: URL(fileURLWithPath: s.root))
+        #expect(names.map { FileManager.default.fileExists(atPath: s.root + "/" + $0) } == [false, true, true, true])
+    }
 }

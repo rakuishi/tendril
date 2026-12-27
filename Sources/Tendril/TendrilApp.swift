@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
+        Task.detached(priority: .utility) { BackupFolder.removeLeftovers() }
         AppModel.shared.rescan()
         AppModel.shared.startBackgroundFetch()
         AppModel.shared.loadAccount()
@@ -82,6 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !AppModel.shared.repositories.isEmpty { AppModel.shared.rescan() }
         AppModel.shared.loadAccount()
     }
+    func applicationWillTerminate(_ notification: Notification) { BackupFolder.removeAll() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
