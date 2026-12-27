@@ -336,9 +336,23 @@ final class CommitCell: NSTableCellView {
                        controlPoint2: NSPoint(x: x(to), y: (y1 + y2) / 2))
             return path
         }
+        /// y1 から y2 までの間で、a から b へ色を変えながら描く
+        func stroke(_ path: NSBezierPath, _ a: NSColor, _ b: NSColor, _ y1: CGFloat, _ y2: CGFloat) {
+            NSGraphicsContext.saveGraphicsState()
+            defer { NSGraphicsContext.restoreGraphicsState() }
+            NSBezierPath(cgPath: path.cgPath.copy(strokingWithWidth: path.lineWidth, lineCap: .butt, lineJoin: .round, miterLimit: 10)).addClip()
+            Self.blend(a, b)?.draw(from: NSPoint(x: 0, y: y1), to: NSPoint(x: 0, y: y2),
+                                   options: [.drawsBeforeStartingLocation, .drawsAfterEndingLocation])
+        }
         func line(_ s: GraphRow.Segment, _ y1: CGFloat, _ y2: CGFloat) {
-            color(max(s.from, s.to), s.isMarked).setStroke()
-            curve(s.from, s.to, y1, y2).stroke()
+            let path = curve(s.from, s.to, y1, y2)
+            guard s.from != s.to, !s.isMarked, !selected else {
+                color(max(s.from, s.to), s.isMarked).setStroke()
+                return path.stroke()
+            }
+            // 枝が分かれるところと合流するところ。両端の線と重なる間は、その線と同じ色にしておく
+            let margin = (y2 - y1) * 0.2
+            stroke(path, color(s.from, false), color(s.to, false), y1 + margin, y2 - margin)
         }
         /// 上の行の中央から下の行の中央まで、1 行ぶんを使って曲げながら、枝の色から合流先の色へ変える。
         /// 2 つの行がそれぞれ同じ線を描き、自分の行に入る分だけが見える
@@ -355,12 +369,9 @@ final class CommitCell: NSTableCellView {
                 outside.addClip()
             }
             let path = curve(m.from, m.to, start, start + bounds.height)
-            NSBezierPath(cgPath: path.cgPath.copy(strokingWithWidth: path.lineWidth, lineCap: .butt, lineJoin: .round, miterLimit: 10)).addClip()
             // 丸に隠れる分は除く。合流先の線があるときは、触れる前（全体の 0.72）までに変わりきらないと、色が飛んで見える
             let end = isShared ? bounds.height * 0.72 : bounds.height - dot
-            Self.blend(color(m.to, true), color(m.to, false))?
-                .draw(from: NSPoint(x: 0, y: start + dot), to: NSPoint(x: 0, y: start + end),
-                      options: [.drawsBeforeStartingLocation, .drawsAfterEndingLocation])
+            stroke(path, color(m.to, true), color(m.to, false), start + dot, start + end)
         }
         let above = previous?.merges(into: graph) ?? []
         let below = next.map(graph.merges(into:)) ?? []
