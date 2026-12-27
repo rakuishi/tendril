@@ -141,7 +141,7 @@ struct FileRow: View {
         HStack(spacing: 6) {
             Text(mark.0).font(markFont.monospaced().bold()).foregroundStyle(Color(nsColor: mark.1)).frame(width: 14)
                 .accessibilityLabel(mark.2)
-            Text(file.path).lineLimit(1).truncationMode(.head)
+            Text(file.path).lineLimit(1).truncationMode(.middle)
         }
         .help(file.oldPath.map { "\($0) → \(file.path)" } ?? file.path)
     }

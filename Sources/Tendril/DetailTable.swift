@@ -345,7 +345,7 @@ private final class MessageCell: NSTableCellView {
         }
         add(commit.subject, .style(.title2, weight: .semibold), .labelColor, spacing: 0)
         let date = commit.date.formatted(date: .numeric, time: .shortened)
-        add(commit.shortSHA, .style(.callout), .secondaryLabelColor, spacing: 4)
+        add(commit.shortSHA, .code(.callout), .secondaryLabelColor, spacing: 4)
         add(date + "　", .style(.callout), .secondaryLabelColor, spacing: 4)
         let details = result.attributes(at: result.length - 1, effectiveRange: nil)
         result.append(avatar(of: commit, details))
