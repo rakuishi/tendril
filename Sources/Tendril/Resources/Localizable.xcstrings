@@ -1447,6 +1447,16 @@
         }
       }
     },
+    "Pinned" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ピン留め中"
+          }
+        }
+      }
+    },
     "Stop Fetch / Pull / Push" : {
       "localizations" : {
         "ja" : {

@@ -5,6 +5,8 @@ import TendrilCore
 /// ①②で共通の寸法。システム設定の「サイドバーのアイコンサイズ」（小・中・大）に合わせる。
 struct SidebarMetrics {
     let rowHeight: CGFloat
+    /// 2 行の行の高さ
+    var tallRowHeight: CGFloat { rowHeight + 16 }
     let headerHeight: CGFloat
     let iconWidth: CGFloat
     let text: Font
@@ -170,6 +172,8 @@ extension Image {
 struct SidebarRow<Trailing: View>: View {
     let icon: String
     let title: String
+    /// 名前の下に、少し小さく添えるもの。あれば 2 行になる
+    var detail: String?
     var isSelected = false
     var isDisabled = false
     var indent = 0
@@ -188,15 +192,17 @@ struct SidebarRow<Trailing: View>: View {
             HStack(spacing: 7) {
                 Image(icon: icon).font(metrics.text.weight(.medium)).foregroundStyle(style.text(.secondary))
                     .frame(width: metrics.iconWidth)
-                Text(title).font(metrics.text)
-                    .foregroundStyle(style.text(.primary))
-                    .lineLimit(1).truncationMode(.middle)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: title).font(metrics.text).foregroundStyle(style.text(.primary))
+                    if let detail { Text(verbatim: detail).font(metrics.detail).foregroundStyle(style.text(.secondary)) }
+                }
+                .lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 4)
                 trailing.font(metrics.detail.monospacedDigit()).foregroundStyle(style.text(.secondary))
                     .environment(\.sidebarRowIsActive, style == .active)
             }
             .padding(.leading, 8 + CGFloat(indent) * metrics.iconWidth).padding(.trailing, 8)
-            .frame(height: metrics.rowHeight)
+            .frame(height: detail == nil ? metrics.rowHeight : metrics.tallRowHeight)
             .background(background, in: RoundedRectangle(cornerRadius: 6))
             .contentShape(Rectangle())
         }

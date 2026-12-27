@@ -49,7 +49,6 @@ final class AppModel {
     var fetchInterval: Int { didSet { defaults.set(fetchInterval, forKey: "fetchInterval") } }
     var order: RepositoryOrder { didSet { defaults.set(order.rawValue, forKey: "order"); recentForOrder = recent } }
     var pinned: Set<String> { didSet { defaults.set(Array(pinned), forKey: "pinned") } }
-    var collapsed: Set<String> { didSet { defaults.set(Array(collapsed), forKey: "collapsed") } }
     /// ②で折りたたんでいるセクション
     var collapsedSections: Set<String> { didSet { defaults.set(Array(collapsedSections), forKey: "collapsedSections") } }
     private var recent: [String: Double] { didSet { defaults.set(recent, forKey: "recent") } }
@@ -132,7 +131,6 @@ final class AppModel {
         fetchInterval = defaults.object(forKey: "fetchInterval") as? Int ?? 5
         order = RepositoryOrder(rawValue: defaults.string(forKey: "order") ?? "") ?? .name
         pinned = Set(defaults.stringArray(forKey: "pinned") ?? [])
-        collapsed = Set(defaults.stringArray(forKey: "collapsed") ?? [])
         collapsedSections = Set(defaults.stringArray(forKey: "collapsedSections") ?? ["stashes"])
         drafts = defaults.dictionary(forKey: "drafts") as? [String: String] ?? [:]
         recent = defaults.dictionary(forKey: "recent") as? [String: Double] ?? [:]
