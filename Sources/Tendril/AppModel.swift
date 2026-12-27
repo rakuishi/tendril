@@ -485,6 +485,22 @@ final class AppModel {
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
     }
 
+    /// ファイルを、Finder でのダブルクリックと同じアプリで開く。消したファイルは開けない
+    func openFiles(_ files: [WorkingFile]) {
+        guard let root = worktreePath else { return }
+        for file in files {
+            let url = URL(fileURLWithPath: root + "/" + file.path)
+            guard FileManager.default.fileExists(atPath: url.path) else { continue }
+            NSWorkspace.shared.open(url, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+                guard let error else { return }
+                let message = error.localizedDescription
+                Task { @MainActor in
+                    AppModel.shared.failure = Failure(title: String(localized: "Couldn’t open “\(url.lastPathComponent)”"), message: message)
+                }
+            }
+        }
+    }
+
     func open(_ path: String, with app: String) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/open")

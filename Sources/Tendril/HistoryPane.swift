@@ -57,6 +57,8 @@ private struct ChangesList: View {
                         FileRow(file: file.change, markFont: metrics.detail).font(metrics.text)
                     }
                     .listRowSeparator(.hidden)
+                    // エディタやターミナルへ渡す。選んでいる行をつかんだら、選んでいるファイル全部になる
+                    .itemProvider { model.dragProvider(for: file) }
                 }
             }
             // 選んでいる行の上なら、選んでいるファイル全部が渡ってくる
@@ -67,12 +69,13 @@ private struct ChangesList: View {
                 }
                 if let first = selected.first {
                     Button("Show in Finder") { if let root = model.worktreePath { model.revealInFinder(root + "/" + first.path) } }
-                    Button("Copy Path") { NSPasteboard.copy(selected.map(\.path).joined(separator: "\n")) }
                 }
                 if !targets.isEmpty {
                     Divider()
                     Button("Discard Changes…", role: .destructive) { model.confirmDiscard(targets) }
                 }
+            } primaryAction: { paths in  // ダブルクリック
+                model.openFiles(files.filter { paths.contains($0.path) })
             }
             .onKeyPress(keys: [.return, .space], phases: .down) { press in
                 guard !press.modifiers.contains(.command) else { return .ignored }

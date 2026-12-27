@@ -1,6 +1,17 @@
 import SwiftUI
 import TendrilCore
 
+extension AppModel {
+    /// ほかのアプリへ渡すファイル。消したファイルは渡せない
+    func dragProvider(for file: WorkingFile) -> NSItemProvider? {
+        // 前にやめたブランチのドラッグが残っていると、②に落としたときに取り違える
+        dragged = nil
+        guard let root = worktreePath else { return nil }
+        let url = URL(fileURLWithPath: root + "/" + file.path)
+        return FileManager.default.fileExists(atPath: url.path) ? NSItemProvider(object: url as NSURL) : nil
+    }
+}
+
 /// ブランチとコミットのドラッグ。アプリの中だけで使うので、中身は受け渡さずに AppModel に置く
 extension View {
     func draggable(branch: Branch, model: AppModel) -> some View {
