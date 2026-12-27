@@ -281,6 +281,27 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
     }
 
     @Test func stashGraphHasNoDanglingLanes() {
+        // 上流だけにある新しいコミットは右に出し、手元の線を左端に保つ
+        let split = CommitGraph.layout([Commit(sha: "r", parents: ["base"]), Commit(sha: "mine", parents: ["base"]), Commit(sha: "base", parents: [])], leading: "mine")
+        #expect(split.map(\.lane) == [1, 0, 0])
+        #expect(split[2].top == [.init(from: 0, to: 0), .init(from: 1, to: 0)])
+        #expect(split[0].top.isEmpty && split[0].bottom == [.init(from: 1, to: 1)])
+        // 取り込むだけでよいときは、上流の線が手元のコミットにつながる
+        let ahead = CommitGraph.layout([Commit(sha: "r2", parents: ["r1"]), Commit(sha: "r1", parents: ["tip"]), Commit(sha: "tip", parents: ["old"]), Commit(sha: "old", parents: [])],
+                                       leading: "tip", marked: ["r1", "r2"])
+        #expect(ahead.map(\.lane) == [1, 1, 0, 0] && ahead.map(\.isMarked) == [true, true, false, false])
+        #expect(ahead[1].bottom == [.init(from: 1, to: 0, isMarked: true)] && ahead[2].top == [.init(from: 0, to: 0, isMarked: true)])
+        #expect(ahead[2].bottom == [.init(from: 0, to: 0)] && ahead[3].top == [.init(from: 0, to: 0)])
+        #expect(ahead[0].merges(into: ahead[1]).isEmpty && ahead[1].merges(into: ahead[2]) == [.init(from: 1, to: 0, via: 0)])
+        // 手元の線がすでに通っているところへ、横から合流する
+        let beside = CommitGraph.layout([Commit(sha: "tip", parents: ["old"]), Commit(sha: "r1", parents: ["old"]), Commit(sha: "old", parents: [])],
+                                        leading: "tip", marked: ["r1"])
+        #expect(beside[0].merges(into: beside[1]).isEmpty && beside[1].merges(into: beside[2]) == [.init(from: 1, to: 0, via: 0)])
+        // 間に手元のコミットをはさんでから合流する
+        let apart = CommitGraph.layout([Commit(sha: "r1", parents: ["old"]), Commit(sha: "tip", parents: ["old"]), Commit(sha: "old", parents: [])],
+                                       leading: "tip", marked: ["r1"])
+        #expect(apart[0].merges(into: apart[1]).isEmpty && apart[1].merges(into: apart[2]).map(\.to) == [0])
+
         let rows = CommitGraph.layout([Commit(sha: "s", parents: ["a", "i", "u"]), Commit(sha: "a", parents: [])], firstParentOnly: true)
         #expect(rows.allSatisfy { $0.width == 1 })
     }

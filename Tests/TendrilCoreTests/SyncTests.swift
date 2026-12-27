@@ -97,6 +97,18 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: s.repo + "/.git/MERGE_HEAD") && read(s, "side.txt") == "s\n")
     }
 
+    @Test func logIncludesCommitsOnlyOnUpstream() async throws {
+        let s = try sandbox()
+        try theyPush(s, "c.txt", "c\n"); try s.write("mine.txt", "m\n"); try s.commit("mine")
+        try await client.fetch(in: s.repo)
+        let main = "refs/heads/main", upstream = "refs/remotes/origin/main"
+        let log = try await client.log(.branch(main, upstream: upstream), limit: 10, in: s.repo)
+        #expect(Set(log.map(\.subject)) == ["mine", "theirs", "first"] && log.last?.subject == "first")
+        let missing = try await client.commits(in: upstream, notIn: main, limit: 10, worktree: s.repo)
+        #expect(try missing == [remote(s)])
+        #expect(try await client.commits(in: main, notIn: main, limit: 10, worktree: s.repo).isEmpty)
+    }
+
     // MARK: プッシュ
 
     @Test func firstPushSetsUpstream() async throws {

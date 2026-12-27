@@ -52,6 +52,8 @@ public struct GitClient: Sendable {
 
     public enum LogScope: Hashable, Sendable {
         case ref(String)
+        /// ブランチの履歴に、上流にだけあるコミットも加える
+        case branch(String, upstream: String)
         case stash(String)
     }
 
@@ -59,10 +61,16 @@ public struct GitClient: Sendable {
         var args = ["log", "-z", "--no-color", "--no-show-signature", "--format=\(Parsers.logFormat)", "-n", "\(limit)"]
         switch scope {
         case .ref(let ref): args += ["--date-order", ref]
+        case .branch(let ref, let upstream): args += ["--date-order", ref, upstream]
         // スタッシュは内部用の親コミットを持つので、最初の親だけをたどる
         case .stash(let sha): args += ["--first-parent", sha]
         }
         return Parsers.commits(try await runner.run(args + ["--"], in: worktree))
+    }
+
+    /// other にあって ref に無いコミット
+    public func commits(in other: String, notIn ref: String, limit: Int, worktree: String) async throws -> Set<String> {
+        Set(Parsers.fields(try await runner.run(["rev-list", "-n", "\(limit)", other, "^" + ref, "--"], in: worktree), separator: UInt8(ascii: "\n")))
     }
 
     /// マージコミットは最初の親と比べる。

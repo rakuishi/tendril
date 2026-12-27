@@ -5,6 +5,7 @@ import TendrilCore
 struct CommitTable: NSViewRepresentable {
     let commits: [Commit]
     let graph: [GraphRow]
+    let remoteOnly: Set<String>
     let labels: [String: [RefLabel]]
     let selection: String?
     let avatarVersion: Int
@@ -38,7 +39,7 @@ struct CommitTable: NSViewRepresentable {
         coordinator.parent = self
         coordinator.isUpdating = true
         defer { coordinator.isUpdating = false }
-        if !coordinator.isLoaded || old.commits != commits || old.labels != labels {
+        if !coordinator.isLoaded || old.commits != commits || old.labels != labels || old.remoteOnly != remoteOnly {
             coordinator.isLoaded = true
             table.reloadData()
         } else if old.avatarVersion != avatarVersion {
@@ -71,7 +72,9 @@ struct CommitTable: NSViewRepresentable {
             let cell = tableView.makeView(withIdentifier: id, owner: nil) as? CommitCell ?? CommitCell()
             cell.identifier = id
             let commit = parent.commits[row]
-            cell.configure(commit: commit, graph: parent.graph[row], labels: parent.labels[commit.sha] ?? [])
+            cell.configure(commit: commit, graph: parent.graph[row], previous: row > 0 ? parent.graph[row - 1] : nil,
+                           next: row + 1 < parent.graph.count ? parent.graph[row + 1] : nil, labels: parent.labels[commit.sha] ?? [],
+                           isRemoteOnly: parent.remoteOnly.contains(commit.sha))
             if row >= parent.commits.count - 30 {
                 DispatchQueue.main.async { self.parent.onReachEnd() }
             }
@@ -105,7 +108,7 @@ final class CommitCell: NSTableCellView {
     static let height: CGFloat = 48 + inset * 2
     private static let laneWidth: CGFloat = 12
     private static let maxLanes = 10
-    private static let colors: [NSColor] = [.systemBlue, .systemGreen, .systemOrange, .systemPurple, .systemPink, .systemTeal]
+    private static let avatarColors: [NSColor] = [.systemBlue, .systemGreen, .systemOrange, .systemPurple, .systemPink, .systemTeal]
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ja_JP")
@@ -115,20 +118,28 @@ final class CommitCell: NSTableCellView {
 
     private var commit: Commit?
     private var graph = GraphRow()
+    // 前後の行。合流する線を、行をまたいで描くために使う
+    private var previous: GraphRow?
+    private var next: GraphRow?
     private var labels: [RefLabel] = []
+    private var isRemoteOnly = false
 
     override var isFlipped: Bool { true }
     override var backgroundStyle: NSView.BackgroundStyle { didSet { needsDisplay = true } }
 
-    func configure(commit: Commit, graph: GraphRow, labels: [RefLabel]) {
+    func configure(commit: Commit, graph: GraphRow, previous: GraphRow?, next: GraphRow?, labels: [RefLabel], isRemoteOnly: Bool) {
         self.commit = commit
         self.graph = graph
+        self.previous = previous
+        self.next = next
         self.labels = labels
+        self.isRemoteOnly = isRemoteOnly
+        let note = isRemoteOnly ? String(localized: "Only on the remote") : nil
         let date = Self.dateFormatter.string(from: commit.date)
-        toolTip = "\(commit.subject)\n\(commit.author)　\(date)\n\(commit.sha)"
+        toolTip = [commit.subject, "\(commit.author)　\(date)", commit.sha, note].compactMap { $0 }.joined(separator: "\n")
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
-        setAccessibilityValue("\(commit.subject), \(commit.author), \(date)")
+        setAccessibilityValue([commit.subject, commit.author, date, note].compactMap { $0 }.joined(separator: ", "))
         needsDisplay = true
     }
 
@@ -144,6 +155,8 @@ final class CommitCell: NSTableCellView {
         let secondary: NSColor = selected ? .alternateSelectedControlTextColor.withAlphaComponent(0.8) : .secondaryLabelColor
 
         drawGraph(selected: selected)
+        // 線は手元のブランチのものも通るので薄くしない。選択中は読みやすさを優先する
+        if isRemoteOnly, !selected { NSGraphicsContext.current?.cgContext.setAlpha(0.45) }
         var x = CGFloat(min(graph.width, Self.maxLanes)) * Self.laneWidth + 10 + Self.inset
         drawAvatar(of: commit, in: NSRect(x: x, y: (bounds.height - 30) / 2, width: 30, height: 30))
         x += 38
@@ -205,12 +218,39 @@ final class CommitCell: NSTableCellView {
         }
         // 同じ人はいつも同じ色になるよう、メールアドレスから色を決める
         let seed = commit.email.lowercased().unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xffff }
-        Self.colors[seed % Self.colors.count].withAlphaComponent(0.75).setFill()
+        Self.avatarColors[seed % Self.avatarColors.count].withAlphaComponent(0.75).setFill()
         rect.fill()
         let initial = commit.author.prefix(1).uppercased() as NSString
         let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.style(.body, weight: .semibold), .foregroundColor: NSColor.white]
         let size = initial.size(withAttributes: attributes)
         initial.draw(at: NSPoint(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2), withAttributes: attributes)
+    }
+
+    // 枝の色は、アプリのアイコンのつるから取る。手元の枝は緑、上流にだけある枝は先端の黄緑
+    private static func branchColor(light: Int, dark: Int) -> NSColor {
+        NSColor(name: nil) { appearance in
+            let hex = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: CGFloat(hex >> 16 & 0xff) / 255, green: CGFloat(hex >> 8 & 0xff) / 255,
+                           blue: CGFloat(hex & 0xff) / 255, alpha: 1)
+        }
+    }
+    private static let laneColors = [
+        branchColor(light: 0x2E9A5C, dark: 0x4DB87A), branchColor(light: 0x1669BA, dark: 0x4C86D9),
+        branchColor(light: 0x128F88, dark: 0x2FB5B0), branchColor(light: 0x187EB2, dark: 0x2F9CCB),
+    ]
+    private static let remoteOnlyColor = branchColor(light: 0xAEB520, dark: 0xD3D94A)
+
+    /// a から b へ、色相の近いほうを回って変わる色。そのまま混ぜると、途中がくすむ
+    private static func blend(_ a: NSColor, _ b: NSColor) -> NSGradient? {
+        guard let a = a.usingColorSpace(.sRGB), let b = b.usingColorSpace(.sRGB) else { return nil }
+        var turn = b.hueComponent - a.hueComponent
+        if abs(turn) > 0.5 { turn -= turn > 0 ? 1 : -1 }
+        return NSGradient(colors: stride(from: 0, through: 1, by: 0.125).map { (t: CGFloat) in
+            func mix(_ x: CGFloat, _ y: CGFloat) -> CGFloat { x + (y - x) * t }
+            let hue = (a.hueComponent + turn * t + 1).truncatingRemainder(dividingBy: 1)
+            return NSColor(colorSpace: .sRGB, hue: hue, saturation: mix(a.saturationComponent, b.saturationComponent),
+                           brightness: mix(a.brightnessComponent, b.brightnessComponent), alpha: 1)
+        })
     }
 
     private func drawGraph(selected: Bool) {
@@ -219,19 +259,61 @@ final class CommitCell: NSTableCellView {
         NSRect(x: 0, y: 0, width: CGFloat(Self.maxLanes) * Self.laneWidth + 6 + Self.inset, height: bounds.height).clip()
         let mid = bounds.height / 2
         func x(_ lane: Int) -> CGFloat { CGFloat(lane) * Self.laneWidth + 11 + Self.inset }
-        func color(_ lane: Int) -> NSColor { selected ? .white : Self.colors[lane % Self.colors.count] }
-        func line(_ s: GraphRow.Segment, _ y1: CGFloat, _ y2: CGFloat) {
-            let path = NSBezierPath()
-            path.lineWidth = 1.5
-            path.move(to: NSPoint(x: x(s.from), y: y1))
-            path.curve(to: NSPoint(x: x(s.to), y: y2), controlPoint1: NSPoint(x: x(s.from), y: (y1 + y2) / 2),
-                       controlPoint2: NSPoint(x: x(s.to), y: (y1 + y2) / 2))
-            color(max(s.from, s.to)).setStroke()
-            path.stroke()
+        // 上流にだけあるコミットの枝は、手元の枝と取り違えないよう色を分ける
+        func color(_ lane: Int, _ isMarked: Bool) -> NSColor {
+            selected ? .white : isMarked ? Self.remoteOnlyColor : Self.laneColors[lane % Self.laneColors.count]
         }
-        for s in graph.top { line(s, 0, mid) }
-        for s in graph.bottom { line(s, mid, bounds.height) }
-        color(graph.lane).setFill()
-        NSBezierPath(ovalIn: NSRect(x: x(graph.lane) - 4, y: mid - 4, width: 8, height: 8)).fill()
+        let dot: CGFloat = 4
+        func curve(_ from: Int, _ to: Int, _ y1: CGFloat, _ y2: CGFloat) -> NSBezierPath {
+            let path = NSBezierPath()
+            path.lineWidth = 2  // 端数の幅だと縁がぼけて、同じ色の丸より暗く見える
+            path.move(to: NSPoint(x: x(from), y: y1))
+            path.curve(to: NSPoint(x: x(to), y: y2), controlPoint1: NSPoint(x: x(from), y: (y1 + y2) / 2),
+                       controlPoint2: NSPoint(x: x(to), y: (y1 + y2) / 2))
+            return path
+        }
+        func line(_ s: GraphRow.Segment, _ y1: CGFloat, _ y2: CGFloat) {
+            color(max(s.from, s.to), s.isMarked).setStroke()
+            curve(s.from, s.to, y1, y2).stroke()
+        }
+        /// 上の行の中央から下の行の中央まで、1 行ぶんを使って曲げながら、枝の色から合流先の色へ変える。
+        /// 2 つの行がそれぞれ同じ線を描き、自分の行に入る分だけが見える
+        func merge(_ m: GraphRow.Merge, from start: CGFloat, beside lines: [GraphRow.Segment]) {
+            NSGraphicsContext.saveGraphicsState()
+            defer { NSGraphicsContext.restoreGraphicsState() }
+            bounds.clip()
+            let isShared = lines.contains { $0.from == m.to && $0.to == m.to && !$0.isMarked }
+            if isShared {
+                // 合流先の線と重なる分は描かない。二重に塗ると、そこだけ濃くなる
+                let outside = NSBezierPath(rect: bounds)
+                outside.appendRect(NSRect(x: x(m.to) - 1, y: 0, width: 2, height: bounds.height))
+                outside.windingRule = .evenOdd
+                outside.addClip()
+            }
+            let path = curve(m.from, m.to, start, start + bounds.height)
+            NSBezierPath(cgPath: path.cgPath.copy(strokingWithWidth: path.lineWidth, lineCap: .butt, lineJoin: .round, miterLimit: 10)).addClip()
+            // 丸に隠れる分は除く。合流先の線があるときは、触れる前（全体の 0.72）までに変わりきらないと、色が飛んで見える
+            let end = isShared ? bounds.height * 0.72 : bounds.height - dot
+            Self.blend(color(m.to, true), color(m.to, false))?
+                .draw(from: NSPoint(x: 0, y: start + dot), to: NSPoint(x: 0, y: start + end),
+                      options: [.drawsBeforeStartingLocation, .drawsAfterEndingLocation])
+        }
+        let above = previous?.merges(into: graph) ?? []
+        let below = next.map(graph.merges(into:)) ?? []
+        for var s in graph.top {
+            if s.isMarked, above.contains(where: { $0.via == s.from }) {
+                // 合流の線が代わりになる。ただし、手元の線も同じところを通っていれば、その線として残す
+                guard previous?.bottom.contains(where: { $0.to == s.from && !$0.isMarked }) == true else { continue }
+                s.isMarked = false
+            }
+            line(s, 0, mid)
+        }
+        for s in graph.bottom where !(s.isMarked && below.contains { $0.from == s.from && $0.via == s.to }) {
+            line(s, mid, bounds.height)
+        }
+        for m in above { merge(m, from: -mid, beside: graph.top) }
+        for m in below { merge(m, from: mid, beside: graph.bottom) }
+        color(graph.lane, graph.isMarked).setFill()
+        NSBezierPath(ovalIn: NSRect(x: x(graph.lane) - dot, y: mid - dot, width: dot * 2, height: dot * 2)).fill()
     }
 }

@@ -70,6 +70,8 @@ final class AppModel {
     // ③ 履歴
     private(set) var commits: [Commit] = []
     private(set) var graph: [GraphRow] = []
+    /// 上流にだけあって、選んだブランチには無いコミット。薄く表示する
+    private(set) var remoteOnly: Set<String> = []
     private(set) var commitSHA: String?
     private(set) var hasMoreCommits = false
     private(set) var isLoadingCommits = false
@@ -221,7 +223,7 @@ final class AppModel {
     private func clearHistory() {
         historyTask?.cancel(); filesTask?.cancel(); diffTask?.cancel()
         commitSettler.cancel(); fileSettler.cancel()
-        commits = []; graph = []; commitSHA = nil; hasMoreCommits = false; isLoadingCommits = false
+        commits = []; graph = []; remoteOnly = []; commitSHA = nil; hasMoreCommits = false; isLoadingCommits = false
         files = []; filePath = nil; selectedPaths = []; fileDiffs = nil; details = nil
         limit = Self.pageSize
     }
@@ -328,24 +330,34 @@ final class AppModel {
         guard let path = worktreePath else { return }
         let scope: GitClient.LogScope
         let tip: String?
+        var upstream: String?
         switch sidebarItem {
         case .workingCopy: return
         case .stash(let sha): (scope, tip) = (.stash(sha), sha)
         case .ref(let ref):
-            scope = .ref(ref)
+            if let branch = refs.locals.first(where: { $0.refName == ref }), branch.behind > 0 {
+                upstream = refs.remotes.first { $0.name == branch.upstream }?.refName
+            }
+            scope = upstream.map { .branch(ref, upstream: $0) } ?? .ref(ref)
             tip = ref == "HEAD" ? status.head : (refs.locals + refs.remotes).first { $0.refName == ref }?.sha
         }
         historyTask?.cancel()
         isLoadingCommits = true
-        let limit = limit
+        let limit = limit, other = upstream
         historyTask = Task {
             do {
                 let result = try await client.log(scope, limit: limit, in: path)
                 let isStash = if case .stash = scope { true } else { false }
-                let rows = await Task.detached { CommitGraph.layout(result, firstParentOnly: isStash) }.value
+                var missing: Set<String> = []
+                if let other, let tip { missing = try await client.commits(in: other, notIn: tip, limit: limit, worktree: path) }
+                let marked = missing
+                let rows = await Task.detached {
+                    CommitGraph.layout(result, firstParentOnly: isStash, leading: other == nil ? nil : tip, marked: marked)
+                }.value
                 try Task.checkCancellation()
                 commits = result
                 graph = rows
+                remoteOnly = missing
                 hasMoreCommits = result.count >= limit
                 isLoadingCommits = false
                 if commit == nil {

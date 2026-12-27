@@ -107,6 +107,7 @@ enum Snapshot {
         case "drop": if let stash = model.stashes.first { model.confirmDrop(stash) }
         case "write": // 作業ツリーのファイルを、アプリの外から書き換える
             if let path = model.worktreePath { try? Data("外で編集\n".utf8).write(to: URL(fileURLWithPath: path + "/" + parts[1])) }
+        case "branch": if let head = model.refs.locals.first(where: \.isHead) { model.select(sidebar: .ref(head.refName)) }
         case "fetch": model.reload()
         case "pull": model.pull()
         case "push": model.push(force: false)

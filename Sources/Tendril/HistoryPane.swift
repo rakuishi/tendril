@@ -11,7 +11,7 @@ struct HistoryPane: View {
         } else if model.sidebarItem == .workingCopy {
             WorkingCopyList()
         } else {
-            CommitTable(commits: model.commits, graph: model.graph, labels: model.refs.labels, selection: model.commitSHA,
+            CommitTable(commits: model.commits, graph: model.graph, remoteOnly: model.remoteOnly, labels: model.refs.labels, selection: model.commitSHA,
                         avatarVersion: AvatarStore.shared.version,
                         onSelect: { model.select(commit: $0) }, onReachEnd: { model.loadMoreCommits() })
                 .overlay { if model.commits.isEmpty && model.isLoadingCommits { ProgressView() } }

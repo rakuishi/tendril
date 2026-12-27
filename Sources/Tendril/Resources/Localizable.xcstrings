@@ -1466,6 +1466,16 @@
           }
         }
       }
+    },
+    "Only on the remote" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote にだけある Commit"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
