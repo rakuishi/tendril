@@ -10,6 +10,7 @@ struct Confirmation {
     var isDestructive = true
     /// 代わりに選べるもう 1 つの操作
     var alternative: (button: String, action: @MainActor () -> Void)?
+    var isAlternativeDestructive = false
     let action: @MainActor () -> Void
 }
 

@@ -222,7 +222,7 @@ extension AppModel {
             }
             confirmation = Confirmation(
                 title: String(localized: "Delete the Worktree “\(tree.title)”?"), message: message.filter { !$0.isEmpty }.joined(separator: "\n\n"),
-                button: String(localized: "Delete Worktree"), alternative: alternative
+                button: String(localized: "Delete Worktree"), alternative: alternative, isAlternativeDestructive: true
             ) { [self] in delete(tree, branch: nil, force: check.losesWork, host: host) }
         }
     }
