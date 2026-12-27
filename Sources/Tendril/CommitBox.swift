@@ -4,20 +4,24 @@ import TendrilCore
 /// コミットメッセージの入力欄と、Amend、Commit ボタン
 struct CommitBox: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.sidebarRowSize) private var rowSize
 
     var body: some View {
         @Bindable var model = model
+        let metrics = SidebarMetrics(rowSize)
         VStack(spacing: 8) {
             VStack(spacing: 0) {
-                MessageEditor(field: .subject, text: $model.commitSubject, placeholder: String(localized: "Subject")).frame(height: 30)
+                MessageEditor(field: .subject, text: $model.commitSubject, placeholder: String(localized: "Subject"), textStyle: metrics.textStyle)
+                    .frame(height: metrics.rowHeight + 2)
                 Divider().padding(.horizontal, 8)
-                MessageEditor(field: .body, text: $model.commitBody, placeholder: String(localized: "Body")).frame(height: 80)
+                MessageEditor(field: .body, text: $model.commitBody, placeholder: String(localized: "Body"), textStyle: metrics.textStyle)
+                    .frame(height: 80)
             }
                 .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
                 .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.separator) }
             HStack(spacing: 8) {
                 Toggle("Amend", isOn: Binding(get: { model.isAmending }, set: { model.setAmending($0) }))
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(.checkbox).font(metrics.text)
                     .disabled(model.status.head == nil || model.isCommitting)
                     .help("Replace the last commit with the staged changes and this message")
                 Spacer()
@@ -47,6 +51,7 @@ struct MessageEditor: NSViewRepresentable {
     let field: Field
     @Binding var text: String
     let placeholder: String
+    let textStyle: NSFont.TextStyle
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -55,7 +60,7 @@ struct MessageEditor: NSViewRepresentable {
         view.field = field
         view.delegate = context.coordinator
         view.placeholder = placeholder
-        view.font = .style(.body)
+        view.font = .style(textStyle)
         view.textColor = .labelColor
         view.drawsBackground = false
         view.isRichText = false
@@ -83,7 +88,11 @@ struct MessageEditor: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.parent = self
-        guard let view = scroll.documentView as? NSTextView, view.string != text, !view.hasMarkedText() else { return }
+        guard let view = scroll.documentView as? NSTextView else { return }
+        // システム設定で大きさを変えたら、すぐに合わせる
+        let font = NSFont.style(textStyle)
+        if view.font != font { view.font = font; view.needsDisplay = true }
+        guard view.string != text, !view.hasMarkedText() else { return }
         view.string = text
         // コミットなどで中身を入れ替えたあとは、前の文章の取り消しを残さない
         context.coordinator.undo.removeAllActions()
@@ -136,7 +145,7 @@ final class MessageTextView: NSTextView {
         super.draw(dirtyRect)
         guard string.isEmpty, !hasMarkedText() else { return }
         let origin = NSPoint(x: textContainerInset.width + (textContainer?.lineFragmentPadding ?? 0), y: textContainerInset.height)
-        (placeholder as NSString).draw(at: origin, withAttributes: [.font: NSFont.style(.body), .foregroundColor: NSColor.placeholderTextColor])
+        (placeholder as NSString).draw(at: origin, withAttributes: [.font: font ?? .style(.body), .foregroundColor: NSColor.placeholderTextColor])
     }
     override func didChangeText() {
         super.didChangeText()

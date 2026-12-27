@@ -22,9 +22,10 @@ struct HistoryPane: View {
 /// 変更ファイルの一覧。チェックが入っているものが、次のコミットに入る（ステージ済み）
 private struct WorkingCopyList: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.sidebarRowSize) private var rowSize
 
     var body: some View {
-        let files = model.files
+        let files = model.files, metrics = SidebarMetrics(rowSize)
         VStack(spacing: 0) {
             CommitBox()
             Divider()
@@ -34,7 +35,7 @@ private struct WorkingCopyList: View {
                     Text("\(files.count { $0.staged != nil }) of \(files.count) staged").foregroundStyle(.secondary)
                     Spacer()
                 }
-                .font(.callout)
+                .font(metrics.detail)
                 .padding(.horizontal, 16).frame(height: 32)
                 Divider()
             }
@@ -44,7 +45,7 @@ private struct WorkingCopyList: View {
                         StageCheckbox(files: [file], label: String(localized: "Stage \(file.path)"))
                             .disabled(!file.canToggle)
                             .help(file.canToggle ? "" : String(localized: "Conflicted files and nested repositories can’t be staged here"))
-                        FileRow(file: file.change)
+                        FileRow(file: file.change, markFont: metrics.detail).font(metrics.text)
                     }
                     .listRowSeparator(.hidden)
                     .contextMenu {
@@ -104,6 +105,7 @@ private struct StageCheckbox: View {
 
 struct FileRow: View {
     let file: FileChange
+    var markFont = Font.subheadline
 
     private var mark: (String, NSColor, String) {
         switch file.kind {
@@ -120,7 +122,7 @@ struct FileRow: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(mark.0).font(.subheadline.monospaced().bold()).foregroundStyle(Color(nsColor: mark.1)).frame(width: 14)
+            Text(mark.0).font(markFont.monospaced().bold()).foregroundStyle(Color(nsColor: mark.1)).frame(width: 14)
                 .accessibilityLabel(mark.2)
             Text(file.path).lineLimit(1).truncationMode(.head)
         }

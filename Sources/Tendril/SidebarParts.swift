@@ -2,7 +2,7 @@ import Observation
 import SwiftUI
 import TendrilCore
 
-/// ①②で共通の寸法。システム設定の「サイドバーのアイコンサイズ」（小・中・大）に合わせる。
+/// ①②と、③の Working Copy で共通の寸法。システム設定の「サイドバーのアイコンサイズ」（小・中・大）に合わせる。
 struct SidebarMetrics {
     let rowHeight: CGFloat
     /// 2 行の行の高さ
@@ -11,12 +11,14 @@ struct SidebarMetrics {
     let iconWidth: CGFloat
     let text: Font
     let detail: Font
+    /// text と同じ大きさ。AppKit の部品で使う
+    let textStyle: NSFont.TextStyle
 
     init(_ size: SidebarRowSize) {
         switch size {
-        case .small: (rowHeight, headerHeight, iconWidth, text, detail) = (24, 20, 16, .subheadline, .subheadline)
-        case .large: (rowHeight, headerHeight, iconWidth, text, detail) = (32, 26, 21, .title3, .body)
-        default: (rowHeight, headerHeight, iconWidth, text, detail) = (28, 22, 18, .body, .subheadline)
+        case .small: (rowHeight, headerHeight, iconWidth, text, detail, textStyle) = (24, 20, 16, .subheadline, .subheadline, .subheadline)
+        case .large: (rowHeight, headerHeight, iconWidth, text, detail, textStyle) = (32, 26, 21, .title3, .body, .title3)
+        default: (rowHeight, headerHeight, iconWidth, text, detail, textStyle) = (28, 22, 18, .body, .subheadline, .body)
         }
     }
 }
