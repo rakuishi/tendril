@@ -54,6 +54,7 @@ struct CommitTable: NSViewRepresentable {
         let isReloaded = !coordinator.isLoaded || old.commits != commits || old.labels != labels || old.remoteOnly != remoteOnly
         if isReloaded {
             coordinator.isLoaded = true
+            coordinator.authorWidth = CommitCell.authorWidth(commits)
             table.reloadData()
         } else if old.avatarVersion != avatarVersion {
             table.enumerateAvailableRowViews { row, _ in
@@ -79,6 +80,7 @@ struct CommitTable: NSViewRepresentable {
         weak var table: NSTableView?
         var isUpdating = false
         var isLoaded = false
+        var authorWidth: CGFloat = 0
         /// 選んでいるコミット。行の番号は読み直すと変わるので、SHA で覚える
         var selected: Set<String> = []
         init(_ parent: CommitTable) { self.parent = parent }
@@ -92,7 +94,7 @@ struct CommitTable: NSViewRepresentable {
             let commit = parent.commits[row]
             cell.configure(commit: commit, graph: parent.graph[row], previous: row > 0 ? parent.graph[row - 1] : nil,
                            next: row + 1 < parent.graph.count ? parent.graph[row + 1] : nil, labels: parent.labels[commit.sha] ?? [],
-                           isRemoteOnly: parent.remoteOnly.contains(commit.sha))
+                           isRemoteOnly: parent.remoteOnly.contains(commit.sha), authorWidth: authorWidth)
             if row >= parent.commits.count - 30 {
                 DispatchQueue.main.async { self.parent.onReachEnd() }
             }
@@ -186,20 +188,29 @@ final class CommitCell: NSTableCellView {
     private var next: GraphRow?
     private var labels: [RefLabel] = []
     private var isRemoteOnly = false
+    private var authorWidth: CGFloat = 0
+
+    private static var authorFont: NSFont { .style(.callout) }
+    /// 名前の欄の幅。アバターが縦にそろうよう、一覧の中で一番長い名前に合わせる
+    static func authorWidth(_ commits: [Commit]) -> CGFloat {
+        Set(commits.map(\.author)).map { ceil(($0 as NSString).size(withAttributes: [.font: authorFont]).width) + 1 }.max() ?? 0
+    }
 
     override var isFlipped: Bool { true }
     override var backgroundStyle: NSView.BackgroundStyle { didSet { needsDisplay = true } }
 
-    func configure(commit: Commit, graph: GraphRow, previous: GraphRow?, next: GraphRow?, labels: [RefLabel], isRemoteOnly: Bool) {
+    func configure(commit: Commit, graph: GraphRow, previous: GraphRow?, next: GraphRow?, labels: [RefLabel], isRemoteOnly: Bool,
+                   authorWidth: CGFloat) {
         self.commit = commit
         self.graph = graph
         self.previous = previous
         self.next = next
         self.labels = labels
         self.isRemoteOnly = isRemoteOnly
+        self.authorWidth = authorWidth
         let note = isRemoteOnly ? String(localized: "Only on the remote") : nil
         let date = Self.dateFormatter.string(from: commit.date)
-        toolTip = [commit.subject, "\(commit.author)　\(date)", commit.sha, note].compactMap { $0 }.joined(separator: "\n")
+        toolTip = [commit.subject, commit.sha, "\(date)　\(commit.author)", note].compactMap { $0 }.joined(separator: "\n")
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
         setAccessibilityValue([commit.subject, commit.author, date, note].compactMap { $0 }.joined(separator: ", "))
@@ -233,10 +244,9 @@ final class CommitCell: NSTableCellView {
 
         // 2 行目：左にラベル、右に日時と作者。アイコンは文字と同じくらいの大きさにする
         let avatar: CGFloat = 17  // ラベルと同じ高さ
-        let nameFont = NSFont.style(.callout)
-        let nameWidth = min(ceil((commit.author as NSString).size(withAttributes: [.font: nameFont]).width) + 1, (right - x) * 0.4)
+        let nameWidth = min(authorWidth, 120, bounds.width * 0.3).rounded(.down)
         var end = right - nameWidth
-        draw(commit.author, in: NSRect(x: end, y: line2, width: nameWidth, height: 17), font: nameFont, color: secondary)
+        draw(commit.author, in: NSRect(x: end, y: line2, width: nameWidth, height: 17), font: Self.authorFont, color: secondary)
         // 画素の境目に合わせないと、丸の縁がぼけて欠けて見える
         end = (end - avatar - 5).rounded(.down)
         drawAvatar(of: commit, in: NSRect(x: end, y: line2, width: avatar, height: avatar))
