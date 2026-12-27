@@ -188,30 +188,35 @@ final class CommitCell: NSTableCellView {
         drawGraph(selected: selected)
         // 線は手元のブランチのものも通るので薄くしない。選択中は読みやすさを優先する
         if isRemoteOnly, !selected { NSGraphicsContext.current?.cgContext.setAlpha(0.45) }
-        var x = CGFloat(min(graph.width, Self.maxLanes)) * Self.laneWidth + 10 + Self.inset
-        drawAvatar(of: commit, in: NSRect(x: x, y: (bounds.height - 30) / 2, width: 30, height: 30))
-        x += 38
+        var x = CGFloat(min(graph.width, Self.maxLanes)) * Self.laneWidth + 14 + Self.inset
         let right = bounds.width - 10 - Self.inset
         let line2 = 27 + Self.inset
 
+        // 1 行目：件名と、右端に短い SHA
+        let sha = NSAttributedString(string: commit.shortSHA, attributes: [.font: NSFont.code(.callout), .foregroundColor: secondary])
+        let shaX = right - sha.size().width
+        sha.draw(at: NSPoint(x: shaX, y: 7 + Self.inset))
+        draw(commit.subject, in: NSRect(x: x, y: 6 + Self.inset, width: shaX - x - 10, height: 18),
+             font: .style(.body), color: primary)
+
+        // 2 行目：左にラベル、右に日時と作者。アイコンは文字と同じくらいの大きさにする
+        let avatar: CGFloat = 17  // ラベルと同じ高さ
+        let nameFont = NSFont.style(.callout)
+        let nameWidth = min(ceil((commit.author as NSString).size(withAttributes: [.font: nameFont]).width) + 1, (right - x) * 0.4)
+        var end = right - nameWidth
+        draw(commit.author, in: NSRect(x: end, y: line2, width: nameWidth, height: 17), font: nameFont, color: secondary)
+        // 画素の境目に合わせないと、丸の縁がぼけて欠けて見える
+        end = (end - avatar - 5).rounded(.down)
+        drawAvatar(of: commit, in: NSRect(x: end, y: line2, width: avatar, height: avatar))
+        for label in labels {
+            guard end - x > 50 else { break }
+            x += draw(label: label, x: x, y: line2, limit: min(160, end - x - 8), selected: selected) + 4
+        }
+        // ラベルを優先し、入りきらない行では日時を省く
         let date = NSAttributedString(string: Self.dateFormatter.string(from: commit.date),
                                       attributes: [.font: NSFont.digits(.callout), .foregroundColor: secondary])
-        let sha = NSAttributedString(string: commit.shortSHA,
-                                     attributes: [.font: NSFont.code(.callout), .foregroundColor: secondary])
-        let info = x
-        for label in labels {
-            guard right - x > 90 else { break }
-            x += draw(label: label, x: x, limit: min(160, right - x - 60), selected: selected) + 4
-        }
-        draw(commit.subject, in: NSRect(x: x, y: 6 + Self.inset, width: right - x, height: 18), font: .style(.body), color: primary)
-
-        var end = right - sha.size().width
-        sha.draw(at: NSPoint(x: end, y: line2))
-        if end - date.size().width - 10 > info + 50 {
-            end -= date.size().width + 10
-            date.draw(at: NSPoint(x: end, y: line2))
-        }
-        draw(commit.author, in: NSRect(x: info, y: line2, width: end - info - 8, height: 17), font: .style(.callout), color: secondary)
+        end -= date.size().width + 10
+        if end > x + 4 { date.draw(at: NSPoint(x: end, y: line2)) }
     }
 
     private func draw(_ text: String, in rect: NSRect, font: NSFont, color: NSColor) {
@@ -221,7 +226,7 @@ final class CommitCell: NSTableCellView {
         (text as NSString).draw(in: rect, withAttributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
     }
 
-    private func draw(label: RefLabel, x: CGFloat, limit: CGFloat, selected: Bool) -> CGFloat {
+    private func draw(label: RefLabel, x: CGFloat, y: CGFloat, limit: CGFloat, selected: Bool) -> CGFloat {
         let color: NSColor = switch label.kind {
         case .head, .local: Palette.branches[0]
         case .remote: Palette.remoteBranch
@@ -229,16 +234,23 @@ final class CommitCell: NSTableCellView {
         }
         let font = NSFont.style(.subheadline, weight: label.kind == .head ? .bold : .medium)
         let width = min(ceil((label.name as NSString).size(withAttributes: [.font: font]).width) + 10, limit)
-        let rect = NSRect(x: x, y: 6 + Self.inset, width: width, height: 17)
+        let rect = NSRect(x: x, y: y, width: width, height: 17)
         let path = NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)
         (selected ? NSColor.white.withAlphaComponent(0.25) : color.withAlphaComponent(label.kind == .head ? Palette.headOpacity : 0.2)).setFill()
         path.fill()
-        draw(label.name, in: NSRect(x: x + 5, y: 7 + Self.inset, width: width - 8, height: 15), font: font,
+        draw(label.name, in: NSRect(x: x + 5, y: y + 1, width: width - 8, height: 15), font: font,
              color: selected ? .alternateSelectedControlTextColor : .labelColor)
         return width
     }
 
     private func drawAvatar(of commit: Commit, in rect: NSRect) {
+        drawAvatarContent(of: commit, in: rect)
+        // 背景に近い色や透明な部分のある画像でも、丸く見えるようにする
+        NSColor.labelColor.withAlphaComponent(0.2).setStroke()
+        NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5)).stroke()
+    }
+
+    private func drawAvatarContent(of commit: Commit, in rect: NSRect) {
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         NSBezierPath(ovalIn: rect).addClip()
@@ -251,7 +263,7 @@ final class CommitCell: NSTableCellView {
         Self.avatarColors[seed % Self.avatarColors.count].withAlphaComponent(0.75).setFill()
         rect.fill()
         let initial = commit.author.prefix(1).uppercased() as NSString
-        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.style(.body, weight: .semibold), .foregroundColor: NSColor.white]
+        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: rect.height * 0.55, weight: .semibold), .foregroundColor: NSColor.white]
         let size = initial.size(withAttributes: attributes)
         initial.draw(at: NSPoint(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2), withAttributes: attributes)
     }
