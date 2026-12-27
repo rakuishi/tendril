@@ -2255,16 +2255,6 @@
         }
       }
     },
-    "Copy Path" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "パスをコピー"
-          }
-        }
-      }
-    },
     "Copy SHA and Subject" : {
       "localizations" : {
         "ja" : {

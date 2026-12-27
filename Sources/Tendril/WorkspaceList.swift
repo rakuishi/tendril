@@ -44,9 +44,7 @@ struct WorkspaceList: View {
         .contextMenu {
             Button("Open in Finder") { model.revealInFinder(tree.path) }
             Button("Open in Terminal") { model.open(tree.path, with: model.terminalApp) }
-            Button("Open in Editor") { model.open(tree.path, with: model.editorApp) }
             Button(isPinned ? String(localized: "Unpin") : String(localized: "Pin")) { model.togglePin(repo) }
-            Button("Copy Path") { NSPasteboard.copy(tree.path) }
             if model.canDelete(tree, in: repo) {
                 Divider()
                 Button(tree.isMissing ? "Remove from List…" : "Delete Worktree…", role: .destructive) { model.confirmDelete(tree, in: repo) }
