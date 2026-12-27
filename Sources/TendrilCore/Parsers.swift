@@ -103,8 +103,14 @@ enum Parsers {
         var snapshot = RefSnapshot()
         for line in data.split(separator: UInt8(ascii: "\n")) {
             let f = line.split(separator: 0, omittingEmptySubsequences: false).map { String(decoding: $0, as: UTF8.self) }
-            guard f.count == 8, f[7].isEmpty else { continue }  // origin/HEAD などの別名は除く
+            guard f.count == 8 else { continue }
             let ref = f[0]
+            if !f[7].isEmpty {  // origin/HEAD などの別名は、一覧に出さない
+                if ref.hasPrefix("refs/remotes/"), ref.hasSuffix("/HEAD"), f[7].hasPrefix(ref.dropLast(4)) {
+                    snapshot.defaultBranches[String(ref.dropFirst("refs/remotes/".count).dropLast("/HEAD".count))] = String(f[7].dropFirst(ref.count - 4))
+                }
+                continue
+            }
             let sha = f[2].isEmpty ? f[1] : f[2]  // 注釈付きタグは指している先のコミットを使う
             if ref.hasPrefix("refs/tags/") {
                 snapshot.labels[sha, default: []].append(RefLabel(name: ref.removingPrefix("refs/tags/"), kind: .tag))

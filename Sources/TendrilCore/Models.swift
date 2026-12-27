@@ -113,7 +113,16 @@ public struct RefSnapshot: Equatable, Sendable {
     public var remotes: [Branch] = []
     /// コミットの SHA → 付いているブランチ・タグ
     public var labels: [String: [RefLabel]] = [:]
+    /// リモート名 → デフォルトブランチの名前（origin/HEAD の指す先）
+    var defaultBranches: [String: String] = [:]
     public init() {}
+
+    /// remote を渡さなければ、手元のブランチの中でのデフォルト。origin/HEAD が無ければ、main か master とみなす
+    public func defaultBranch(ofRemote remote: String? = nil) -> String? {
+        if let name = defaultBranches[remote ?? "origin"] ?? (remote == nil ? defaultBranches.min { $0.key < $1.key }?.value : nil) { return name }
+        let names = Set(remote.map { remote in remotes.map { $0.name.removingPrefix(remote + "/") } } ?? locals.map(\.name))
+        return ["main", "master"].first(where: names.contains)
+    }
 }
 
 public struct Stash: Identifiable, Hashable, Sendable {

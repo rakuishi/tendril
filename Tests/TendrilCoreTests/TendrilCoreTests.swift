@@ -388,6 +388,27 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
         let names = ["develop", "feat/m2-commit", "main"]
         #expect(describe(BranchGroup.groups(names.map(branch))) == ["develop", "main", "feat/m2-commit"])
     }
+
+    @Test func putsDefaultBranchOnTop() {
+        let names = ["apple", "banana", "feature/apple", "feature/banana", "main"]
+        #expect(describe(BranchGroup.groups(names.map(branch), first: "main")) == ["main", "apple", "banana", "feature[apple,banana]"])
+        #expect(describe(BranchGroup.groups(names.map(branch), first: "feature/banana")) == ["feature/banana", "apple", "banana", "main", "feature/apple"])
+        #expect(describe(BranchGroup.groups(names.map(branch), first: "gone")) == ["apple", "banana", "main", "feature[apple,banana]"])
+    }
+
+    @Test func findsDefaultBranch() {
+        func refs(_ lines: [(ref: String, target: String)]) -> RefSnapshot {
+            Parsers.refs(Data(lines.map { "\($0.ref)\0a\0\0 \0\0\0\0\($0.target)\n" }.joined().utf8))
+        }
+        let known = refs([("refs/heads/main", ""), ("refs/remotes/origin/HEAD", "refs/remotes/origin/release/1"), ("refs/remotes/origin/release/1", ""),
+                          ("refs/remotes/fork/master", "")])
+        #expect(known.defaultBranch() == "release/1")
+        #expect(known.defaultBranch(ofRemote: "origin") == "release/1")
+        #expect(known.defaultBranch(ofRemote: "fork") == "master")
+        #expect(known.remotes.map(\.name) == ["origin/release/1", "fork/master"])
+        #expect(refs([("refs/heads/master", ""), ("refs/heads/topic", "")]).defaultBranch() == "master")
+        #expect(refs([("refs/heads/topic", "")]).defaultBranch() == nil)
+    }
 }
 
 @Suite struct AvatarTests {

@@ -15,8 +15,9 @@ struct SidebarList: View {
 
     private func folderKey(_ section: String, _ name: String) -> String { model.folderKey(section, name) }
 
+    private var localGroups: [BranchGroup] { BranchGroup.groups(model.refs.locals, first: model.refs.defaultBranch()) }
     private func remoteGroups(_ remote: (name: String, branches: [Branch])) -> [BranchGroup] {
-        BranchGroup.groups(remote.branches, removing: remote.name + "/")
+        BranchGroup.groups(remote.branches, removing: remote.name + "/", first: model.refs.defaultBranch(ofRemote: remote.name))
     }
 
     private typealias Node = OutlineNavigator<SidebarItem>.Node
@@ -45,7 +46,7 @@ struct SidebarList: View {
         }
         result += section("branches") {
             (detachedHead == nil ? [] : [.item(.ref("HEAD"), parent: "branches")])
-                + nodes(BranchGroup.groups(model.refs.locals), section: "branches")
+                + nodes(localGroups, section: "branches")
         }
         for remote in remotes {
             let key = "remote:" + remote.name
@@ -97,7 +98,7 @@ struct SidebarList: View {
                         row(.ref("HEAD"), icon: "git.commit", title: String(detachedHead.prefix(7))) { HeadChip() }
                             .help("A commit is checked out directly, not a branch (detached HEAD)")
                     }
-                    groupRows(BranchGroup.groups(model.refs.locals), section: "branches") { branchRow($0, indent: $1) }
+                    groupRows(localGroups, section: "branches") { branchRow($0, indent: $1) }
                 }
                 ForEach(remotes, id: \.name) { remote in
                     let key = "remote:" + remote.name
