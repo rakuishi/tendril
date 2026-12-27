@@ -99,6 +99,26 @@
         }
       }
     },
+    "Amend" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amend"
+          }
+        }
+      }
+    },
+    "Amend a pushed commit?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push 済みの Commit を Amend しますか？"
+          }
+        }
+      }
+    },
     "Before" : {
       "localizations" : {
         "ja" : {
@@ -129,6 +149,16 @@
         }
       }
     },
+    "Cancel" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンセル"
+          }
+        }
+      }
+    },
     "Checked out in another Worktree" : {
       "localizations" : {
         "ja" : {
@@ -145,6 +175,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "折りたたみ中"
+          }
+        }
+      }
+    },
+    "Commit" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit"
           }
         }
       }
@@ -199,6 +239,16 @@
         }
       }
     },
+    "Couldn’t commit. Your changes and message are still here." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit できませんでした。変更とメッセージはそのまま残っています。"
+          }
+        }
+      }
+    },
     "Couldn’t open with “%@”. Check the app name in Settings (⌘,)." : {
       "localizations" : {
         "ja" : {
@@ -249,6 +299,74 @@
         }
       }
     },
+    "Discard" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard"
+          }
+        }
+      }
+    },
+    "Discard %lld Lines" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Discard %lld Line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Discard %lld Lines"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 行を Discard"
+          }
+        }
+      }
+    },
+    "Discard changes in “%@”?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の変更を Discard しますか？"
+          }
+        }
+      }
+    },
+    "Discard Changes…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard…"
+          }
+        }
+      }
+    },
+    "Discard Hunk" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Hunk を Discard"
+          }
+        }
+      }
+    },
     "Double-click or press Return to go to %@" : {
       "localizations" : {
         "ja" : {
@@ -265,6 +383,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "エディタ"
+          }
+        }
+      }
+    },
+    "Exit code %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了コード %lld"
           }
         }
       }
@@ -329,6 +457,16 @@
         }
       }
     },
+    "Goes back to the last commit, including staged changes." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage 済みの変更も含めて、最後の Commit の状態に戻ります。"
+          }
+        }
+      }
+    },
     "Has uncommitted changes" : {
       "localizations" : {
         "ja" : {
@@ -365,6 +503,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repository が見つかりません。\n設定（⌘,）でフォルダを追加できます。"
+          }
+        }
+      }
+    },
+    "Nothing to redo" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "やり直せる操作はありません"
+          }
+        }
+      }
+    },
+    "Nothing to undo" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取り消せる操作はありません"
           }
         }
       }
@@ -459,6 +617,26 @@
         }
       }
     },
+    "Redid “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」をやり直しました"
+          }
+        }
+      }
+    },
+    "Redo" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "やり直す"
+          }
+        }
+      }
+    },
     "Reload" : {
       "localizations" : {
         "ja" : {
@@ -489,12 +667,32 @@
         }
       }
     },
+    "Remove a pushed commit from this branch?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push 済みの Commit を手元から外しますか？"
+          }
+        }
+      }
+    },
     "Renamed" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "名前の変更"
+          }
+        }
+      }
+    },
+    "Replace the last commit with the staged changes and this message" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直前の Commit を、Stage した変更とこのメッセージで作り直す"
           }
         }
       }
@@ -547,6 +745,16 @@
         }
       }
     },
+    "Show in Finder" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder で表示"
+          }
+        }
+      }
+    },
     "Some repositories couldn’t be read" : {
       "localizations" : {
         "ja" : {
@@ -577,12 +785,12 @@
         }
       }
     },
-    "Stage / Unstage All (⌘A)" : {
+    "Stage" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべて Stage / Unstage（⌘A）"
+            "value" : "Stage"
           }
         }
       }
@@ -597,12 +805,50 @@
         }
       }
     },
+    "Stage %lld Lines" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stage %lld Line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stage %lld Lines"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 行を Stage"
+          }
+        }
+      }
+    },
     "Stage all files" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "すべてのファイルを Stage"
+          }
+        }
+      }
+    },
+    "Stage Hunk" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Hunk を Stage"
           }
         }
       }
@@ -630,6 +876,36 @@
         }
       }
     },
+    "The commit from “%@” is already on the remote. If you continue, the next push must be a force push, which overwrites the remote." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の Commit は Remote にもあります。続けると、次の Push は Force Push（Remote の上書き）が必要になります。"
+          }
+        }
+      }
+    },
+    "The last commit is already on the remote. If you amend it, the next push must be a force push, which overwrites the remote." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直前の Commit は Remote にもあります。Amend すると、次の Push は Force Push（Remote の上書き）が必要になります。"
+          }
+        }
+      }
+    },
+    "This is a new file, so the file itself will be deleted." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいファイルなので、ファイルごと消えます。"
+          }
+        }
+      }
+    },
     "Type changed" : {
       "localizations" : {
         "ja" : {
@@ -640,12 +916,80 @@
         }
       }
     },
+    "Undid “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を取り消しました"
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取り消す"
+          }
+        }
+      }
+    },
     "Unpin" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ピン留めを外す"
+          }
+        }
+      }
+    },
+    "Unstage" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unstage"
+          }
+        }
+      }
+    },
+    "Unstage %lld Lines" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unstage %lld Line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unstage %lld Lines"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 行を Unstage"
+          }
+        }
+      }
+    },
+    "Unstage Hunk" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Hunk を Unstage"
           }
         }
       }
@@ -679,6 +1023,69 @@
           }
         }
       }
+    },
+    "You can undo this with ⌘Z until you quit the app." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリを閉じるまでは、⌘Z で戻せます。"
+          }
+        }
+      }
+    },
+    "Subject" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subject"
+          }
+        }
+      }
+    },
+    "Body" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body"
+          }
+        }
+      }
+    },
+    "Stage / Unstage All" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて Stage / Unstage"
+          }
+        }
+      }
+    },
+    "Discard changes in %lld files?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ファイルの変更を Discard しますか？"
+          }
+        }
+      }
+    },
+    "Goes back to the last commit, including staged changes. New files (%lld) will be deleted." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage 済みの変更も含めて、最後の Commit の状態に戻ります。新しいファイル（%lld 件）は、ファイルごと消えます。"
+          }
+        }
+      }
+    },
+    "⌘Return" : {
+      "shouldTranslate" : false
     }
   },
   "version" : "1.0"

@@ -178,6 +178,106 @@
           }
         }
       }
+    },
+    "Discard Changes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard"
+          }
+        }
+      }
+    },
+    "The file has changed. Check the new diff, then try again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルの内容が変わっています。新しい Diff を確認してから、もう一度操作してください。"
+          }
+        }
+      }
+    },
+    "Stage Lines" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行の Stage"
+          }
+        }
+      }
+    },
+    "Unstage Lines" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行の Unstage"
+          }
+        }
+      }
+    },
+    "Discard Lines" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行の Discard"
+          }
+        }
+      }
+    },
+    "This kind of file can’t be changed line by line." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この種類のファイルは、行単位では操作できません。"
+          }
+        }
+      }
+    },
+    "Something changed after “%@”. Stopped so that no changes are lost." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」のあとに、ほかの操作で状態が変わっています。変更を失わないよう、中止しました。"
+          }
+        }
+      }
+    },
+    "Another git operation is running. Try again when it finishes." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの git の操作が実行中です。終わってからもう一度試してください。"
+          }
+        }
+      }
+    },
+    "Couldn’t restore the staged changes." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage の内容を戻せませんでした。"
+          }
+        }
+      }
+    },
+    "Stopped because another file or folder is at “%@”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の場所に別のファイルやフォルダがあるため、中止しました。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

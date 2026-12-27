@@ -26,6 +26,8 @@ private struct WorkingCopyList: View {
     var body: some View {
         let files = model.files
         VStack(spacing: 0) {
+            CommitBox()
+            Divider()
             if !files.isEmpty {
                 HStack(spacing: 8) {
                     StageCheckbox(files: files.filter(\.canToggle), label: String(localized: "Stage all files"))
@@ -36,7 +38,7 @@ private struct WorkingCopyList: View {
                 .padding(.horizontal, 16).frame(height: 32)
                 Divider()
             }
-            List(selection: Binding(get: { model.filePath }, set: { if let path = $0 { model.select(file: path) } })) {
+            List(selection: Binding(get: { model.selectedPaths }, set: { model.select(files: $0) })) {
                 ForEach(files) { file in
                     HStack(spacing: 8) {
                         StageCheckbox(files: [file], label: String(localized: "Stage \(file.path)"))
@@ -45,10 +47,28 @@ private struct WorkingCopyList: View {
                         FileRow(file: file.change)
                     }
                     .listRowSeparator(.hidden)
+                    .contextMenu {
+                        // 選んでいる行の上なら、選んでいるファイル全部を対象にする
+                        let targets = (model.selectedPaths.contains(file.path) ? model.selectedFiles : [file]).filter(\.canToggle)
+                        if !targets.isEmpty {
+                            Button(targets.contains { $0.unstaged != nil } ? "Stage" : "Unstage") { model.toggle(targets) }
+                            Button("Discard Changes…", role: .destructive) { model.confirmDiscard(targets) }
+                            Divider()
+                        }
+                        Button("Show in Finder") { if let root = model.worktreePath { model.revealInFinder(root + "/" + file.path) } }
+                    }
                 }
             }
-            .onKeyPress(.space) {
-                model.toggleSelectedFile()
+            .onKeyPress(keys: [.return, .space], phases: .down) { press in
+                guard !press.modifiers.contains(.command) else { return .ignored }
+                model.toggleSelectedFiles()
+                return .handled
+            }
+            .onKeyPress(keys: [.upArrow], phases: .down) { press in
+                // 一番上の行でもう一度 ↑ を押したら、コミットの入力欄へ移る
+                guard press.modifiers.isDisjoint(with: [.shift, .command, .option, .control]),
+                      model.selectedPaths.count <= 1, model.filePath == model.files.first?.path else { return .ignored }
+                PaneController.current?.focusMessage(.subject)
                 return .handled
             }
             .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in

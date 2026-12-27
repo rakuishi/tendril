@@ -96,10 +96,10 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
         let s = try Sandbox()
         // 最初のコミットの前でも、ステージと取り消しができる
         try s.write("first.txt", "1\n")
-        try await client.stage(try await client.status(in: s.repo).files, in: s.repo)
+        _ = try await client.stage(try await client.status(in: s.repo).files, in: s.repo)
         #expect(try await client.status(in: s.repo).staged.count == 1)
         try s.write("first.txt", "2\n")
-        try await client.unstage(try await client.status(in: s.repo).files, in: s.repo)
+        _ = try await client.unstage(try await client.status(in: s.repo).files, in: s.repo)
         #expect(try await client.status(in: s.repo).staged.isEmpty)
         try s.write("a.txt", "a\n"); try s.write("gone.txt", "g\n"); try s.write("old.txt", "1\n2\n3\n4\n"); try s.commit("first")
 
@@ -108,12 +108,12 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
         var files = try await client.status(in: s.repo).files
         #expect(files.map(\.path) == ["*.txt", "-dash 日本.txt", "a.txt", "gone.txt"])
         // "*.txt" という名前のファイルだけが対象になる
-        try await client.stage([files[0]], in: s.repo)
+        _ = try await client.stage([files[0]], in: s.repo)
         #expect(try await client.status(in: s.repo).staged.map(\.path) == ["*.txt"])
         // 空の指定で全ファイルを巻き込まない
-        try await client.unstage([], in: s.repo)
+        _ = try await client.unstage([], in: s.repo)
         #expect(try await client.status(in: s.repo).staged.count == 1)
-        try await client.stage(files, in: s.repo)
+        _ = try await client.stage(files, in: s.repo)
         #expect(try await client.status(in: s.repo).unstaged.isEmpty)
 
         // 一部だけステージした状態でも、1 行にまとまる
@@ -121,7 +121,7 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
         files = try await client.status(in: s.repo).files
         let a = try #require(files.first { $0.path == "a.txt" })
         #expect(files.count == 4 && a.changes.count == 2)
-        try await client.unstage(files, in: s.repo)
+        _ = try await client.unstage(files, in: s.repo)
         #expect(try await client.status(in: s.repo).staged.isEmpty)
         #expect(try String(contentsOfFile: s.repo + "/a.txt", encoding: .utf8) == "c\n")  // 内容は変わらない
 
@@ -129,7 +129,7 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
         try s.git("mv", "old.txt", "new.txt")
         let renamed = try #require(try await client.status(in: s.repo).files.first { $0.path == "new.txt" })
         #expect(renamed.change.kind == .renamed)
-        try await client.unstage([renamed], in: s.repo)
+        _ = try await client.unstage([renamed], in: s.repo)
         #expect(try await client.status(in: s.repo).staged.isEmpty)
     }
 
@@ -145,12 +145,12 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
         #expect(renamed.change.kind == .renamed && renamed.changes.count == 2)
 
         // 元のパスはもう無いが、ステージできる。ステージ済みのファイルが混ざっていてもよい
-        try await client.stage(files, in: s.repo)
+        _ = try await client.stage(files, in: s.repo)
         var status = try await client.status(in: s.repo)
         #expect(status.unstaged.isEmpty && status.staged.count == 2)
 
         // 取り消しは、元のパスごと戻す
-        try await client.unstage(status.files, in: s.repo)
+        _ = try await client.unstage(status.files, in: s.repo)
         status = try await client.status(in: s.repo)
         #expect(status.staged.isEmpty)
         #expect(Set(status.unstaged.map(\.path)) == ["old.txt", "new.txt", "gone.txt"])
@@ -391,5 +391,26 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
          {"commit":{"author":{"email":"c@example.com"}},"author":{"avatar_url":"https://evil.example/u/1"}}]
         """
         #expect(GitHubAvatars.parse(Data(json.utf8)).keys.sorted() == ["a@example.com"])
+    }
+}
+
+@Suite struct InlineChangeTests {
+    /// "-" と "+" で始まる行から差分を作り、変わった部分の文字を返す
+    private func changes(_ texts: [String]) -> [String?] {
+        let lines = texts.map { DiffLine(kind: $0.hasPrefix("+") ? .added : $0.hasPrefix("-") ? .removed : .context, text: String($0.dropFirst())) }
+        return lines.indices.map { i in
+            InlineChange.range(at: i) { lines.indices.contains($0) ? lines[$0] : nil }.map { (lines[i].text as NSString).substring(with: $0) }
+        }
+    }
+
+    @Test func findsTheChangedPart() {
+        #expect(changes([" a", "-if case .line = rows[row]", "+if case .line(let line) = rows[row]", " b"]) == [nil, nil, "(let line)", nil])
+        #expect(changes(["-let a = 1", "-let bb = 2", "+let a = 3", "+let bb = 45", "+let c = 1"]) == ["1", "2", "3", "45", nil])
+        #expect(changes(["-絵文字👨‍👩‍👧です", "+絵文字🎉です"]) == ["👨‍👩‍👧", "🎉"])
+    }
+    @Test func ignoresUnrelatedLines() {
+        #expect(changes(["-        return view", "+        let x = 5"]) == [nil, nil])
+        #expect(changes(["+one", "+two", " x", "-three"]) == [nil, nil, nil, nil])
+        #expect(changes(["-same", "+same"]) == [nil, nil])
     }
 }

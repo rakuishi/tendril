@@ -59,6 +59,22 @@ final class PaneController: NSSplitViewController {
         if let target { view.window?.makeFirstResponder(target) }
     }
 
+    /// ③の上にあるコミットの入力欄へ移る
+    func focusMessage(_ field: MessageEditor.Field) {
+        func find(in view: NSView) -> MessageTextView? {
+            if let found = view as? MessageTextView { return found.field == field ? found : nil }
+            return view.subviews.lazy.compactMap(find).first
+        }
+        if let target = find(in: splitViewItems[2].viewController.view) { view.window?.makeFirstResponder(target) }
+    }
+
+    /// コミットすると④の差分が消えることがあるので、④にいたら③へ戻る
+    func leaveDiff() {
+        guard let focused = view.window?.firstResponder as? NSView,
+              focused.isDescendant(of: splitViewItems[3].viewController.view) else { return }
+        focusPane(2)
+    }
+
     func table(inPane index: Int) -> NSTableView? {
         Self.first(NSTableView.self, in: splitViewItems[index].viewController.view)
     }
@@ -69,12 +85,13 @@ final class PaneController: NSSplitViewController {
         return nil
     }
 
-    /// ⌘A：文字の入力中と④では普通の「すべてを選択」、それ以外では全ファイルのステージを切り替える
+    /// ⌘A：文字の入力中と④では普通の「すべてを選択」、それ以外では③のファイルをすべて選ぶ
     fileprivate func handleSelectAll() -> Bool {
         guard AppModel.shared.sidebarItem == .workingCopy, let responder = view.window?.firstResponder,
               !(responder is NSText) else { return false }
         if let focused = responder as? NSView, focused.isDescendant(of: splitViewItems[3].viewController.view) { return false }
-        AppModel.shared.toggleAllFiles()
+        AppModel.shared.select(files: Set(AppModel.shared.files.map(\.path)))
+        focusPane(2)
         return true
     }
 }

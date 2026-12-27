@@ -78,10 +78,25 @@ final class AppModel {
 
     // ③④ Working Copy の変更ファイルと、選んだファイルの差分
     private(set) var files: [WorkingFile] = []
+    /// ④に差分を出しているファイル
     private(set) var filePath: String?
+    /// 一覧で選んでいるファイル（複数可）。filePath を含む
+    private(set) var selectedPaths: Set<String> = []
     private(set) var fileDiffs: [FileDiffEntry]?
 
+    // 操作（AppModel+Operations.swift）
+    var drafts: [String: String] { didSet { defaults.set(drafts, forKey: "drafts") } }
+    /// Amend がオンの作業場所と、そのとき読み込んだ直前のメッセージ
+    var amendMessages: [String: String] = [:]
+    var isCommitting = false
+    var confirmation: Confirmation?
+    var toast: String?
+    @ObservationIgnored var toastTask: Task<Void, Never>?
+    @ObservationIgnored var undoHistories: [String: UndoHistory] = [:]
+    @ObservationIgnored var operationTask: Task<Void, Never>?
+
     var errorMessage: String?
+    var errorOffersTerminal = false
 
     @ObservationIgnored private var limit = pageSize
     @ObservationIgnored private var scanTask: Task<Void, Never>?
@@ -93,11 +108,10 @@ final class AppModel {
     @ObservationIgnored private let sidebarSettler = Settler()
     @ObservationIgnored private let commitSettler = Settler()
     @ObservationIgnored private let fileSettler = Settler()
-    @ObservationIgnored private var stageTask: Task<Void, Never>?
     @ObservationIgnored private var watcher: FileWatcher?
     @ObservationIgnored private var needsRefresh = false
 
-    private var client: GitClient { GitClient(executable: gitPath) }
+    var client: GitClient { GitClient(executable: gitPath) }
 
     private init() {
         roots = defaults.stringArray(forKey: "roots") ?? [NSHomeDirectory() + "/Projects"]
@@ -109,6 +123,7 @@ final class AppModel {
         pinned = Set(defaults.stringArray(forKey: "pinned") ?? [])
         collapsed = Set(defaults.stringArray(forKey: "collapsed") ?? [])
         collapsedSections = Set(defaults.stringArray(forKey: "collapsedSections") ?? ["stashes"])
+        drafts = defaults.dictionary(forKey: "drafts") as? [String: String] ?? [:]
         recent = defaults.dictionary(forKey: "recent") as? [String: Double] ?? [:]
         recentForOrder = recent
     }
@@ -198,7 +213,7 @@ final class AppModel {
         historyTask?.cancel(); filesTask?.cancel(); diffTask?.cancel()
         commitSettler.cancel(); fileSettler.cancel()
         commits = []; graph = []; commitSHA = nil; hasMoreCommits = false; isLoadingCommits = false
-        files = []; filePath = nil; fileDiffs = nil; details = nil
+        files = []; filePath = nil; selectedPaths = []; fileDiffs = nil; details = nil
         limit = Self.pageSize
     }
 
@@ -353,11 +368,28 @@ final class AppModel {
 
     private func setFiles(_ newFiles: [WorkingFile]) {
         if files != newFiles { files = newFiles }
-        if file == nil { filePath = newFiles.first?.path; fileDiffs = nil }
+        var remaining = selectedPaths.intersection(newFiles.map(\.path))
+        if file == nil {
+            filePath = newFiles.first { remaining.contains($0.path) }?.path ?? newFiles.first?.path
+            fileDiffs = nil
+        }
+        if let filePath { remaining.insert(filePath) }
+        if selectedPaths != remaining { selectedPaths = remaining }
         loadDiff()
     }
 
-    func select(file path: String?) {
+    func select(file path: String) { select(files: [path]) }
+
+    /// 複数を選んだときは、④には今の表示を残す。1 つ増えたときは、増えたものを出す
+    func select(files paths: Set<String>) {
+        guard !paths.isEmpty else { return }
+        let added = paths.subtracting(selectedPaths)
+        selectedPaths = paths
+        if added.count == 1, let path = added.first { show(file: path) }
+        else if !paths.contains(filePath ?? "") { show(file: files.first { paths.contains($0.path) }?.path) }
+    }
+
+    private func show(file path: String?) {
         guard path != filePath else { return }
         filePath = path
         fileDiffs = nil
@@ -386,40 +418,12 @@ final class AppModel {
         }
     }
 
-    // MARK: ステージ
-
-    /// 続けて操作しても git がぶつからないよう、1 つずつ順番に行う
-    func setStaged(_ isStaged: Bool, _ targets: [WorkingFile]) {
-        let targets = targets.filter { $0.canToggle && (isStaged ? $0.unstaged != nil : $0.staged != nil) }
-        guard !targets.isEmpty, let path = worktreePath else { return }
-        let previous = stageTask
-        stageTask = Task {
-            await previous?.value
-            do {
-                if isStaged { try await client.stage(targets, in: path) } else { try await client.unstage(targets, in: path) }
-            } catch { report(error) }
-            if worktreePath == path { refresh() }
-        }
-    }
-
-    /// 選んでいるファイルのチェックを切り替える（Space キー）
-    func toggleSelectedFile() {
-        if let file { setStaged(file.unstaged != nil, [file]) }
-    }
-
-    private func report(_ error: Error) {
+    func report(_ error: Error) {
         if error is CancellationError || Task.isCancelled { return }
         errorMessage = error.localizedDescription
     }
 
     func togglePin(_ repo: Repository) { pinned.formSymmetricDifference([repo.path]) }
-
-    /// すべてステージ済みなら解除し、そうでなければすべてステージする
-    func toggleAllFiles() {
-        guard sidebarItem == .workingCopy else { return }
-        let targets = files.filter(\.canToggle)
-        setStaged(targets.contains { $0.unstaged != nil }, targets)
-    }
 
     // MARK: 外部アプリ
 

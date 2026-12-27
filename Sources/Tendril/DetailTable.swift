@@ -16,6 +16,8 @@ struct DetailTable: NSViewRepresentable {
     let rows: [DetailRow]
     /// これが変わったら先頭まで戻す
     let contentID: String
+    /// 行・ハンク単位の操作。nil なら見るだけ（コミットの内容）
+    var perform: ((LineAction) -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -34,6 +36,8 @@ struct DetailTable: NSViewRepresentable {
         table.delegate = coordinator
         table.setAccessibilityLabel(String(localized: "Diff"))
         table.copyText = { [weak coordinator] in coordinator?.text(at: $0) ?? "" }
+        table.menuForRow = { [weak coordinator] in coordinator?.menu(for: $0, in: $1) }
+        table.pressSpace = { [weak coordinator] in coordinator?.performOnSelection(in: $0) ?? false }
         table.postsFrameChangedNotifications = true
         NotificationCenter.default.addObserver(coordinator, selector: #selector(Coordinator.frameChanged(_:)),
                                                name: NSView.frameDidChangeNotification, object: table)
@@ -46,6 +50,7 @@ struct DetailTable: NSViewRepresentable {
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let table = scroll.documentView as? NSTableView else { return }
         let c = context.coordinator
+        c.perform = perform
         let isNew = c.contentID != contentID
         guard isNew || c.rows != rows else { return }
         c.rows = rows
@@ -58,6 +63,7 @@ struct DetailTable: NSViewRepresentable {
     final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         var rows: [DetailRow] = []
         var contentID = ""
+        var perform: ((LineAction) -> Void)?
         private var width: CGFloat = 0
 
         @objc func frameChanged(_ notification: Notification) {
@@ -78,14 +84,111 @@ struct DetailTable: NSViewRepresentable {
             }.joined(separator: "\n")
         }
 
+        // MARK: 行・ハンク単位の操作
+
+        /// その行が属するファイル
+        private func file(at row: Int) -> FileChange? {
+            for i in stride(from: row, through: 0, by: -1) {
+                if case .file(let file, _, _, _) = rows[i] { return file }
+            }
+            return nil
+        }
+
+        /// 見出しを含む、ハンクの行の範囲
+        private func hunk(at row: Int) -> Range<Int>? {
+            func isHeader(_ i: Int) -> Bool { if case .line(let line) = rows[i] { line.kind == .hunk } else { false } }
+            func isLine(_ i: Int) -> Bool { if case .line = rows[i] { true } else { false } }
+            guard rows.indices.contains(row), isLine(row),
+                  let start = stride(from: row, through: 0, by: -1).first(where: { isHeader($0) || !isLine($0) }), isHeader(start)
+            else { return nil }
+            return start..<(rows.indices[(start + 1)...].first { isHeader($0) || !isLine($0) } ?? rows.count)
+        }
+
+        private func changedLines(_ indexes: some Sequence<Int>) -> [DiffLine] {
+            indexes.compactMap { i in
+                if rows.indices.contains(i), case .line(let line) = rows[i], line.kind == .added || line.kind == .removed { line } else { nil }
+            }
+        }
+
+        private func actions(_ lines: [DiffLine], of file: FileChange, isPartial: Bool, isMenu: Bool = false) -> [LineAction] {
+            guard perform != nil, !lines.isEmpty, GitClient.supportsLines(file) else { return [] }
+                        func title(_ operation: LineOperation) -> String {
+                switch operation {
+                case .stage: isPartial ? String(localized: "Stage \(lines.count) Lines")
+                    : isMenu ? String(localized: "Stage Hunk") : String(localized: "Stage")
+                case .unstage: isPartial ? String(localized: "Unstage \(lines.count) Lines")
+                    : isMenu ? String(localized: "Unstage Hunk") : String(localized: "Unstage")
+                case .discard: isPartial ? String(localized: "Discard \(lines.count) Lines")
+                    : isMenu ? String(localized: "Discard Hunk") : String(localized: "Discard")
+                }
+            }
+            func action(_ operation: LineOperation) -> LineAction {
+                LineAction(title: title(operation), operation: operation, lines: lines, file: file)
+            }
+            return file.source == .staged ? [action(.unstage)]
+                : [action(.discard), action(.stage)]
+        }
+
+        /// 見出しのボタン。ハンクの中の行を選んでいれば、その行だけを対象にする
+        private func headerActions(_ row: Int, in table: NSTableView) -> [LineAction] {
+            guard perform != nil, let range = hunk(at: row), let file = file(at: row) else { return [] }
+            let selected = changedLines(table.selectedRowIndexes.filter(range.contains))
+            return actions(selected.isEmpty ? changedLines(range) : selected, of: file, isPartial: !selected.isEmpty)
+        }
+
+        /// 選んでいる行のうち、row と同じファイル（ステージ済みと未ステージは別）のもの
+        private func selectionActions(_ row: Int, in table: NSTableView) -> [LineAction] {
+            guard let target = file(at: row) else { return [] }
+            return actions(changedLines(table.selectedRowIndexes.filter { file(at: $0) == target }), of: target, isPartial: true)
+        }
+
+        func menu(for row: Int, in table: NSTableView) -> NSMenu? {
+            guard perform != nil, rows.indices.contains(row) else { return nil }
+            let actions = if table.selectedRowIndexes.contains(row) { selectionActions(row, in: table) }
+                else if let range = hunk(at: row), let file = file(at: row) {
+                    self.actions(changedLines(range), of: file, isPartial: false, isMenu: true)
+                } else { [LineAction]() }
+            guard !actions.isEmpty else { return nil }
+            let menu = NSMenu()
+            for action in actions.reversed() { menu.addItem(ActionMenuItem(action.title) { [perform] in perform?(action) }) }
+            return menu
+        }
+
+        /// Space：選んでいる行をステージする、または解除する
+        func performOnSelection(in table: NSTableView) -> Bool {
+            guard let row = table.selectedRowIndexes.first(where: { !changedLines([$0]).isEmpty }),
+                  let action = selectionActions(row, in: table).last else { return false }
+            perform?(action)
+            return true
+        }
+
+        func tableViewSelectionDidChange(_ notification: Notification) {
+            guard perform != nil, let table = notification.object as? NSTableView else { return }
+            table.enumerateAvailableRowViews { view, row in
+                if let cell = view.view(atColumn: 0) as? HunkCell { self.configure(cell, row, in: table) }
+            }
+        }
+
+        private func configure(_ cell: HunkCell, _ row: Int, in table: NSTableView) {
+            guard rows.indices.contains(row), case .line(let line) = rows[row] else { return }
+            cell.configure(line.text, actions: headerActions(row, in: table)) { [weak self] in self?.perform?($0) }
+        }
+
         func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
 
         func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool {
             if case .file = rows[row] { true } else { false }
         }
 
+        func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+            guard case .file = rows[row] else { return nil }
+            let view = FileHeaderRowView()
+            view.isFirst = row == 0
+            return view
+        }
+
         func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
-            if case .line = rows[row] { true } else { false }
+            if case .line(let line) = rows[row] { perform == nil || line.kind != .hunk } else { false }
         }
 
         func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
@@ -93,6 +196,7 @@ struct DetailTable: NSViewRepresentable {
             case .message(let commit): MessageCell.height(of: commit, width: tableView.bounds.width)
             case .summary: 32
             case .file: 32
+            case .line(let line) where line.kind == .hunk && perform != nil: HunkCell.height
             case .line(let line): DiffCell.height(of: line, width: tableView.bounds.width)
             case .image: 260
             case .note(let text): CGFloat(text.split(separator: "\n").count) * 18 + 20
@@ -105,9 +209,13 @@ struct DetailTable: NSViewRepresentable {
                 let cell = reuse(tableView, "message") { MessageCell() }
                 cell.configure(commit)
                 return cell
+            case .line(let line) where line.kind == .hunk && perform != nil:
+                let cell = reuse(tableView, "hunk") { HunkCell() }
+                configure(cell, row, in: tableView)
+                return cell
             case .line(let line):
                 let cell = reuse(tableView, "line") { DiffCell() }
-                cell.configure(line)
+                cell.configure(line, changed: InlineChange.range(at: row) { self.line(at: $0) })
                 return cell
             case .summary(let files, let added, let removed):
                 return host(tableView, "summary", SummaryRow(files: files, added: added, removed: removed))
@@ -119,6 +227,10 @@ struct DetailTable: NSViewRepresentable {
                 return host(tableView, "note", Text(text).font(.body).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(.horizontal, 14))
             }
+        }
+
+        private func line(at row: Int) -> DiffLine? {
+            if rows.indices.contains(row), case .line(let line) = rows[row] { line } else { nil }
         }
 
         private func reuse<T: NSView>(_ table: NSTableView, _ name: String, make: () -> T) -> T {
@@ -142,6 +254,12 @@ struct DetailTable: NSViewRepresentable {
 
 private final class CopyableTableView: PaneTableView, NSMenuItemValidation {
     var copyText: ((IndexSet) -> String)?
+    var menuForRow: ((Int, NSTableView) -> NSMenu?)?
+    var pressSpace: ((NSTableView) -> Bool)?
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        menuForRow?(row(at: convert(event.locationInWindow, from: nil)), self) ?? super.menu(for: event)
+    }
 
     // コミットメッセージの文字を、マウスで選べるようにする
     override func validateProposedFirstResponder(_ responder: NSResponder, for event: NSEvent?) -> Bool {
@@ -149,6 +267,7 @@ private final class CopyableTableView: PaneTableView, NSMenuItemValidation {
     }
     /// ↑↓ は読むためのスクロールに使う（⇧ と一緒なら行の選択）
     override func keyDown(with event: NSEvent) {
+        if event.charactersIgnoringModifiers == " ", pressSpace?(self) == true { return }
         let step: CGFloat? = switch event.specialKey {
         case .upArrow: -54
         case .downArrow: 54
@@ -245,6 +364,43 @@ private struct SummaryRow: View {
     }
 }
 
+/// ファイル見出しの行。上下の線を持つ。ペインの一番上に貼り付いている間は出さない。
+/// 上はウインドウのバーの線と、下は macOS が引く線と重なり、そこだけ太く見えてしまうため
+private final class FileHeaderRowView: NSTableRowView {
+    var isFirst = false { didSet { needsLayout = true } }
+    override var isFloating: Bool { didSet { needsLayout = true } }
+    private final class Line: NSView {
+        override func draw(_ dirtyRect: NSRect) {
+            NSColor.separatorColor.setFill()
+            bounds.fill()
+        }
+    }
+    private let top = Line(), bottom = Line()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        for line in [top, bottom] { addSubview(line) }
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    /// セルはあとから足されるので、線を一番手前に置き直す
+    override func didAddSubview(_ subview: NSView) {
+        super.didAddSubview(subview)
+        guard subview !== top, subview !== bottom else { return }
+        for line in [top, bottom] { addSubview(line, positioned: .above, relativeTo: nil) }
+    }
+    override func layout() {
+        super.layout()
+        top.frame = NSRect(x: 0, y: 0, width: bounds.width, height: 1)
+        bottom.frame = NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1)
+        top.isHidden = isFirst || isFloating
+        bottom.isHidden = isFloating
+    }
+    // 背景は FileHeaderRow が描く
+    override func drawBackground(in dirtyRect: NSRect) {}
+    override func drawSeparator(in dirtyRect: NSRect) {}
+}
+
 private struct FileHeaderRow: View {
     let file: FileChange
     let added: Int?, removed: Int?
@@ -259,8 +415,6 @@ private struct FileHeaderRow: View {
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .windowBackgroundColor))
-        .overlay(alignment: .top) { Divider() }
-        .overlay(alignment: .bottom) { Divider() }
     }
 }
 
@@ -307,12 +461,15 @@ private final class DiffCell: NSTableCellView {
     }()
 
     private var line: DiffLine?
+    /// 行の中で変わった部分
+    private var changed: NSRange?
 
     override var isFlipped: Bool { true }
     override var backgroundStyle: NSView.BackgroundStyle { didSet { needsDisplay = true } }
 
-    func configure(_ line: DiffLine) {
+    func configure(_ line: DiffLine, changed: NSRange?) {
         self.line = line
+        self.changed = changed
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
         setAccessibilityValue(line.kind == .added ? String(localized: "Added:") + " " + line.text : line.kind == .removed ? String(localized: "Deleted:") + " " + line.text : line.text)
@@ -350,7 +507,7 @@ private final class DiffCell: NSTableCellView {
         }
         let isInfo = line.kind == .hunk || line.kind == .note
         let color: NSColor = selected ? .alternateSelectedControlTextColor : (isInfo ? .secondaryLabelColor : .labelColor)
-        let numberColor: NSColor = selected ? color : .tertiaryLabelColor
+        let numberColor: NSColor = selected ? color : .secondaryLabelColor
         for (i, number) in [line.oldNumber, line.newNumber].enumerated() {
             guard let number else { continue }
             let text = "\(number)" as NSString
@@ -360,8 +517,12 @@ private final class DiffCell: NSTableCellView {
         }
         let x = Self.numberWidth * 2
         (mark as NSString).draw(at: NSPoint(x: x + 2, y: 1), withAttributes: [.font: Self.font, .foregroundColor: color])
-        (line.text as NSString).draw(
+        let text = NSMutableAttributedString(string: line.text, attributes: [.font: Self.font, .foregroundColor: color, .paragraphStyle: Self.wrapping])
+        if !selected, let changed, NSMaxRange(changed) <= text.length {
+            text.addAttribute(.backgroundColor, value: line.kind == .added ? Palette.addedText : Palette.removedText, range: changed)
+        }
+        text.draw(
             with: NSRect(x: x + Self.markWidth, y: 1, width: bounds.width - Self.gutter, height: bounds.height),
-            options: Self.options, attributes: [.font: Self.font, .foregroundColor: color, .paragraphStyle: Self.wrapping])
+            options: Self.options, context: nil)
     }
 }

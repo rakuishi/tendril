@@ -8,7 +8,7 @@ public struct GitClient: Sendable {
         runner = GitRunner(executable: executable)
     }
 
-    private static let diffOptions = ["--no-color", "--no-ext-diff", "--no-textconv", "--submodule=short", "-M"]
+    static let diffOptions = ["--no-color", "--no-ext-diff", "--no-textconv", "--submodule=short", "-M"]
     static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "gif", "webp", "heic", "tiff", "bmp", "ico", "icns"]
     static let maxPreviewBytes = 20_000_000
 
@@ -41,27 +41,6 @@ public struct GitClient: Sendable {
     public func stashes(in worktree: String) async throws -> [Stash] {
         Parsers.stashes(try await runner.run(
             ["stash", "list", "-z", "--no-show-signature", "--format=\(Parsers.stashFormat)"], in: worktree))
-    }
-
-    // MARK: ステージ（書き込み）
-
-    public func stage(_ files: [WorkingFile], in worktree: String) async throws {
-        try await updateIndex(["add", "-A"], files.compactMap(\.unstaged), in: worktree)
-    }
-
-    /// 作業ツリーの内容には触らず、ステージだけを取り消す。最初のコミットの前でも使える。
-    public func unstage(_ files: [WorkingFile], in worktree: String) async throws {
-        try await updateIndex(["reset", "-q"], files.compactMap(\.staged), in: worktree)
-    }
-
-    /// 渡すのは、操作で動かす側の変更だけにする。ステージ済みの名前変更の元のパスは、もうどこにも無く、git add が失敗する
-    private func updateIndex(_ command: [String], _ changes: [FileChange], in worktree: String) async throws {
-        // 名前の変更では、元のパスも一緒に操作する
-        let paths = Set(changes.flatMap { [$0.oldPath, $0.path].compactMap { $0 } })
-        // パスを渡さないと全ファイルが対象になるので、空なら何もしない
-        guard !paths.isEmpty else { return }
-        _ = try await runner.run(command + ["--pathspec-from-file=-", "--pathspec-file-nul"],
-                                 input: Data(paths.joined(separator: "\0").utf8), in: worktree)
     }
 
     // MARK: 履歴

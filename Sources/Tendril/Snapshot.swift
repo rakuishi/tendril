@@ -22,7 +22,7 @@ enum Snapshot {
                 model.setStaged(true, model.files); model.setStaged(false, model.files.filter { $0.change.kind == .untracked })
                 await wait()
                 save(dir + "/1b-staged.png")
-                model.toggleSelectedFile(); await wait()
+                model.toggleSelectedFiles(); await wait()
                 save(dir + "/1c-toggled.png")
             }
             // "down right ..." を実際のキー入力として送り、1 回ごとに状態を出す
@@ -43,10 +43,10 @@ enum Snapshot {
                         }
                         let scroll = PaneController.current?.table(inPane: 3)?.enclosingScrollView?.contentView.bounds.minY ?? 0
                         print("長押し 20 回：④の位置 \(scroll) \(clock.now - start)（理想 0.6 秒） 最長 \(worst) 通った行 \(seen.count)")
-                    } else { send(key) }
+                    } else if !act(key) { send(key) }
                     try? await Task.sleep(for: .milliseconds(500))
                     print(key.padding(toLength: 8, withPad: " ", startingAt: 0), state())
-                    if key == "shot" { save(dir + "/keys.png") }
+                    if key.hasPrefix("shot") { save(dir + "/" + (key == "shot" ? "keys" : String(key.dropFirst(5))) + ".png") }
                 }
                 exit(0)
             }
@@ -68,12 +68,55 @@ enum Snapshot {
         }
     }
 
+    /// キー以外の操作。type=文字、press=④のボタン名、lines=④で選ぶ行（3-4）、amend、commit、discard、ok（確認に答える）
+    private static func act(_ name: String) -> Bool {
+        let model = AppModel.shared
+        let parts = name.split(separator: "=", maxSplits: 1).map(String.init)
+        guard let window = NSApp.windows.first(where: { $0.frame.width > 800 }) else { return false }
+        func find<T: NSView>(_ type: T.Type, in view: NSView?, _ matches: @escaping (T) -> Bool) -> T? {
+            guard let view else { return nil }
+            if let found = view as? T, matches(found) { return found }
+            return view.subviews.lazy.compactMap { find(type, in: $0, matches) }.first
+        }
+        switch parts[0] {
+        case "type":
+            // 入力欄にいなければ、件名から始める
+            if !(window.firstResponder is MessageTextView) { PaneController.current?.focusMessage(.subject) }
+            guard let editor = window.firstResponder as? NSTextView else { return false }
+            editor.insertText(parts[1].replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "\\n", with: "\n"), replacementRange: editor.selectedRange())
+        case "command": // 入力欄に改行などの操作を送る（キーと同じ経路）
+            guard let editor = window.firstResponder as? NSTextView else { return true }
+            editor.doCommand(by: Selector(parts[1] + ":"))
+        case "press":
+            guard let button = find(NSButton.self, in: PaneController.current?.table(inPane: 3), { $0.title == parts[1].replacingOccurrences(of: "_", with: " ") }) else {
+                print("ボタンがありません：\(parts[1])"); return true
+            }
+            button.performClick(nil)
+        case "lines":
+            let range = parts[1].split(separator: "-").compactMap { Int($0) }
+            PaneController.current?.table(inPane: 3)?.selectRowIndexes(IndexSet(range[0]...range[1]), byExtendingSelection: false)
+        case "scroll": // ④を下へ送る
+            let table = PaneController.current?.table(inPane: 3)
+            table?.scroll(NSPoint(x: 0, y: Double(parts[1]) ?? 0))
+        case "amend": model.setAmending(!model.isAmending)
+        case "commit": model.commitStaged()
+        case "discard": model.confirmDiscard(model.selectedFiles)
+        case "ok":
+            let action = model.confirmation?.action
+            model.confirmation = nil
+            action?()
+        default: return false
+        }
+        return true
+    }
+
     private static func state() -> String {
         let responder = NSApp.windows.first { $0.frame.width > 800 }?.firstResponder as? NSView
         let pane = PaneController.current?.splitViewItems.firstIndex { responder?.isDescendant(of: $0.viewController.view) == true }
         let model = AppModel.shared
         let staged = model.files.map { $0.changes.count == 2 ? "−" : $0.staged != nil ? "✓" : "□" }.joined()
-        return "ペイン\(pane.map { "\($0 + 1)" } ?? "?") 場所=\(model.worktree?.title ?? "") 項目=\(model.sidebarItem) 見出し=\(PaneFocus.shared.cursors) コミット=\(model.commit?.subject ?? "") ファイル=\(model.filePath ?? "") \(staged)"
+        let field = (responder as? MessageTextView).map { "\($0.field)" } ?? ""
+        return "ペイン\(pane.map { "\($0 + 1)" } ?? "?")\(field) 選択\(model.selectedPaths.count) 場所=\(model.worktree?.title ?? "") 項目=\(model.sidebarItem) 見出し=\(PaneFocus.shared.cursors) コミット=\(model.commit?.subject ?? "") ファイル=\(model.filePath ?? "") \(staged) 入力=\(model.commitMessage.debugDescription) amend=\(model.isAmending) HEAD=\(model.status.head?.prefix(7) ?? "なし") 通知=\(model.toast ?? "") 確認=\(model.confirmation?.title ?? "") エラー=\(model.errorMessage ?? "")"
     }
 
     private static func send(_ name: String, isRepeat: Bool = false, releases: Bool = true) {
@@ -90,12 +133,27 @@ enum Snapshot {
         } else if name == "return" { (text, code) = ("\r", 36)
         } else if name == "all" {
             (text, code, flags) = ("a", 0, .command)
+        } else if name == "undo" { (text, code, flags) = ("z", 6, .command)
+        } else if name == "redo" { (text, code, flags) = ("Z", 6, [.command, .shift])
+        } else if name == "cmd-return" { (text, code, flags) = ("\r", 36, .command)
+        } else if name == "cmd4" { (text, code, flags) = ("4", 21, .command)
         } else if name == "cmd1" { (text, code, flags) = ("1", 18, .command)
         } else { return }
         for type in releases ? [NSEvent.EventType.keyDown, .keyUp] : [.keyDown] {
+            // ⌘ と組み合わせるキーは、実際のキーボードと同じ文字になるよう CGEvent から作る
+            if flags.contains(.command), type == .keyDown, let key = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true) {
+                key.flags = flags.contains(.shift) ? [.maskCommand, .maskShift] : .maskCommand
+                if let event = NSEvent(cgEvent: key) {
+                    let handled = window.performKeyEquivalent(with: event) || NSApp.mainMenu?.performKeyEquivalent(with: event) == true
+                    if !handled { print("キーが届きません：\(name) \(event.charactersIgnoringModifiers ?? "")") }
+                    continue
+                }
+            }
             if let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
                                             windowNumber: window.windowNumber, context: nil, characters: text,
-                                            charactersIgnoringModifiers: text, isARepeat: isRepeat && type == .keyDown, keyCode: code) { NSApp.sendEvent(event) }
+                                            charactersIgnoringModifiers: text, isARepeat: isRepeat && type == .keyDown, keyCode: code) {
+                NSApp.sendEvent(event)
+            }
         }
     }
 

@@ -307,7 +307,7 @@ enum Parsers {
         return .message(String(localized: "No diff to display", bundle: #bundle))
     }
 
-    private static func hunkHeader(_ text: String) -> (Int, Int, Int, Int)? {
+    static func hunkHeader(_ text: String) -> (Int, Int, Int, Int)? {
         let parts = text.split(separator: " ")
         guard parts.count >= 4, parts[1].hasPrefix("-"), parts[2].hasPrefix("+") else { return nil }
         func range(_ s: Substring) -> (Int, Int)? {

@@ -31,7 +31,11 @@ public struct GitRunner: Sendable {
     private static let environment: [String: String] = {
         // 起動元の GIT_DIR などに影響されないよう、GIT_ で始まる変数は引き継がない
         var env = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("GIT_") }
-        env["LC_ALL"] = "C"
+        // メッセージは英語にそろえ、フックの中では日本語も扱えるようにする
+        env["LC_ALL"] = "en_US.UTF-8"
+        // 画面から起動すると PATH が短く、フックが使うコマンドが見つからないので補う
+        env["PATH"] = [env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin", "/opt/homebrew/bin", "/usr/local/bin",
+                       NSHomeDirectory() + "/.local/bin"].joined(separator: ":")
         env["GIT_OPTIONAL_LOCKS"] = "0"     // status が index を書き換えないようにする
         env["GIT_TERMINAL_PROMPT"] = "0"
         env["GIT_LITERAL_PATHSPECS"] = "1"  // ファイル名の * や : を記号として扱わない

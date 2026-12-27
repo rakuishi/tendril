@@ -1,4 +1,5 @@
 import SwiftUI
+import TendrilCore
 
 @main
 struct TendrilApp: App {
@@ -11,6 +12,10 @@ struct TendrilApp: App {
         }
         .defaultSize(width: 1360, height: 820)
         .commands {
+            CommandGroup(replacing: .undoRedo) {
+                Button("Undo") { model.undoFromMenu(.undo) }.keyboardShortcut("z")
+                Button("Redo") { model.undoFromMenu(.redo) }.keyboardShortcut("z", modifiers: [.command, .shift])
+            }
             CommandGroup(after: .toolbar) {
                 Button("Reload") { model.rescan() }.keyboardShortcut("r")
                 Divider()
@@ -34,7 +39,7 @@ struct TendrilApp: App {
                     ForEach(RepositoryOrder.allCases, id: \.self) { Text($0.title) }
                 }
                 Divider()
-                Button("Stage / Unstage All (⌘A)") { model.toggleAllFiles() }
+                Button("Stage / Unstage All") { model.toggleAllFiles() }
             }
         }
         Settings { SettingsView().environment(model) }
@@ -62,6 +67,8 @@ struct MainView: View {
     var body: some View {
         PaneSplitView(model: model)
             .ignoresSafeArea(edges: .bottom)
+            // 上のバーと中身が同じ色で続いて見えるので、境目に線を引く
+            .overlay(alignment: .top) { Divider() }
             .frame(minWidth: 900, minHeight: 480)
             .navigationTitle(model.repository?.name ?? "Tendril")
             .navigationSubtitle(model.worktree?.title ?? "")
@@ -72,9 +79,26 @@ struct MainView: View {
                 }
             }
             .alert("Something Went Wrong", isPresented: Binding(
-                get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+                get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil; model.errorOffersTerminal = false } })) {
                 Button("OK") {}
+                if model.errorOffersTerminal, let path = model.worktreePath {
+                    Button("Open in Terminal") { model.open(path, with: model.terminalApp) }
+                }
             } message: { Text(model.errorMessage ?? "") }
+            .alert(model.confirmation?.title ?? "", isPresented: Binding(
+                get: { model.confirmation != nil }, set: { if !$0 { model.confirmation = nil } }), presenting: model.confirmation) { item in
+                Button(item.button, role: .destructive, action: item.action)
+                Button("Cancel", role: .cancel) {}
+            } message: { Text($0.message) }
+            .overlay(alignment: .bottom) {
+                if let toast = model.toast {
+                    Text(toast).font(.callout).padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(.regularMaterial, in: Capsule())
+                        .overlay { Capsule().strokeBorder(.separator) }
+                        .padding(.bottom, 20).allowsHitTesting(false).transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: model.toast)
     }
 }
 
