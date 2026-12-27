@@ -1,7 +1,7 @@
 import SwiftUI
 import TendrilCore
 
-/// ③ 履歴。Working Copy を選んでいるときは変更ファイルの一覧
+/// ③ 履歴。Changes を選んでいるときは変更ファイルの一覧
 struct HistoryPane: View {
     @Environment(AppModel.self) private var model
 
@@ -11,8 +11,8 @@ struct HistoryPane: View {
     var body: some View {
         if model.worktree == nil {
             EmptyLabel(String(localized: "Select a workspace"))
-        } else if model.sidebarItem == .workingCopy {
-            WorkingCopyList()
+        } else if model.sidebarItem == .changes {
+            ChangesList()
         } else {
             CommitTable(commits: model.commits, graph: model.graph, remoteOnly: model.remoteOnly, labels: model.refs.labels, selection: model.commitSHA,
                         avatarVersion: AvatarStore.shared.version, canDrag: canDrag,
@@ -24,7 +24,7 @@ struct HistoryPane: View {
 }
 
 /// 変更ファイルの一覧。チェックが入っているものが、次のコミットに入る（ステージ済み）
-private struct WorkingCopyList: View {
+private struct ChangesList: View {
     @Environment(AppModel.self) private var model
     @Environment(\.sidebarRowSize) private var rowSize
 

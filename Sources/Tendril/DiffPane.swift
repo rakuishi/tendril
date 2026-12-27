@@ -1,12 +1,12 @@
 import SwiftUI
 import TendrilCore
 
-/// ④ コミットの内容（メッセージ・まとめ・全ファイルの差分）。Working Copy では選んだファイルの差分
+/// ④ コミットの内容（メッセージ・まとめ・全ファイルの差分）。Changes では選んだファイルの差分
 struct DiffPane: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if model.sidebarItem == .workingCopy {
+        if model.sidebarItem == .changes {
             if let file = model.file {
                 DetailTable(rows: workingCopyRows(), contentID: file.path) { model.perform($0) }
             } else {

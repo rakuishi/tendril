@@ -3,7 +3,7 @@ import Observation
 import TendrilCore
 
 enum SidebarItem: Hashable {
-    case workingCopy
+    case changes
     case stash(String)
     /// refs/heads/... や refs/remotes/... の正式名。detached のときは HEAD
     case ref(String)
@@ -67,7 +67,7 @@ final class AppModel {
     // ② サイドバー
     private(set) var refs = RefSnapshot()
     private(set) var stashes: [Stash] = []
-    private(set) var sidebarItem: SidebarItem = .workingCopy
+    private(set) var sidebarItem: SidebarItem = .changes
 
     // ③ 履歴
     private(set) var commits: [Commit] = []
@@ -81,7 +81,7 @@ final class AppModel {
     // ④ コミット全体の差分。読み込み中は nil
     private(set) var details: [FileDiffEntry]?
 
-    // ③④ Working Copy の変更ファイルと、選んだファイルの差分
+    // ③④ Changes の変更ファイルと、選んだファイルの差分
     private(set) var files: [WorkingFile] = []
     /// ④に差分を出しているファイル
     private(set) var filePath: String?
@@ -226,7 +226,7 @@ final class AppModel {
         needsRefresh = false
         branchToReveal = nil
         sidebarSettler.cancel()
-        refs = RefSnapshot(); stashes = []; sidebarItem = .workingCopy
+        refs = RefSnapshot(); stashes = []; sidebarItem = .changes
         clearHistory()
     }
 
@@ -289,15 +289,15 @@ final class AppModel {
             select(sidebar: .ref(branch.refName))
         }
         let exists = switch sidebarItem {
-        case .workingCopy: true
+        case .changes: true
         case .stash(let sha): stashes.contains { $0.sha == sha }
         case .ref(let ref): ref == "HEAD" ? status.branch == nil : (refs.locals + refs.remotes).contains { $0.refName == ref }
         }
         if !exists {
             PaneController.current?.leaveHistory()
-            select(sidebar: .workingCopy)
-        } else if sidebarItem == .workingCopy {
-            showWorkingCopy()
+            select(sidebar: .changes)
+        } else if sidebarItem == .changes {
+            showChanges()
         } else if historyChanged {
             loadHistory()
         }
@@ -329,7 +329,7 @@ final class AppModel {
         sidebarItem = item
         clearHistory()
         sidebarSettler.run { [self] in
-            if item == .workingCopy { showWorkingCopy() } else { loadHistory() }
+            if item == .changes { showChanges() } else { loadHistory() }
         }
     }
 
@@ -339,7 +339,7 @@ final class AppModel {
         loadHistory()
     }
 
-    private func showWorkingCopy() {
+    private func showChanges() {
         setFiles(status.files)
     }
 
@@ -349,7 +349,7 @@ final class AppModel {
         let tip: String?
         var upstream: String?
         switch sidebarItem {
-        case .workingCopy: return
+        case .changes: return
         case .stash(let sha): (scope, tip) = (.stash(sha), sha)
         case .ref(let ref):
             if let branch = refs.locals.first(where: { $0.refName == ref }), branch.behind > 0 {

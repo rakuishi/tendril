@@ -1,7 +1,7 @@
 import SwiftUI
 import TendrilCore
 
-/// ② Working Copy / Branches / リモート / Stashes
+/// ② Changes / Branches / リモート / Stashes
 struct SidebarList: View {
     @Environment(AppModel.self) private var model
 
@@ -39,7 +39,7 @@ struct SidebarList: View {
         func section(_ key: String, closesOnLeft: Bool = false, _ children: () -> [Node]) -> [Node] {
             [.header(key, isOpen: isOpen(key), closesOnLeft: closesOnLeft)] + (isOpen(key) ? children() : [])
         }
-        var result: [Node] = [.item(.workingCopy)]
+        var result: [Node] = [.item(.changes)]
         if !model.stashes.isEmpty {
             result += section("stashes", closesOnLeft: true) { model.stashes.map { .item(.stash($0.sha), parent: "stashes") } }
         }
@@ -67,7 +67,7 @@ struct SidebarList: View {
                       onSelect: { model.select(sidebar: $0) },
                       onReturn: { model.activate($0) }) {
             if model.worktree != nil {
-                row(.workingCopy, icon: "git.changes", title: "Working Copy") {
+                row(.changes, icon: "git.changes", title: "Changes") {
                     let count = model.status.changedFileCount
                     if count > 0 { Text(verbatim: "\(count)")}
                 }

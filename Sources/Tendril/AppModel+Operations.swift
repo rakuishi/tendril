@@ -61,7 +61,7 @@ extension AppModel {
     func toggleSelectedFiles() { toggle(selectedFiles) }
 
     func toggleAllFiles() {
-        if sidebarItem == .workingCopy { toggle(files) }
+        if sidebarItem == .changes { toggle(files) }
     }
 
     /// すべてステージ済みなら解除し、そうでなければすべてステージする
@@ -222,7 +222,7 @@ extension AppModel {
                 return reportFailure(String(localized: "Couldn’t apply the stash. Your files and the stash were not changed."), error)
             }
             // 戻した変更が見えるようにする
-            if worktreePath == path { select(sidebar: .workingCopy) }
+            if worktreePath == path { select(sidebar: .changes) }
             show(toast: String(localized: "Applied the stash"))
         }
     }

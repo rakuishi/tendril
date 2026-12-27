@@ -94,7 +94,7 @@ final class PaneController: NSSplitViewController {
 
     /// ⌘A：文字の入力中と④では普通の「すべてを選択」、それ以外では③のファイルをすべて選ぶ
     fileprivate func handleSelectAll() -> Bool {
-        guard AppModel.shared.sidebarItem == .workingCopy, let responder = view.window?.firstResponder,
+        guard AppModel.shared.sidebarItem == .changes, let responder = view.window?.firstResponder,
               !(responder is NSText) else { return false }
         if let focused = responder as? NSView, focused.isDescendant(of: splitViewItems[3].viewController.view) { return false }
         AppModel.shared.select(files: Set(AppModel.shared.files.map(\.path)))

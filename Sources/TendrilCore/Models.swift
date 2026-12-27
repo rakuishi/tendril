@@ -56,7 +56,7 @@ public struct WorkingStatus: Equatable, Sendable {
     public var isDirty: Bool { !staged.isEmpty || !unstaged.isEmpty }
 }
 
-/// Working Copy の 1 ファイル。ステージ済みと未ステージの変更をまとめて扱う。
+/// Changes の 1 ファイル。ステージ済みと未ステージの変更をまとめて扱う。
 public struct WorkingFile: Identifiable, Hashable, Sendable {
     public let path: String
     public let staged: FileChange?

@@ -2,7 +2,7 @@ import Observation
 import SwiftUI
 import TendrilCore
 
-/// ①②と、③の Working Copy で共通の寸法。システム設定の「サイドバーのアイコンサイズ」（小・中・大）に合わせる。
+/// ①②と、③の Changes で共通の寸法。システム設定の「サイドバーのアイコンサイズ」（小・中・大）に合わせる。
 struct SidebarMetrics {
     let rowHeight: CGFloat
     /// 2 行の行の高さ
