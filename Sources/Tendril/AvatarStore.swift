@@ -36,7 +36,12 @@ final class AvatarStore {
     }
 
     func image(for email: String) -> NSImage? {
-        guard isEnabled, let base = urls[email.lowercased()] ?? GitHubAvatars.url(forNoreply: email) else { return nil }
+        guard let base = urls[email.lowercased()] ?? GitHubAvatars.url(forNoreply: email) else { return nil }
+        return image(at: base)
+    }
+
+    func image(at base: URL) -> NSImage? {
+        guard isEnabled else { return nil }
         if let image = images[base] { return image }
         if requested.insert(base).inserted { download(base) }
         return nil

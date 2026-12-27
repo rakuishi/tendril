@@ -115,6 +115,11 @@ final class AppModel {
     /// リポジトリごとの PR（PullRequestBadge.swift）
     var pullRequests: [String: [PullRequest]] = [:]
     @ObservationIgnored var pullRequestLoads: [String: (date: ContinuousClock.Instant, task: Task<Void, Never>)] = [:]
+    /// gh でログインしている GitHub のアカウント（AccountFooter.swift）
+    var account: GitHubAccount?
+    /// ログインしていないと確かめられたとき。まだわからない間は false
+    var isSignedOut = false
+    @ObservationIgnored var accountLoad: ContinuousClock.Instant?
     @ObservationIgnored var toastTask: Task<Void, Never>?
     @ObservationIgnored var undoHistories: [String: UndoHistory] = [:]
     @ObservationIgnored var operationTask: Task<Void, Never>?

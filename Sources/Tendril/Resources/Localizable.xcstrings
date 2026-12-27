@@ -2694,6 +2694,46 @@
           }
         }
       }
+    },
+    "Signed in to GitHub as %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub に '%@' でログイン中"
+          }
+        }
+      }
+    },
+    "Not signed in to GitHub" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub に未ログイン"
+          }
+        }
+      }
+    },
+    "To show pull requests, run “gh auth login” in Terminal." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR を表示するには、ターミナルで「gh auth login」を実行してください。"
+          }
+        }
+      }
+    },
+    "gh was not found. Install it, or set its path in Settings." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh が見つかりません。インストールするか、設定で場所を指定してください。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

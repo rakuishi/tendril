@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate()
         AppModel.shared.rescan()
         AppModel.shared.startBackgroundFetch()
+        AppModel.shared.loadAccount()
         // 途中でやめたドラッグの中身を、次のドラッグに持ち越さない
         NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
             AppModel.shared.dragged = nil
@@ -65,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func applicationWillBecomeActive(_ notification: Notification) {
         if !AppModel.shared.repositories.isEmpty { AppModel.shared.rescan() }
+        AppModel.shared.loadAccount()
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }

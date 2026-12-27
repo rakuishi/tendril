@@ -10,6 +10,13 @@ struct WorkspaceList: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            list
+            AccountFooter()
+        }
+    }
+
+    private var list: some View {
         SidebarScroll(pane: 0, nodes: { nodes }, selection: { model.worktreePath }, collapsed: .constant([]),
                       onSelect: { model.select(worktree: $0) }) {
             ForEach(model.visibleRepositories) { repo in
