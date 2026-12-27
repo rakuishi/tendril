@@ -25,6 +25,8 @@ public enum PullResult: Sendable, Equatable {
     case upToDate, updated
     /// 取り込みは終わったが、退避した変更を戻すときに競合した。変更はスタッシュにも残っている
     case changesConflicted
+    /// 上流にあるのは、手元で書き換える前のコミットだけ。取り込まずに止めた
+    case rewritten(PushTarget)
 }
 
 public enum PushResult: Sendable {
@@ -49,14 +51,32 @@ extension GitClient {
     }
 
     /// 取り込んでから、自分のコミットをその上に載せ直す（git pull --rebase と同じ）。
-    /// 途中で止まったときは、その状態のまま失敗する。続きはターミナルで行う
-    public func pull(in worktree: String) async throws -> PullResult {
+    /// 途中で止まったときは、その状態のまま失敗する。続きはターミナルで行う。
+    /// 書き換える前のコミットを取り込もうとしているときは、evenIfRewritten でなければ止める
+    public func pull(evenIfRewritten: Bool = false, in worktree: String) async throws -> PullResult {
         // 変更を退避するときに、マージの途中の状態が消えてしまう
         try await checkNoOperationInProgress(in: worktree)
         try await fetch(in: worktree)
         try Task.checkCancellation()
+        if !evenIfRewritten, let target = await rewrittenTarget(in: worktree) { return .rewritten(target) }
+        try Task.checkCancellation()
         // 載せ直しの途中で止めると中途半端な状態が残るので、ここからは中止を受け付けない
         return try await Task { try await rebaseOntoUpstream(in: worktree) }.value
+    }
+
+    /// Amend や Rebase で書き換えたあと、まだ送っていないときの送り先。
+    /// 上流の先端が、前は今のブランチに入っていて今は無いなら、ほかの人の変更は含まれていない
+    private func rewrittenTarget(in worktree: String) async -> PushTarget? {
+        func isAncestor(_ a: String, _ b: String) async -> Bool {
+            (try? await runner.run(["merge-base", "--is-ancestor", a, b], in: worktree)) != nil
+        }
+        guard let upstream = try? await line(["rev-parse", "-q", "--verify", "@{upstream}"], in: worktree),
+              await !isAncestor(upstream, "HEAD"), await !isAncestor("HEAD", upstream), await hasIncluded(upstream, in: worktree),
+              let target = try? await pushTarget(in: worktree),
+              // 別のブランチに送る設定なら、上流を上書きする話にはならない
+              (try? await line(["rev-parse", "--symbolic-full-name", "@{upstream}"], in: worktree)) == target.trackingRef
+        else { return nil }
+        return target
     }
 
     private func rebaseOntoUpstream(in worktree: String) async throws -> PullResult {
@@ -66,7 +86,7 @@ extension GitClient {
             _ = try await runner.run(["rebase", "-q", "--autostash"], in: worktree)
         } catch let error as GitError {
             guard await isOperationInProgress(in: worktree) else { throw error }
-            throw OperationError(String(localized: "The rebase stopped because of conflicts. Fix the files, then run “git rebase --continue” in Terminal. To go back, run “git rebase --abort”.", bundle: #bundle))
+            throw OperationError(String(localized: "The rebase stopped because of conflicts. Fix the files, then run “git rebase --continue” in Terminal. To go back, click Abort at the top of the sidebar.", bundle: #bundle))
         }
         // 退避した変更を戻せなかったとき、git は成功として終わり、スタッシュに残す
         if try await stashes(in: worktree).first?.sha != stash, try await !status(in: worktree).unstaged.filter({ $0.kind == .conflicted }).isEmpty {

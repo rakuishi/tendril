@@ -89,6 +89,7 @@ struct MainView: View {
             .alert(model.confirmation?.title ?? "", isPresented: Binding(
                 get: { model.confirmation != nil }, set: { if !$0 { model.confirmation = nil } }), presenting: model.confirmation) { item in
                 Button(item.button, role: .destructive, action: item.action)
+                if let alternative = item.alternative { Button(alternative.button, action: alternative.action) }
                 Button("Cancel", role: .cancel) {}
             } message: { Text($0.message) }
             .alert("Stash Changes", isPresented: Bindable(model).isNamingStash) {

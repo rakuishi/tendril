@@ -88,6 +88,75 @@ import Testing
         #expect(try await client.stashes(in: u.repo).isEmpty)
     }
 
+    // MARK: Rebase から抜ける
+
+    @Test func abortGoesBackAndWarnsOnlyWhenWorkIsLost() async throws {
+        let s = try sandbox()
+        try theyPush(s, "b.txt", "theirs\n"); try s.write("b.txt", "mine\n"); try s.commit("mine"); try s.write("m.txt", "m\n"); try s.commit("mine2")
+        try s.write("a.txt", "editing\n"); try s.write("new.txt", "n\n")
+        let before = try head(s)
+        #expect(try await client.status(in: s.repo).rebase == nil)
+        await #expect(throws: OperationError.self) { try await client.pull(in: s.repo) }
+        let status = try await client.status(in: s.repo)
+        #expect(status.rebase == RebaseState(branch: "main", step: 1, total: 2) && status.conflictCount == 1)
+        // 触っていなければ確認はいらない。関係のない新しいファイルは残る
+        #expect(await !client.abortLosesWork(in: s.repo))
+        // 直しかけ、直してステージ済み、続けたあとは、確認がいる
+        let conflicted = try #require(read(s, "b.txt"))
+        try s.write("b.txt", "fixed\n")
+        #expect(await client.abortLosesWork(in: s.repo))
+        try s.git("add", "b.txt")
+        #expect(await client.abortLosesWork(in: s.repo))
+        #expect(conflicted.contains("<<<<<<<"))
+        try await client.abortRebase(in: s.repo)
+        #expect(try head(s) == before && s.git("symbolic-ref", "--short", "HEAD") == "main")
+        #expect(read(s, "b.txt") == "mine\n" && read(s, "a.txt") == "editing\n" && read(s, "new.txt") == "n\n")
+        #expect(try await client.stashes(in: s.repo).isEmpty)
+        #expect(try await client.status(in: s.repo).rebase == nil)
+    }
+
+    @Test func abortWarnsAfterEarlierCommitsOrOverwrittenFiles() async throws {
+        // 2 つ目で止まったとき：1 つ目を手で直したかもしれない
+        let s = try sandbox()
+        try theyPush(s, "b.txt", "theirs\n"); try s.write("m.txt", "m\n"); try s.commit("mine"); try s.write("b.txt", "mine\n"); try s.commit("mine2")
+        await #expect(throws: OperationError.self) { try await client.pull(in: s.repo) }
+        #expect(try await client.status(in: s.repo).rebase?.step == 2)
+        #expect(await client.abortLosesWork(in: s.repo))
+        // 元のブランチにあるファイルと同じ名前で、新しく作ったファイル
+        let t = try sandbox()
+        try theyPush(t, "b.txt", "theirs\n"); try t.write("b.txt", "mine\n"); try t.commit("mine"); try t.write("later.txt", "1\n"); try t.commit("mine2")
+        await #expect(throws: OperationError.self) { try await client.pull(in: t.repo) }
+        #expect(await !client.abortLosesWork(in: t.repo))
+        try t.write("later.txt", "new\n")
+        #expect(await client.abortLosesWork(in: t.repo))
+    }
+
+    /// 書き換えたあとの Pull は止める。ほかの人の変更があるときと、巻き戻しただけのときは、ふつうに取り込む
+    @Test func pullStopsAfterRewriting() async throws {
+        let s = try sandbox()
+        try s.write("b.txt", "2\n"); try s.commit("second"); _ = try await push(s)
+        let old = try head(s)
+        try s.write("b.txt", "3\n"); try s.git("add", "-A"); try s.git("commit", "-q", "--amend", "-m", "amended")
+        let new = try head(s)
+        guard case .rewritten(let target) = try await client.pull(in: s.repo) else { Issue.record("止まるはず"); return }
+        #expect(target.name == "origin/main")
+        #expect(try head(s) == new && remote(s) == old)
+        await #expect(throws: OperationError.self) { try await client.pull(evenIfRewritten: true, in: s.repo) }
+        try await client.abortRebase(in: s.repo)
+        guard case .forced = try await push(s, force: true) else { Issue.record("記録されない"); return }
+        #expect(try await client.pull(in: s.repo) == .upToDate)
+        // 巻き戻しただけ
+        try s.git("reset", "-q", "--hard", "HEAD~1")
+        #expect(try await client.pull(in: s.repo) == .updated)
+        #expect(try head(s) == new)
+        // 書き換えたあとに、ほかの人が続きを送っていた
+        try s.git("fetch", "-q", at: s.root + "/you"); try s.git("reset", "-q", "--hard", "origin/main", at: s.root + "/you")
+        try theyPush(s, "c.txt", "c\n")
+        try s.git("commit", "-q", "--amend", "-m", "again")
+        #expect(try await client.pull(in: s.repo) == .updated)
+        #expect(read(s, "c.txt") == "c\n")
+    }
+
     @Test func pullRefusesDuringMerge() async throws {
         let s = try sandbox()
         try s.git("switch", "-q", "-c", "side"); try s.write("side.txt", "s\n"); try s.commit("side")

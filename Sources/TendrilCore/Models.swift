@@ -47,10 +47,12 @@ public struct WorkingStatus: Equatable, Sendable {
     public var behind = 0
     public var staged: [FileChange] = []
     public var unstaged: [FileChange] = []
+    public var rebase: RebaseState?
 
     public init() {}
 
     public var changedFileCount: Int { Set((staged + unstaged).map(\.path)).count }
+    public var conflictCount: Int { unstaged.count { $0.kind == .conflicted } }
     public var isDirty: Bool { !staged.isEmpty || !unstaged.isEmpty }
 }
 

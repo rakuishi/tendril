@@ -58,8 +58,15 @@ struct SidebarList: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            if let rebase = model.status.rebase { RebaseBanner(rebase: rebase, conflicts: model.status.conflictCount) { model.abortRebase() } }
+            list
+        }
+    }
+
+    private var list: some View {
         @Bindable var model = model
-        SidebarScroll(pane: 1, nodes: { nodes }, selection: { model.sidebarItem }, collapsed: $model.collapsedSections,
+        return SidebarScroll(pane: 1, nodes: { nodes }, selection: { model.sidebarItem }, collapsed: $model.collapsedSections,
                       onSelect: { model.select(sidebar: $0) },
                       onReturn: { if case .ref(let ref) = $0 { model.jumpToWorktree(of: ref) } }) {
             if model.worktree != nil {
@@ -159,5 +166,41 @@ struct SidebarList: View {
                 NSPasteboard.general.setString(branch.name, forType: .string)
             }
         }
+    }
+}
+
+/// Rebase が途中で止まっている間、一覧の上に出す。どのコミットを見ていても、抜け出せるようにする
+private struct RebaseBanner: View {
+    let rebase: RebaseState
+    let conflicts: Int
+    let onAbort: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).fontWeight(.medium)
+                    Group {
+                        if conflicts > 0 { Text("\(conflicts) conflicted files") }
+                        else { Text("No conflicts left. To continue, run “git rebase --continue” in Terminal.") }
+                    }
+                    .font(.subheadline).foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Button(action: onAbort) { Text(verbatim: "Abort").frame(maxWidth: .infinity) }
+                .help("Go back to before the rebase")
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.yellow.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        .padding([.horizontal, .top], 8)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var title: String {
+        let name = rebase.branch.map { String(localized: "Rebasing \($0)") } ?? String(localized: "Rebasing")
+        return rebase.total > 0 ? "\(name) (\(rebase.step)/\(rebase.total))" : name
     }
 }

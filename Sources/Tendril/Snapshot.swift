@@ -113,6 +113,11 @@ enum Snapshot {
         case "push": model.push(force: false)
         case "force-push": model.push(force: true)
         case "stop": model.stopRemoteAction()
+        case "abort": model.abortRebase()
+        case "other": // 確認の、もう 1 つのボタン
+            let action = model.confirmation?.alternative?.action
+            model.confirmation = nil
+            action?()
         case "ok":
             let action = model.confirmation?.action
             model.confirmation = nil
@@ -128,7 +133,7 @@ enum Snapshot {
         let model = AppModel.shared
         let staged = model.files.map { $0.changes.count == 2 ? "−" : $0.staged != nil ? "✓" : "□" }.joined()
         let field = (responder as? MessageTextView).map { "\($0.field)" } ?? ""
-        return "ペイン\(pane.map { "\($0 + 1)" } ?? "?")\(field) 選択\(model.selectedPaths.count) 場所=\(model.worktree?.title ?? "") 項目=\(model.sidebarItem) 見出し=\(PaneFocus.shared.cursors) コミット=\(model.commit?.subject ?? "") ファイル=\(model.filePath ?? "") \(staged) 入力=\(model.commitMessage.debugDescription) amend=\(model.isAmending) HEAD=\(model.status.head?.prefix(7) ?? "なし") ↑\(model.status.ahead)↓\(model.status.behind) 上流=\(model.status.upstream ?? "なし") 実行中=\(model.remoteAction.map { "\($0)" } ?? "") スタッシュ=\(model.stashes.map(\.message)) 通知=\(model.toast ?? "") 確認=\(model.confirmation?.title ?? "") エラー=\(model.errorMessage ?? "")"
+        return "ペイン\(pane.map { "\($0 + 1)" } ?? "?")\(field) 選択\(model.selectedPaths.count) 場所=\(model.worktree?.title ?? "") 項目=\(model.sidebarItem) 見出し=\(PaneFocus.shared.cursors) コミット=\(model.commit?.subject ?? "") ファイル=\(model.filePath ?? "") \(staged) 入力=\(model.commitMessage.debugDescription) amend=\(model.isAmending) HEAD=\(model.status.head?.prefix(7) ?? "なし") ↑\(model.status.ahead)↓\(model.status.behind) 上流=\(model.status.upstream ?? "なし") 実行中=\(model.remoteAction.map { "\($0)" } ?? "") スタッシュ=\(model.stashes.map(\.message)) 通知=\(model.toast ?? "") Rebase=\(model.status.rebase.map { "\($0.branch ?? "")\($0.step)/\($0.total) 競合\(model.status.conflictCount)" } ?? "") 確認=\(model.confirmation?.title ?? "") エラー=\(model.errorMessage ?? "")"
     }
 
     private static func send(_ name: String, isRepeat: Bool = false, releases: Bool = true) {

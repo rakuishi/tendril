@@ -29,8 +29,11 @@ public struct GitClient: Sendable {
     }
 
     public func status(in worktree: String) async throws -> WorkingStatus {
-        Parsers.status(try await runner.run(
+        var status = Parsers.status(try await runner.run(
             ["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"], in: worktree))
+        // Rebase の途中は、必ずブランチから離れている
+        if status.branch == nil { status.rebase = await rebaseState(in: worktree) }
+        return status
     }
 
     public func refs(in worktree: String) async throws -> RefSnapshot {

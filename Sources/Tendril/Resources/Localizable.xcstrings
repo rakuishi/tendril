@@ -1476,6 +1476,154 @@
           }
         }
       }
+    },
+    "Abort the rebase?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase を中止しますか？"
+          }
+        }
+      }
+    },
+    "Goes back to how the branch was before the rebase. Files you fixed during the rebase will be lost. You can’t undo this." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase を始める前の状態に戻します。Rebase の途中で直した内容は消えます。この操作は取り消せません。"
+          }
+        }
+      }
+    },
+    "Couldn’t abort the rebase." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase を中止できませんでした。"
+          }
+        }
+      }
+    },
+    "Went back to before the rebase" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase の前に戻しました"
+          }
+        }
+      }
+    },
+    "Force push instead of pulling?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull ではなく Force push しますか？"
+          }
+        }
+      }
+    },
+    "“%@” only has the commits from before you amended or rebased. Pulling brings them back and may cause conflicts. A force push replaces them with yours." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」にあるのは、Amend や Rebase で書き換える前の Commit だけです。Pull すると古い Commit が戻り、競合することがあります。Force push すると、手元の Commit に置き換わります。"
+          }
+        }
+      }
+    },
+    "You can undo a force push with ⌘Z until you quit the app." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force push は、アプリを終了するまで ⌘Z で取り消せます。"
+          }
+        }
+      }
+    },
+    "Pull Anyway" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このまま Pull"
+          }
+        }
+      }
+    },
+    "%lld conflicted files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conflicted file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conflicted files"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ファイルが競合"
+          }
+        }
+      }
+    },
+    "No conflicts left. To continue, run “git rebase --continue” in Terminal." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合はありません。続けるには、ターミナルで「git rebase --continue」を実行します。"
+          }
+        }
+      }
+    },
+    "Go back to before the rebase" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase の前に戻す"
+          }
+        }
+      }
+    },
+    "Rebasing %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を Rebase 中"
+          }
+        }
+      }
+    },
+    "Rebasing" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase 中"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

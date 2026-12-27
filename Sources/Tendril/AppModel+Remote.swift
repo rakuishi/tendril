@@ -51,12 +51,21 @@ extension AppModel {
         }
     }
 
-    func pull() {
+    func pull(evenIfRewritten: Bool = false) {
         guard canPull else { return }
         start(.pull, failure: String(localized: "Couldn’t finish the pull.")) { [self] client, path in
-            let result = try await client.pull(in: path)
-            if result != .upToDate { amendMessages[path] = nil }
+            let result = try await client.pull(evenIfRewritten: evenIfRewritten, in: path)
+            if [.updated, .changesConflicted].contains(result) { amendMessages[path] = nil }
             switch result {
+            case .rewritten(let target):
+                guard worktreePath == path else { return }
+                confirmation = Confirmation(
+                    title: String(localized: "Force push instead of pulling?"),
+                    message: String(localized: "“\(target.name)” only has the commits from before you amended or rebased. Pulling brings them back and may cause conflicts. A force push replaces them with yours.")
+                        + "\n" + String(localized: "You can undo a force push with ⌘Z until you quit the app."),
+                    button: "Force Push",
+                    alternative: (String(localized: "Pull Anyway"), { [self] in if worktreePath == path { pull(evenIfRewritten: true) } })
+                ) { [self] in if worktreePath == path { push(to: target, force: true) } }
             case .upToDate: show(toast: String(localized: "Already up to date"))
             case .updated: show(toast: String(localized: "Pulled"))
             case .changesConflicted:

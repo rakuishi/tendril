@@ -289,16 +289,6 @@
         }
       }
     },
-    "The rebase stopped because of conflicts. Fix the files, then run “git rebase --continue” in Terminal. To go back, run “git rebase --abort”." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "競合したため、Rebase が途中で止まっています。ファイルを直してから、ターミナルで「git rebase --continue」を実行してください。元に戻すには「git rebase --abort」を実行します。"
-          }
-        }
-      }
-    },
     "There are no changes to stash." : {
       "localizations" : {
         "ja" : {
@@ -375,6 +365,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "行の Unstage"
+          }
+        }
+      }
+    },
+    "The rebase stopped because of conflicts. Fix the files, then run “git rebase --continue” in Terminal. To go back, click Abort at the top of the sidebar." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "競合したため、Rebase が途中で止まっています。ファイルを直してから、ターミナルで「git rebase --continue」を実行してください。元に戻すには、サイドバーの一番上の Abort を押します。"
           }
         }
       }

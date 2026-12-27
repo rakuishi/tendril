@@ -6,6 +6,8 @@ struct Confirmation {
     let title: String
     let message: String
     let button: String
+    /// 代わりに選べるもう 1 つの操作
+    var alternative: (button: String, action: @MainActor () -> Void)?
     let action: @MainActor () -> Void
 }
 
@@ -229,6 +231,30 @@ extension AppModel {
         ) { [self] in
             enqueue { [self] client, path in record(try await client.dropStash(stash, in: path), at: path) }
         }
+    }
+
+    // MARK: Rebase
+
+    /// 直しかけのものが消えるときだけ確認する
+    func abortRebase() {
+        enqueue { [self] client, path in
+            guard statuses[path]?.rebase != nil else { return }
+            guard await client.abortLosesWork(in: path) else { return try await abortRebase(client, path) }
+            confirmation = Confirmation(
+                title: String(localized: "Abort the rebase?"),
+                message: String(localized: "Goes back to how the branch was before the rebase. Files you fixed during the rebase will be lost. You can’t undo this."),
+                button: "Abort"
+            ) { [self] in
+                if worktreePath == path { enqueue { [self] in try await abortRebase($0, $1) } }
+            }
+        }
+    }
+
+    private func abortRebase(_ client: GitClient, _ path: String) async throws {
+        do { try await client.abortRebase(in: path) } catch let error as GitError {
+            return reportFailure(String(localized: "Couldn’t abort the rebase."), error)
+        }
+        show(toast: String(localized: "Went back to before the rebase"))
     }
 
     // MARK: 取り消し・やり直し
