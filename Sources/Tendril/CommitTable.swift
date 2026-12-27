@@ -173,7 +173,6 @@ final class CommitCell: NSTableCellView {
     static let height: CGFloat = 48 + inset * 2
     private static let laneWidth: CGFloat = 12
     private static let maxLanes = 10
-    private static let avatarColors: [NSColor] = [.systemBlue, .systemGreen, .systemOrange, .systemPurple, .systemPink, .systemTeal]
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ja_JP")
@@ -249,7 +248,7 @@ final class CommitCell: NSTableCellView {
         draw(commit.author, in: NSRect(x: end, y: line2, width: nameWidth, height: 17), font: Self.authorFont, color: secondary)
         // 画素の境目に合わせないと、丸の縁がぼけて欠けて見える
         end = (end - avatar - 5).rounded(.down)
-        drawAvatar(of: commit, in: NSRect(x: end, y: line2, width: avatar, height: avatar))
+        AvatarStore.shared.draw(commit, in: NSRect(x: end, y: line2, width: avatar, height: avatar))
         for label in labels {
             guard end - x > 50 else { break }
             x += draw(label: label, x: x, y: line2, limit: min(160, end - x - 8), selected: selected) + 4
@@ -287,31 +286,6 @@ final class CommitCell: NSTableCellView {
         draw(label.name, in: NSRect(x: x + dot + gap, y: y + 1, width: width - dot - gap, height: 15), font: font,
              color: selected ? .alternateSelectedControlTextColor : .labelColor)
         return width + 4  // 枠が無いので、隣のラベルとの間を広めにとる
-    }
-
-    private func drawAvatar(of commit: Commit, in rect: NSRect) {
-        drawAvatarContent(of: commit, in: rect)
-        // 背景に近い色や透明な部分のある画像でも、丸く見えるようにする
-        NSColor.labelColor.withAlphaComponent(0.2).setStroke()
-        NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5)).stroke()
-    }
-
-    private func drawAvatarContent(of commit: Commit, in rect: NSRect) {
-        NSGraphicsContext.saveGraphicsState()
-        defer { NSGraphicsContext.restoreGraphicsState() }
-        NSBezierPath(ovalIn: rect).addClip()
-        if let image = AvatarStore.shared.image(for: commit.email) {
-            image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-            return
-        }
-        // 同じ人はいつも同じ色になるよう、メールアドレスから色を決める
-        let seed = commit.email.lowercased().unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xffff }
-        Self.avatarColors[seed % Self.avatarColors.count].withAlphaComponent(0.75).setFill()
-        rect.fill()
-        let initial = commit.author.prefix(1).uppercased() as NSString
-        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: rect.height * 0.55, weight: .semibold), .foregroundColor: NSColor.white]
-        let size = initial.size(withAttributes: attributes)
-        initial.draw(at: NSPoint(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2), withAttributes: attributes)
     }
 
     /// a から b へ、色相の近いほうを回って変わる色。そのまま混ぜると、途中がくすむ

@@ -16,6 +16,8 @@ struct DetailTable: NSViewRepresentable {
     let rows: [DetailRow]
     /// これが変わったら先頭まで戻す
     let contentID: String
+    /// アバターを読み込むたびに変わる。見出しを描き直すために使う
+    var avatarVersion = 0
     /// 行・ハンク単位の操作。nil なら見るだけ（コミットの内容）
     var perform: ((LineAction) -> Void)?
 
@@ -52,7 +54,12 @@ struct DetailTable: NSViewRepresentable {
         let c = context.coordinator
         c.perform = perform
         let isNew = c.contentID != contentID
-        guard isNew || c.rows != rows else { return }
+        let isAvatarNew = c.avatarVersion != avatarVersion
+        c.avatarVersion = avatarVersion
+        guard isNew || c.rows != rows else {
+            if isAvatarNew, case .message? = rows.first { table.reloadData(forRowIndexes: [0], columnIndexes: [0]) }
+            return
+        }
         c.rows = rows
         c.contentID = contentID
         table.reloadData()
@@ -63,6 +70,7 @@ struct DetailTable: NSViewRepresentable {
     final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         var rows: [DetailRow] = []
         var contentID = ""
+        var avatarVersion = 0
         var perform: ((LineAction) -> Void)?
         private var width: CGFloat = 0
 
@@ -314,6 +322,18 @@ private final class MessageCell: NSTableCellView {
         return ceil(label.sizeThatFits(size).height) + inset.height * 2
     }
 
+    private static func avatar(of commit: Commit, _ attributes: [NSAttributedString.Key: Any]) -> NSAttributedString {
+        let attachment = NSTextAttachment()
+        attachment.image = NSImage(size: NSSize(width: 17, height: 17), flipped: true) { rect in
+            MainActor.assumeIsolated { AvatarStore.shared.draw(commit, in: rect) }
+            return true
+        }
+        attachment.bounds = NSRect(x: 0, y: -4, width: 17, height: 17)  // 文字の高さの真ん中にそろえる
+        let result = NSMutableAttributedString(attachment: attachment)
+        result.addAttributes(attributes, range: NSRange(location: 0, length: result.length))
+        return result
+    }
+
     private static func text(of commit: Commit) -> NSAttributedString {
         let result = NSMutableAttributedString()
         func add(_ text: String, _ font: NSFont, _ color: NSColor, spacing: CGFloat) {
@@ -325,7 +345,13 @@ private final class MessageCell: NSTableCellView {
         }
         add(commit.subject, .style(.title2, weight: .semibold), .labelColor, spacing: 0)
         let date = commit.date.formatted(date: .numeric, time: .shortened)
-        add("\(commit.author)　\(date)　\(commit.shortSHA)", .style(.callout), .secondaryLabelColor, spacing: 4)
+        add(commit.shortSHA, .style(.callout), .secondaryLabelColor, spacing: 4)
+        add(date + "　", .style(.callout), .secondaryLabelColor, spacing: 4)
+        let details = result.attributes(at: result.length - 1, effectiveRange: nil)
+        result.append(avatar(of: commit, details))
+        // アバターと名前の間を、空白 1 つより少し広げる
+        result.append(NSAttributedString(string: " ", attributes: details.merging([.kern: 3]) { $1 }))
+        result.append(NSAttributedString(string: commit.author, attributes: details))
         for (i, line) in commit.body.components(separatedBy: "\n").enumerated() where !commit.body.isEmpty {
             add(line, .style(.body), .labelColor, spacing: i == 0 ? 10 : 0)
         }
@@ -350,7 +376,7 @@ private struct SummaryRow: View {
     let files: Int, added: Int, removed: Int
     var body: some View {
         HStack(spacing: 10) {
-            Text("\(files) files changed").font(.headline)
+            Text("\(files) files changed").font(.body)
             LineCounts(added: added, removed: removed)
             Spacer()
         }
@@ -401,7 +427,7 @@ private struct FileHeaderRow: View {
     let label: String?
     var body: some View {
         HStack(spacing: 8) {
-            FileRow(file: file).font(.headline)
+            FileRow(file: file).font(.body)
             if let label { Text(label).font(.callout).foregroundStyle(.secondary).fixedSize() }
             Spacer(minLength: 8)
             LineCounts(added: added, removed: removed)

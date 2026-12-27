@@ -13,7 +13,7 @@ struct DiffPane: View {
                 Color.clear
             }
         } else if let commit = model.commit {
-            DetailTable(rows: commitRows(commit), contentID: commit.sha)
+            DetailTable(rows: commitRows(commit), contentID: commit.sha, avatarVersion: AvatarStore.shared.version)
         } else {
             Color.clear
         }
