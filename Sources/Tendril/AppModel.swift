@@ -50,6 +50,7 @@ final class AppModel {
     /// Worktree を作るフォルダ。空なら、リポジトリの隣
     var worktreeFolder: String { didSet { defaults.set(worktreeFolder, forKey: "worktreeFolder") } }
     var order: RepositoryOrder { didSet { defaults.set(order.rawValue, forKey: "order"); recentForOrder = recent } }
+    /// ピン留めしたリポジトリのパス。メインと Worktree はまとめて扱う
     var pinned: Set<String> { didSet { defaults.set(Array(pinned), forKey: "pinned") } }
     /// ②で折りたたんでいるセクション
     var collapsedSections: Set<String> { didSet { defaults.set(Array(collapsedSections), forKey: "collapsedSections") } }

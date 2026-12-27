@@ -30,7 +30,7 @@ struct WorkspaceList: View {
         return SidebarRow(icon: tree.isMain ? "folder" : "square.on.square", title: repo.name, detail: tree.title,
                           isSelected: tree.path == model.worktreePath, isDisabled: tree.isMissing,
                           action: { model.select(worktree: tree.path) }) {
-            if isPinned, tree.path == repo.worktrees.first?.path { Image(systemName: "pin.fill").imageScale(.small).accessibilityLabel("Pinned") }
+            if isPinned { Image(systemName: "pin.fill").imageScale(.small).accessibilityLabel("Pinned") }
             if let status {
                 AheadBehind(ahead: status.ahead, behind: status.behind)
                 if status.isDirty {
