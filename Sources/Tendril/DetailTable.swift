@@ -255,8 +255,7 @@ struct DetailTable: NSViewRepresentable {
     }
 }
 
-private final class CopyableTableView: PaneTableView, NSMenuItemValidation {
-    var copyText: ((IndexSet) -> String)?
+private final class CopyableTableView: PaneTableView {
     var menuForRow: ((Int, NSTableView) -> NSMenu?)?
     var pressSpace: ((NSTableView) -> Bool)?
 
@@ -283,13 +282,6 @@ private final class CopyableTableView: PaneTableView, NSMenuItemValidation {
         bounds.origin.y += step
         clip.scroll(to: clip.constrainBoundsRect(bounds).origin)
         scroll.reflectScrolledClipView(clip)
-    }
-    @objc func copy(_ sender: Any?) {
-        guard let text = copyText?(selectedRowIndexes) else { return }
-        NSPasteboard.copy(text)
-    }
-    func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        item.action == #selector(copy(_:)) ? !selectedRowIndexes.isEmpty : true
     }
 }
 

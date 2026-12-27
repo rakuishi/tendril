@@ -146,6 +146,9 @@ enum Snapshot {
         case "menu": // menu=x,y>項目>項目：右クリックメニューを開いて中身を出し、項目があれば選ぶ。項目の空白は @ と書く
             let parts = parts[1].split(separator: ">").map(String.init), point = parts[0].split(separator: ",").compactMap { Double($0) }
             DragProbe.openMenu(NSPoint(x: point[0], y: point[1]), choosing: parts.dropFirst().map { $0.replacingOccurrences(of: "@", with: " ") }, in: window)
+        case "copy-text": // ⌘C でコピーされる文字。クリップボードは変えない
+            let table = window.firstResponder as? PaneTableView
+            print("コピー \(table.map { $0.copyText?($0.selectedRowIndexes) ?? "" } ?? "（表ではありません）")")
         case "other": // 確認の、もう 1 つのボタン
             let action = model.confirmation?.alternative?.action
             model.confirmation = nil
@@ -173,8 +176,8 @@ enum Snapshot {
                                                "left": (NSLeftArrowFunctionKey, 123), "right": (NSRightArrowFunctionKey, 124)]
         guard let window = NSApp.windows.first(where: { $0.frame.width > 800 }) else { return }
         var text = "", code: UInt16 = 0, flags: NSEvent.ModifierFlags = []
-        let base = name.hasPrefix("opt-") ? String(name.dropFirst(4)) : name
-        if base != name { flags.insert(.option) }
+        let base = name.hasPrefix("opt-") ? String(name.dropFirst(4)) : name.hasPrefix("shift-") ? String(name.dropFirst(6)) : name
+        if base != name { flags.insert(name.hasPrefix("opt-") ? .option : .shift) }
         if let (scalar, keyCode) = arrows[base] {
             (text, code) = (String(UnicodeScalar(scalar)!), keyCode)
             flags.formUnion([.numericPad, .function])

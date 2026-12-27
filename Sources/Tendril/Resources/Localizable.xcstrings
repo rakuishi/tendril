@@ -2323,12 +2323,12 @@
         }
       }
     },
-    "Copy SHA" : {
+    "Copy SHA and Subject" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SHA をコピー"
+            "value" : "SHA と Commit 名をコピー"
           }
         }
       }

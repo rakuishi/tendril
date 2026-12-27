@@ -7,6 +7,7 @@ struct CommitTable: NSViewRepresentable {
     let graph: [GraphRow]
     let remoteOnly: Set<String>
     let labels: [String: [RefLabel]]
+    /// ④に出しているコミット。複数選んでいるときは、最後に選んだもの
     let selection: String?
     let avatarVersion: Int
     /// ドラッグとメニューでブランチを作れるか
@@ -26,6 +27,7 @@ struct CommitTable: NSViewRepresentable {
         table.style = .fullWidth
         table.rowHeight = CommitCell.height
         table.intercellSpacing = .zero
+        table.allowsMultipleSelection = true
         table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
         table.dataSource = context.coordinator
         table.delegate = context.coordinator
@@ -35,6 +37,7 @@ struct CommitTable: NSViewRepresentable {
         table.menu = NSMenu()
         table.menu?.delegate = context.coordinator
         context.coordinator.table = table
+        table.copyText = { [weak coordinator = context.coordinator] in coordinator?.text(at: $0) ?? "" }
         let scroll = NSScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = true
@@ -48,7 +51,8 @@ struct CommitTable: NSViewRepresentable {
         coordinator.parent = self
         coordinator.isUpdating = true
         defer { coordinator.isUpdating = false }
-        if !coordinator.isLoaded || old.commits != commits || old.labels != labels || old.remoteOnly != remoteOnly {
+        let isReloaded = !coordinator.isLoaded || old.commits != commits || old.labels != labels || old.remoteOnly != remoteOnly
+        if isReloaded {
             coordinator.isLoaded = true
             table.reloadData()
         } else if old.avatarVersion != avatarVersion {
@@ -57,14 +61,16 @@ struct CommitTable: NSViewRepresentable {
             }
         }
         let row = commits.firstIndex { $0.sha == selection }
-        if table.selectedRow != (row ?? -1) {
-            if let row {
-                table.selectRowIndexes([row], byExtendingSelection: false)
-                table.scrollRowToVisible(row)
-            } else {
-                table.deselectAll(nil)
-            }
+        var rows = row.map { IndexSet(integer: $0) } ?? []
+        if let selection, coordinator.selected.contains(selection) {
+            // 複数の選択を保つ。読み直しで行がずれたら、同じコミットを選び直す
+            guard isReloaded else { return }
+            rows.formUnion(IndexSet(commits.indices.filter { coordinator.selected.contains(commits[$0].sha) }))
         }
+        coordinator.selected = Set(rows.map { commits[$0].sha })
+        guard table.selectedRowIndexes != rows else { return }
+        table.selectRowIndexes(rows, byExtendingSelection: false)
+        if let row { table.scrollRowToVisible(row) }
     }
 
     @MainActor
@@ -73,6 +79,8 @@ struct CommitTable: NSViewRepresentable {
         weak var table: NSTableView?
         var isUpdating = false
         var isLoaded = false
+        /// 選んでいるコミット。行の番号は読み直すと変わるので、SHA で覚える
+        var selected: Set<String> = []
         init(_ parent: CommitTable) { self.parent = parent }
 
         func numberOfRows(in tableView: NSTableView) -> Int { parent.commits.count }
@@ -92,7 +100,9 @@ struct CommitTable: NSViewRepresentable {
         }
 
         func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
-            parent.canBranch ? parent.commits[row].sha as NSString : nil
+            // 始点は 1 つなので、複数選んでいるときはドラッグさせない
+            guard parent.canBranch, tableView.selectedRowIndexes.count < 2 || !tableView.selectedRowIndexes.contains(row) else { return nil }
+            return parent.commits[row].sha as NSString
         }
         func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, willBeginAt point: NSPoint, forRowIndexes rows: IndexSet) {
             parent.onDrag(rows.first.map { parent.commits[$0] })
@@ -104,24 +114,46 @@ struct CommitTable: NSViewRepresentable {
         /// 行の無いところでは空のままにする。空のメニューは開かない
         func menuNeedsUpdate(_ menu: NSMenu) {
             menu.removeAllItems()
-            guard let row = table?.clickedRow, parent.commits.indices.contains(row) else { return }
-            let commit = parent.commits[row]
-            if parent.canBranch {
+            guard let table, parent.commits.indices.contains(table.clickedRow) else { return }
+            let commit = parent.commits[table.clickedRow]
+            // 選んでいる行の上なら、選んでいるコミット全部を対象にする
+            let rows = table.selectedRowIndexes.contains(table.clickedRow) ? table.selectedRowIndexes : [table.clickedRow]
+            if parent.canBranch, rows.count == 1 {
                 menu.addItem(ActionMenuItem(String(localized: "New Branch…")) { [parent] in parent.onNewBranch(commit) })
             }
-            menu.addItem(ActionMenuItem(String(localized: "Copy SHA")) { NSPasteboard.copy(commit.sha) })
+            menu.addItem(ActionMenuItem(String(localized: "Copy SHA and Subject")) { [self] in NSPasteboard.copy(text(at: rows)) })
+        }
+
+        /// コピーする文字。git log --oneline と同じ形で、一覧の順に 1 行に 1 つずつ並べる
+        func text(at rows: IndexSet) -> String {
+            rows.filter(parent.commits.indices.contains).map { parent.commits[$0].shortSHA + " " + parent.commits[$0].subject }.joined(separator: "\n")
         }
 
         func tableViewSelectionDidChange(_ notification: Notification) {
-            guard !isUpdating, let table = notification.object as? NSTableView, table.selectedRow >= 0 else { return }
+            guard !isUpdating, let table = notification.object as? NSTableView else { return }
+            guard table.selectedRow >= 0 else {
+                // ④に出しているコミットの選択は外さない
+                guard let row = parent.commits.firstIndex(where: { $0.sha == parent.selection }) else { return }
+                return table.selectRowIndexes([row], byExtendingSelection: false)
+            }
+            selected = Set(table.selectedRowIndexes.map { parent.commits[$0].sha })
             parent.onSelect(parent.commits[table.selectedRow].sha)
         }
     }
 }
 
-/// ← → で隣のペインへ移れる表（③④）
-class PaneTableView: NSTableView {
+/// ← → で隣のペインへ移れ、選んだ行を ⌘C でコピーできる表（③④）
+class PaneTableView: NSTableView, NSMenuItemValidation {
     var pane = 0
+    var copyText: ((IndexSet) -> String)?
+
+    @objc func copy(_ sender: Any?) {
+        guard let text = copyText?(selectedRowIndexes) else { return }
+        NSPasteboard.copy(text)
+    }
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        item.action == #selector(copy(_:)) ? !selectedRowIndexes.isEmpty : true
+    }
 
     override func keyDown(with event: NSEvent) {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
