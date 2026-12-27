@@ -176,6 +176,8 @@ struct SidebarRow<Trailing: View>: View {
     let title: String
     /// 名前の下に、少し小さく添えるもの。あれば 2 行になる
     var detail: String?
+    /// 今いるブランチ。③のラベルと同じく、名前を青で塗る
+    var isCurrent = false
     var isSelected = false
     var isDisabled = false
     var indent = 0
@@ -195,7 +197,16 @@ struct SidebarRow<Trailing: View>: View {
                 Image(icon: icon).font(metrics.text.weight(.medium)).foregroundStyle(style.text(.secondary))
                     .frame(width: metrics.iconWidth)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: title).font(metrics.text).foregroundStyle(style.text(.primary))
+                    if isCurrent {
+                        // 塗りの余白の分だけ左へ出して、文字の位置をほかの行とそろえる
+                        Text(verbatim: title).font(metrics.text)
+                            .foregroundStyle(Color(nsColor: style == .active ? .selectedContentBackgroundColor : Palette.headText))
+                            .padding(.horizontal, 6).frame(height: metrics.rowHeight - 8)
+                            .background(style == .active ? .white : Color(nsColor: Palette.label(.head)), in: RoundedRectangle(cornerRadius: 5))
+                            .padding(.leading, -6)
+                    } else {
+                        Text(verbatim: title).font(metrics.text).foregroundStyle(style.text(.primary))
+                    }
                     if let detail { Text(verbatim: detail).font(metrics.detail).foregroundStyle(style.text(.secondary)) }
                 }
                 .lineLimit(1).truncationMode(.middle)
@@ -233,19 +244,6 @@ struct DirtyDot: View {
     var body: some View {
         Circle().fill(isActive ? Color(nsColor: .alternateSelectedControlTextColor) : .accentColor)
             .frame(width: 7, height: 7).accessibilityLabel("Has uncommitted changes")
-    }
-}
-
-/// 現在のブランチの印。③のブランチのラベルと同じ見た目にする
-struct HeadChip: View {
-    @Environment(\.sidebarRowIsActive) private var isActive
-    var body: some View {
-        Text(verbatim: "HEAD").font(.subheadline.weight(.medium))
-            .foregroundStyle(Color(nsColor: isActive ? .selectedContentBackgroundColor : Palette.headText))
-            .padding(.horizontal, 5).frame(height: 17)
-            .background(Color(nsColor: isActive ? .white : Palette.label(.head)), in: RoundedRectangle(cornerRadius: 4))
-            .fixedSize()
-            .accessibilityLabel("Current branch")
     }
 }
 
