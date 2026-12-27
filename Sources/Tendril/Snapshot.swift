@@ -143,9 +143,9 @@ enum Snapshot {
         case "click", "double-click":
             let point = parts[1].split(separator: ",").compactMap { Double($0) }
             DragProbe.click(NSPoint(x: point[0], y: point[1]), count: parts[0] == "click" ? 1 : 2, in: window)
-        case "menu": // menu=x,y>項目>項目：右クリックメニューを開いて中身を出し、項目があれば選ぶ
+        case "menu": // menu=x,y>項目>項目：右クリックメニューを開いて中身を出し、項目があれば選ぶ。項目の空白は @ と書く
             let parts = parts[1].split(separator: ">").map(String.init), point = parts[0].split(separator: ",").compactMap { Double($0) }
-            DragProbe.openMenu(NSPoint(x: point[0], y: point[1]), choosing: Array(parts.dropFirst()), in: window)
+            DragProbe.openMenu(NSPoint(x: point[0], y: point[1]), choosing: parts.dropFirst().map { $0.replacingOccurrences(of: "@", with: " ") }, in: window)
         case "other": // 確認の、もう 1 つのボタン
             let action = model.confirmation?.alternative?.action
             model.confirmation = nil

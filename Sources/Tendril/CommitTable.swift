@@ -9,9 +9,10 @@ struct CommitTable: NSViewRepresentable {
     let labels: [String: [RefLabel]]
     let selection: String?
     let avatarVersion: Int
-    /// ドラッグでブランチを作れるか
-    let canDrag: Bool
+    /// ドラッグとメニューでブランチを作れるか
+    let canBranch: Bool
     let onDrag: (Commit?) -> Void
+    let onNewBranch: (Commit) -> Void
     let onSelect: (String) -> Void
     let onReachEnd: () -> Void
 
@@ -31,6 +32,9 @@ struct CommitTable: NSViewRepresentable {
         table.setDraggingSourceOperationMask(.copy, forLocal: true)
         table.setDraggingSourceOperationMask(.copy, forLocal: false)
         table.setAccessibilityLabel(String(localized: "Commits"))
+        table.menu = NSMenu()
+        table.menu?.delegate = context.coordinator
+        context.coordinator.table = table
         let scroll = NSScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = true
@@ -64,8 +68,9 @@ struct CommitTable: NSViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate {
+    final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate {
         var parent: CommitTable
+        weak var table: NSTableView?
         var isUpdating = false
         var isLoaded = false
         init(_ parent: CommitTable) { self.parent = parent }
@@ -87,13 +92,24 @@ struct CommitTable: NSViewRepresentable {
         }
 
         func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
-            parent.canDrag ? parent.commits[row].sha as NSString : nil
+            parent.canBranch ? parent.commits[row].sha as NSString : nil
         }
         func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, willBeginAt point: NSPoint, forRowIndexes rows: IndexSet) {
             parent.onDrag(rows.first.map { parent.commits[$0] })
         }
         func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, endedAt point: NSPoint, operation: NSDragOperation) {
             parent.onDrag(nil)
+        }
+
+        /// 行の無いところでは空のままにする。空のメニューは開かない
+        func menuNeedsUpdate(_ menu: NSMenu) {
+            menu.removeAllItems()
+            guard let row = table?.clickedRow, parent.commits.indices.contains(row) else { return }
+            let commit = parent.commits[row]
+            if parent.canBranch {
+                menu.addItem(ActionMenuItem(String(localized: "New Branch…")) { [parent] in parent.onNewBranch(commit) })
+            }
+            menu.addItem(ActionMenuItem(String(localized: "Copy SHA")) { NSPasteboard.copy(commit.sha) })
         }
 
         func tableViewSelectionDidChange(_ notification: Notification) {

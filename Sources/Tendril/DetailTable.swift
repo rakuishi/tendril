@@ -150,7 +150,10 @@ struct DetailTable: NSViewRepresentable {
                 } else { [LineAction]() }
             guard !actions.isEmpty else { return nil }
             let menu = NSMenu()
-            for action in actions.reversed() { menu.addItem(ActionMenuItem(action.title) { [perform] in perform?(action) }) }
+            for action in actions.reversed() {
+                if action.operation == .discard, menu.numberOfItems > 0 { menu.addItem(.separator()) }
+                menu.addItem(ActionMenuItem(action.title) { [perform] in perform?(action) })
+            }
             return menu
         }
 
@@ -283,8 +286,7 @@ private final class CopyableTableView: PaneTableView, NSMenuItemValidation {
     }
     @objc func copy(_ sender: Any?) {
         guard let text = copyText?(selectedRowIndexes) else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        NSPasteboard.copy(text)
     }
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         item.action == #selector(copy(_:)) ? !selectedRowIndexes.isEmpty : true

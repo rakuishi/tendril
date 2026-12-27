@@ -338,16 +338,6 @@
         }
       }
     },
-    "Check Out Locally" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手元に持ってきて切り替え"
-          }
-        }
-      }
-    },
     "Check the app name in Settings (⌘,)." : {
       "localizations" : {
         "ja" : {
@@ -1942,16 +1932,6 @@
         }
       }
     },
-    "Switch to This Branch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Branch に切り替え"
-          }
-        }
-      }
-    },
     "Switched to “%@”" : {
       "localizations" : {
         "ja" : {
@@ -2309,6 +2289,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Upstream"
+          }
+        }
+      }
+    },
+    "Switch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切り替え"
+          }
+        }
+      }
+    },
+    "New Branch…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい Branch…"
+          }
+        }
+      }
+    },
+    "Copy Path" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスをコピー"
+          }
+        }
+      }
+    },
+    "Copy SHA" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SHA をコピー"
           }
         }
       }

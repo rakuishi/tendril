@@ -6,7 +6,7 @@ struct HistoryPane: View {
     @Environment(AppModel.self) private var model
 
     /// Stash の中身は、ブランチの始点にしない
-    private var canDrag: Bool { if case .ref = model.sidebarItem { true } else { false } }
+    private var canBranch: Bool { if case .ref = model.sidebarItem { true } else { false } }
 
     var body: some View {
         if model.worktree == nil {
@@ -15,8 +15,9 @@ struct HistoryPane: View {
             ChangesList()
         } else {
             CommitTable(commits: model.commits, graph: model.graph, remoteOnly: model.remoteOnly, labels: model.refs.labels, selection: model.commitSHA,
-                        avatarVersion: AvatarStore.shared.version, canDrag: canDrag,
+                        avatarVersion: AvatarStore.shared.version, canBranch: canBranch,
                         onDrag: { model.dragged = $0.map { .commit($0) } },
+                        onNewBranch: { model.dropOnBranches(.commit($0)) },
                         onSelect: { model.select(commit: $0) }, onReachEnd: { model.loadMoreCommits() })
                 .overlay { if model.commits.isEmpty && model.isLoadingCommits { ProgressView() } }
         }
@@ -54,13 +55,17 @@ private struct ChangesList: View {
                     .listRowSeparator(.hidden)
                     .contextMenu {
                         // 選んでいる行の上なら、選んでいるファイル全部を対象にする
-                        let targets = (model.selectedPaths.contains(file.path) ? model.selectedFiles : [file]).filter(\.canToggle)
+                        let selected = model.selectedPaths.contains(file.path) ? model.selectedFiles : [file]
+                        let targets = selected.filter(\.canToggle)
                         if !targets.isEmpty {
                             Button(targets.contains { $0.unstaged != nil } ? "Stage" : "Unstage") { model.toggle(targets) }
-                            Button("Discard Changes…", role: .destructive) { model.confirmDiscard(targets) }
-                            Divider()
                         }
                         Button("Show in Finder") { if let root = model.worktreePath { model.revealInFinder(root + "/" + file.path) } }
+                        Button("Copy Path") { NSPasteboard.copy(selected.map(\.path).joined(separator: "\n")) }
+                        if !targets.isEmpty {
+                            Divider()
+                            Button("Discard Changes…", role: .destructive) { model.confirmDiscard(targets) }
+                        }
                     }
                 }
             }

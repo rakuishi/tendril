@@ -83,6 +83,7 @@ struct SidebarList: View {
                                 .help(Text(verbatim: "stash@{\(stash.index)}: \(stash.message)"))
                                 .contextMenu {
                                     Button("Apply") { model.applyStash(stash) }
+                                    Divider()
                                     Button("Drop…") { model.confirmDrop(stash) }
                                 }
                         }
@@ -150,17 +151,19 @@ struct SidebarList: View {
             .draggable(branch: branch, model: model)
             .help(branch.name)
             .contextMenu {
-                Button("Check Out Locally") { model.activate(.ref(branch.refName)) }
-                Divider()
+                Button("Switch") { model.activate(.ref(branch.refName)) }
+                newBranchButton(branch)
                 copyNameButton(branch)
             }
     }
 
     private func copyNameButton(_ branch: Branch) -> some View {
-        Button("Copy Branch Name") {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(branch.name, forType: .string)
-        }
+        Button("Copy Branch Name") { NSPasteboard.copy(branch.name) }
+    }
+
+    /// 「Branches」見出しに落としたときと同じ
+    private func newBranchButton(_ branch: Branch) -> some View {
+        Button("New Branch…") { model.dropOnBranches(.branch(branch)) }
     }
 
     /// マウスを重ねたときの説明。標準のツールチップは太字にできないので、名前だけの行にして目立たせる
@@ -196,9 +199,9 @@ struct SidebarList: View {
         .help(branchHelp(branch))
         .contextMenu {
             if isElsewhere { Button("Go to This Worktree") { model.goToWorktree(of: branch) } }
-            else { Button("Switch to This Branch") { model.activate(.ref(branch.refName)) }.disabled(branch.isHead) }
+            else { Button("Switch") { model.activate(.ref(branch.refName)) }.disabled(branch.isHead) }
             UpstreamMenu(branch: branch, model: model)
-            Divider()
+            newBranchButton(branch)
             copyNameButton(branch)
             Divider()
             // 削除できないときは、理由を見せて押せなくする
@@ -221,6 +224,7 @@ private struct UpstreamMenu: View {
         let others = model.refs.remotes.filter { RefSnapshot.localName(ofRemote: $0.name) != branch.name }
         Menu("Upstream") {
             item("None", isOn: branch.upstream == nil) { model.setUpstream(of: branch, to: nil) }
+            Divider()
             // リモートから消えたものなど、下の一覧に無いもの
             if let upstream = branch.upstream, !model.refs.remotes.contains(where: { $0.name == upstream }) {
                 item(branch.isUpstreamGone ? String(localized: "\(upstream) (deleted on remote)") : upstream, isOn: true) {}.disabled(true)
@@ -230,12 +234,9 @@ private struct UpstreamMenu: View {
         }
     }
 
-    @ViewBuilder private func choices(_ remotes: [Branch]) -> some View {
-        if !remotes.isEmpty {
-            Divider()
-            ForEach(remotes) { remote in
-                item(remote.name, isOn: branch.upstream == remote.name) { model.setUpstream(of: branch, to: remote) }
-            }
+    private func choices(_ remotes: [Branch]) -> some View {
+        ForEach(remotes) { remote in
+            item(remote.name, isOn: branch.upstream == remote.name) { model.setUpstream(of: branch, to: remote) }
         }
     }
 

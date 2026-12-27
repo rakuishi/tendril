@@ -69,6 +69,14 @@ final class HunkCell: NSView {
 }
 
 /// クロージャで動くメニュー項目
+extension NSPasteboard {
+    /// クリップボードの内容を、この文字に置き換える
+    static func copy(_ text: String) {
+        general.clearContents()
+        general.setString(text, forType: .string)
+    }
+}
+
 final class ActionMenuItem: NSMenuItem {
     private let handler: () -> Void
     init(_ title: String, _ handler: @escaping () -> Void) {
