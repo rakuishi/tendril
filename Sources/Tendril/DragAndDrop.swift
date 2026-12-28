@@ -15,20 +15,13 @@ extension AppModel {
 /// ブランチとコミットのドラッグ。アプリの中だけで使うので、中身は受け渡さずに AppModel に置く
 extension View {
     func draggable(branch: Branch, model: AppModel) -> some View {
-        onDrag {
-            model.dragged = .branch(branch)
-            return NSItemProvider(object: branch.name as NSString)
-        } preview: {
-            Label { Text(verbatim: branch.name) } icon: { Image(icon: branch.isRemote ? "cloud" : "git.branch") }
-                .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
-        }
+        background(BranchDragSource(branch: branch, model: model))
     }
 
-    /// 落とせるものが上に来たら、枠を出す
+    /// 落とせるものが上に来たら、枠と、離すと何が起きるかの説明を出す
     func dropTarget(model: AppModel, isEnabled: Bool = true, accepts: @escaping (DragItem) -> Bool = { _ in true },
-                    perform: @escaping (DragItem) -> Void) -> some View {
-        modifier(DropTarget(model: model, isEnabled: isEnabled, accepts: accepts, perform: perform))
+                    tip: @escaping (DragItem) -> String, perform: @escaping (DragItem) -> Void) -> some View {
+        modifier(DropTarget(model: model, isEnabled: isEnabled, accepts: accepts, tip: tip, perform: perform))
     }
 }
 
@@ -36,8 +29,10 @@ private struct DropTarget: ViewModifier {
     let model: AppModel
     let isEnabled: Bool
     let accepts: (DragItem) -> Bool
+    let tip: (DragItem) -> String
     let perform: (DragItem) -> Void
     @State private var isTargeted = false
+    @State private var id = UUID()
 
     func body(content: Content) -> some View {
         content
@@ -51,11 +46,24 @@ private struct DropTarget: ViewModifier {
         @Binding var isTargeted: Bool
 
         func validateDrop(info: DropInfo) -> Bool { target.isEnabled && target.model.dragged.map(target.accepts) == true }
-        func dropEntered(info: DropInfo) { isTargeted = true }
-        func dropExited(info: DropInfo) { isTargeted = false }
-        func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .copy) }
+        func dropEntered(info: DropInfo) {
+            isTargeted = true
+            showTip()
+        }
+        func dropExited(info: DropInfo) {
+            isTargeted = false
+            DropTip.shared.hide(for: target.id)
+        }
+        private func showTip() {
+            if let item = target.model.dragged { DropTip.shared.show(target.tip(item), for: target.id) }
+        }
+        func dropUpdated(info: DropInfo) -> DropProposal? {
+            showTip()
+            return DropProposal(operation: .copy)
+        }
         func performDrop(info: DropInfo) -> Bool {
             isTargeted = false
+            DropTip.shared.hide()
             guard let item = target.model.dragged else { return false }
             target.model.dragged = nil
             target.perform(item)

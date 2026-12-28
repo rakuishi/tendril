@@ -129,6 +129,7 @@ struct CommitTable: NSViewRepresentable {
         }
         func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, endedAt point: NSPoint, operation: NSDragOperation) {
             parent.onDrag([])
+            DropTip.shared.hide()
         }
 
         /// 行の無いところでは空のままにする。空のメニューは開かない

@@ -91,7 +91,7 @@ struct SidebarList: View {
                     }
                 }
                 SidebarHeader(key: "branches", title: "Branches", count: model.refs.locals.count, isExpanded: expansion($model.collapsedSections, "branches")) {}
-                    .dropTarget(model: model, accepts: \.canStartBranch) { model.dropOnBranches($0) }
+                    .dropTarget(model: model, accepts: \.canStartBranch, tip: { model.tipOnBranches($0) }) { model.dropOnBranches($0) }
                     .padding(.top, 8)
                 if isOpen("branches") {
                     if let detachedHead {
@@ -172,7 +172,8 @@ struct SidebarList: View {
         }
             .activates { model.activate(.ref(branch.refName)) }
             .draggable(branch: branch, model: model)
-            .dropTarget(model: model, accepts: { model.canRebase($0, onto: branch) }) { model.offerRebase($0, onto: branch) }
+            .dropTarget(model: model, accepts: { model.canRebase($0, onto: branch) },
+                        tip: { model.tip(for: $0, onto: branch) }) { model.offerRebase($0, onto: branch) }
             .help(branch.name)
             .contextMenu {
                 copyNameButton(branch)
@@ -219,7 +220,8 @@ struct SidebarList: View {
         .accessibilityValue(branch.isHead ? String(localized: "Current branch") : isElsewhere ? String(localized: "Checked out in another Worktree") : "")
         .activates { model.activate(.ref(branch.refName)) }
         .draggable(branch: branch, model: model)
-        .dropTarget(model: model, accepts: { model.canRebase($0, onto: branch) || model.canCherryPick($0, onto: branch) }) {
+        .dropTarget(model: model, accepts: { model.canRebase($0, onto: branch) || model.canCherryPick($0, onto: branch) },
+                    tip: { model.tip(for: $0, onto: branch) }) {
             if case .commits(let commits) = $0 { model.cherryPick(commits) } else { model.offerRebase($0, onto: branch) }
         }
         .help(branchHelp(branch))

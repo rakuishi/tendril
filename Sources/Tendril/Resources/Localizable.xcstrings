@@ -3344,6 +3344,76 @@
           }
         }
       }
+    },
+    "Create a Worktree for “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' の Worktree を作る"
+          }
+        }
+      }
+    },
+    "Create a Worktree with a new branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい Branch で Worktree を作る"
+          }
+        }
+      }
+    },
+    "Create a branch from “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' から新しい Branch を作る"
+          }
+        }
+      }
+    },
+    "Create a branch from this commit" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Commit から新しい Branch を作る"
+          }
+        }
+      }
+    },
+    "Rebase “%@” onto “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%1$@' を '%2$@' に Rebase"
+          }
+        }
+      }
+    },
+    "Cherry-pick to “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' に Cherry-pick"
+          }
+        }
+      }
+    },
+    "Cherry-pick %lld commits to “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%2$@' に %1$lld 件を Cherry-pick"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

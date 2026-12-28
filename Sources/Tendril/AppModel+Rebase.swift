@@ -12,12 +12,16 @@ extension AppModel {
         return !branch.isRemote && branch.refName != target.refName
     }
 
+    /// 始める前にわかる、Rebase できない理由
+    func rebaseProblem(_ branch: Branch) -> String? {
+        branch.worktreePath != nil && !branch.isHead ? String(localized: "This branch is checked out in another Worktree. Rebase it from there.") : nil
+    }
+
     /// 落とす場所を間違えても始まらないよう、確認する
     func offerRebase(_ item: DragItem, onto target: Branch) {
         guard case .branch(let branch) = item, let path = worktreePath else { return }
-        if branch.worktreePath != nil && !branch.isHead {
-            failure = Failure(title: String(localized: "Couldn’t rebase “\(branch.name)”"),
-                              message: String(localized: "This branch is checked out in another Worktree. Rebase it from there."))
+        if let problem = rebaseProblem(branch) {
+            failure = Failure(title: String(localized: "Couldn’t rebase “\(branch.name)”"), message: problem)
             return
         }
         let undo = String(localized: "You can undo this with ⌘Z.")
@@ -191,16 +195,22 @@ extension AppModel {
         return position(of: commits) != nil
     }
 
-    func cherryPick(_ commits: [Commit]) {
-        guard let position = position(of: commits), let branch = status.branch else { return }
-        let reason: String? = switch position {
+    /// 始める前にわかる、Cherry-pick できない理由
+    func cherryPickProblem(_ commits: [Commit]) -> String? {
+        guard let position = position(of: commits), let branch = status.branch else { return nil }
+        return switch position {
         case .inside: String(localized: "The selected commits are already on “\(branch)”.")
         case .mixed: String(localized: "Some of the selected commits are already on “\(branch)”. Drag only the other commits.")
         // どちらの親を基準にするか決められない
         case .outside where commits.contains { $0.parents.count > 1 }: String(localized: "Merge commits can’t be cherry-picked. Drag only the other commits.")
         case .outside: nil
         }
-        if let reason { failure = Failure(title: String(localized: "Couldn’t cherry-pick"), message: reason) } else { pick(commits, .cherryPick) }
+    }
+
+    func cherryPick(_ commits: [Commit]) {
+        guard position(of: commits) != nil else { return }
+        if let problem = cherryPickProblem(commits) { failure = Failure(title: String(localized: "Couldn’t cherry-pick"), message: problem) }
+        else { pick(commits, .cherryPick) }
     }
 
     func revertItem(for commits: [Commit]) -> RevertItem? {

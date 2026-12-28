@@ -61,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 途中でやめたドラッグの中身を、次のドラッグに持ち越さない
         NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
             AppModel.shared.dragged = nil
+            DropTip.shared.hide()
             return event
         }
         // 末尾の区切り線は隠される。あとから macOS がフルスクリーンの項目を足しても隠れたままなので、表示し直す

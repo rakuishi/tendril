@@ -323,17 +323,40 @@ private enum DragProbe {
                 view.subviews.forEach(search)
             }
             if let root = window.contentView?.superview { search(root) }
-            guard let view = found.last else { return print("  落とせる場所がありません") }
+            guard let view = found.last else {
+                NSApp.postEvent(event(.leftMouseUp, to, 1, window), atStart: false)
+                return print("  落とせる場所がありません")
+            }
+            // 同じドラッグのまま、一度外へ出て戻る
+            if ProcessInfo.processInfo.environment["TENDRIL_SNAPSHOT_LEAVE"] != nil {
+                for _ in 1...2 {
+                    let operation = view.draggingEntered(info)
+                    _ = view.draggingUpdated(info)
+                    print("  入った：受け付け=\(operation != []) 説明=\(DropTip.shared.text ?? "なし")")
+                    try? await Task.sleep(for: .milliseconds(150))
+                    view.draggingExited(info)
+                    try? await Task.sleep(for: .milliseconds(150))
+                    print("  出た：説明=\(DropTip.shared.text ?? "なし") つかんだもの=\(AppModel.shared.dragged?.text ?? "なし")")
+                }
+                view.draggingEnded(info)
+                NSApp.postEvent(event(.leftMouseUp, to, 1, window), atStart: false)
+                return
+            }
             let operation = view.draggingEntered(info)
             _ = view.draggingUpdated(info)
-            print("  落とす先：\(type(of: view)) 受け付け=\(operation != [])")
+            print("  落とす先：\(type(of: view)) 受け付け=\(operation != []) 説明=\(DropTip.shared.text ?? "なし")")
             try? await Task.sleep(for: .milliseconds(150))
             if let dir = ProcessInfo.processInfo.environment["TENDRIL_SNAPSHOT_DIR"], let root = window.contentView?.superview,
                let rep = root.bitmapImageRepForCachingDisplay(in: root.bounds) {
                 root.cacheDisplay(in: root.bounds, to: rep)
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/drag.png"))
             }
+            if let dir = ProcessInfo.processInfo.environment["TENDRIL_SNAPSHOT_DIR"], let tip = DropTip.shared.view, let rep = tip.bitmapImageRepForCachingDisplay(in: tip.bounds) {
+                tip.cacheDisplay(in: tip.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/tip.png"))
+            }
             if operation != [], view.prepareForDragOperation(info) { print("  落とした：\(view.performDragOperation(info))") } else { view.draggingExited(info) }
+            NSApp.postEvent(event(.leftMouseUp, to, 1, window), atStart: false)
         }
     }
 }

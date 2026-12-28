@@ -163,17 +163,45 @@ extension AppModel {
 
     /// ①の行に落としたとき。どのブランチで作るかが決まらないときだけ、名前を聞く
     func dropOnWorkspace(_ item: DragItem) {
-        guard case .branch(let branch) = item else { return askBranchName(for: item, makesWorktree: true) }
-        if branch.isRemote {
-            switch refs.checkout(ofRemote: branch) {
-            case .create(let name): createWorktree(newBranch: name, from: .remote(branch.refName))
-            case .existing(let local) where local.worktreePath == nil: createWorktree(branch: local.name)
-            default: askBranchName(for: item, makesWorktree: true)
-            }
-        } else if branch.worktreePath == nil {
-            createWorktree(branch: branch.name)
-        } else {
-            askBranchName(for: item, makesWorktree: true)
+        switch worktreePlan(for: item) {
+        case .new(let name, let start): createWorktree(newBranch: name, from: start)
+        case .existing(let name): createWorktree(branch: name)
+        case .ask: askBranchName(for: item, makesWorktree: true)
+        }
+    }
+
+    private enum WorktreePlan { case new(String, from: BranchStart), existing(String), ask }
+
+    private func worktreePlan(for item: DragItem) -> WorktreePlan {
+        guard case .branch(let branch) = item else { return .ask }
+        guard branch.isRemote else { return branch.worktreePath == nil ? .existing(branch.name) : .ask }
+        switch refs.checkout(ofRemote: branch) {
+        case .create(let name): return .new(name, from: .remote(branch.refName))
+        case .existing(let local) where local.worktreePath == nil: return .existing(local.name)
+        default: return .ask
+        }
+    }
+
+    // MARK: ドラッグ中の説明
+
+    func tipOnWorkspace(_ item: DragItem) -> String {
+        switch worktreePlan(for: item) {
+        case .new(let name, _), .existing(let name): String(localized: "Create a Worktree for “\(name)”")
+        case .ask: String(localized: "Create a Worktree with a new branch")
+        }
+    }
+
+    func tipOnBranches(_ item: DragItem) -> String {
+        if case .branch(let branch) = item { String(localized: "Create a branch from “\(branch.name)”") }
+        else { String(localized: "Create a branch from this commit") }
+    }
+
+    /// できないとわかっているときは、理由を出す
+    func tip(for item: DragItem, onto target: Branch) -> String {
+        switch item {
+        case .branch(let branch): rebaseProblem(branch) ?? String(localized: "Rebase “\(branch.name)” onto “\(target.name)”")
+        case .commits(let commits): cherryPickProblem(commits) ?? (commits.count == 1 ? String(localized: "Cherry-pick to “\(target.name)”")
+            : String(localized: "Cherry-pick \(commits.count) commits to “\(target.name)”"))
         }
     }
 
