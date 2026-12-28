@@ -5,7 +5,7 @@ Worktree をリポジトリと同じように扱える、macOS 用のシンプ�
 ## 機能
 
 - Workspaces、ブランチ、コミット、差分の 4 ペインで見渡せる
-- Worktree はリポジトリの隣に並び、同じように操作できる
+- Worktree はリポジトリのすぐ下に並び、同じように操作できる
 - ファイル、ハンク（変更のまとまり）、行の単位で Stage、Unstage、Discard できる
 - Commit、Amend、Stash ができる。これらの操作は ⌘Z で取り消せる
 - Fetch、Pull（Rebase）、Push、Force push ができる。Force push は、取り込んでいない変更を上書きしない

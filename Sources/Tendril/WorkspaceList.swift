@@ -1,7 +1,7 @@
 import SwiftUI
 import TendrilCore
 
-/// ① 作業場所の一覧。メインと Worktree を区別せず、リポジトリ名とブランチ名の 2 行で並べる
+/// ① 作業場所の一覧。メインはリポジトリ名とブランチ名の 2 行、Worktree はその下に字下げして、ブランチ名だけの 1 行で並べる
 struct WorkspaceList: View {
     @Environment(AppModel.self) private var model
 
@@ -34,10 +34,13 @@ struct WorkspaceList: View {
     private func row(_ tree: Worktree, in repo: Repository) -> some View {
         let status = model.statuses[tree.path]
         let isPinned = model.pinned.contains(repo.path)
-        return SidebarRow(icon: tree.isMain ? "folder" : "git.worktree", title: repo.name, detail: tree.title,
-                          isSelected: tree.path == model.worktreePath, isDisabled: tree.isMissing,
+        // bare リポジトリにはメインの行が無いので、Worktree もリポジトリ名を出して 2 行にする
+        let isChild = !tree.isMain && repo.worktrees.contains(where: \.isMain)
+        return SidebarRow(icon: tree.isMain ? "folder" : "git.worktree", title: isChild ? tree.title : repo.name,
+                          detail: isChild ? nil : tree.title,
+                          isSelected: tree.path == model.worktreePath, isDisabled: tree.isMissing, indent: isChild ? 1 : 0,
                           action: { model.select(worktree: tree.path) }) {
-            if isPinned { Image(systemName: "pin.fill").imageScale(.small).accessibilityLabel("Pinned") }
+            if isPinned, !isChild { Image(systemName: "pin.fill").imageScale(.small).accessibilityLabel("Pinned") }
             if let status {
                 AheadBehind(ahead: status.ahead, behind: status.behind)
                 if status.isDirty {
@@ -46,6 +49,7 @@ struct WorkspaceList: View {
             }
         }
         .id(tree.path)
+        .accessibilityHint(isChild ? Text(verbatim: "Worktree: \(repo.name)") : Text(verbatim: ""))
         .dropTarget(model: model, isEnabled: model.canDrop(on: repo)) { model.dropOnWorkspace($0) }
         .help(tree.isMissing ? String(localized: "Folder not found: \(tree.path)") : "\(repo.name) / \(tree.title)\n\(tree.path)")
         .contextMenu {
