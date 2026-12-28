@@ -176,7 +176,10 @@ final class CommitCell: NSTableCellView {
     /// 行の内側の余白。上下左右に同じだけ足す
     private static let inset: CGFloat = 4
     static let height: CGFloat = 48 + inset * 2
-    private static let laneWidth: CGFloat = 12
+    /// 枝の線の間隔。丸（直径 8）が隣の線に触れない範囲で詰める
+    private static let laneWidth: CGFloat = 8
+    /// レーンの線の中心
+    private static func laneX(_ lane: Int) -> CGFloat { CGFloat(lane) * laneWidth + 11 + inset }
     private static let maxLanes = 10
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -229,7 +232,7 @@ final class CommitCell: NSTableCellView {
         let secondary: NSColor = selected ? .alternateSelectedControlTextColor.withAlphaComponent(0.8) : .secondaryLabelColor
 
         /// グラフの右で、中身が始まる位置
-        func contentX(_ lanes: Int) -> CGFloat { CGFloat(min(lanes, Self.maxLanes)) * Self.laneWidth + 14 + Self.inset }
+        func contentX(_ lanes: Int) -> CGFloat { Self.laneX(min(lanes, Self.maxLanes) - 1) + 13 }
         // 行の区切り線。グラフの線に重ならないよう、行の境目を通る線のすぐ右から引く
         if !selected {
             let start = contentX(graph.boundaryWidth(before: next))
@@ -318,11 +321,11 @@ final class CommitCell: NSTableCellView {
         guard let a = a.usingColorSpace(.sRGB), let b = b.usingColorSpace(.sRGB) else { return nil }
         var turn = b.hueComponent - a.hueComponent
         if abs(turn) > 0.5 { turn -= turn > 0 ? 1 : -1 }
+        // 青とオレンジのように反対側の色どうしだと、途中で緑や黄を通って虹のように見えるので、そのまま混ぜる
+        if abs(turn) > 0.42 { return NSGradient(starting: a, ending: b) }
         return NSGradient(colors: stride(from: 0, through: 1, by: 0.125).map { (t: CGFloat) in
             func mix(_ x: CGFloat, _ y: CGFloat) -> CGFloat { x + (y - x) * t }
             let hue = (a.hueComponent + turn * t + 1).truncatingRemainder(dividingBy: 1)
-        // 青とオレンジのように反対側の色どうしだと、途中で緑や黄を通って虹のように見えるので、そのまま混ぜる
-        if abs(turn) > 0.42 { return NSGradient(starting: a, ending: b) }
             return NSColor(colorSpace: .sRGB, hue: hue, saturation: mix(a.saturationComponent, b.saturationComponent),
                            brightness: mix(a.brightnessComponent, b.brightnessComponent), alpha: 1)
         })
@@ -331,9 +334,9 @@ final class CommitCell: NSTableCellView {
     private func drawGraph(selected: Bool) {
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
-        NSRect(x: 0, y: 0, width: CGFloat(Self.maxLanes) * Self.laneWidth + 6 + Self.inset, height: bounds.height).clip()
+        NSRect(x: 0, y: 0, width: Self.laneX(Self.maxLanes - 1) + 5, height: bounds.height).clip()
         let mid = bounds.height / 2
-        func x(_ lane: Int) -> CGFloat { CGFloat(lane) * Self.laneWidth + 11 + Self.inset }
+        func x(_ lane: Int) -> CGFloat { Self.laneX(lane) }
         // 上流にだけあるコミットの枝は、手元の枝と取り違えないよう色を分ける
         func color(_ lane: Int, _ isMarked: Bool) -> NSColor {
             selected ? .white : isMarked ? Palette.remoteBranch : Palette.branches[lane % Palette.branches.count]
