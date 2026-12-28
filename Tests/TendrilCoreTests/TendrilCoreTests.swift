@@ -278,6 +278,11 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
         #expect(rows[0].bottom == [.init(from: 0, to: 0), .init(from: 0, to: 1)])
         #expect(rows[2].bottom == [.init(from: 0, to: 0), .init(from: 1, to: 0)])
         #expect(rows[3].bottom.isEmpty)
+        // 境目を通る線だけを数える。b の行は 2 本ぶんの幅でも、下の境目では 1 本に合流している
+        #expect(rows.indices.dropLast().map { rows[$0].boundaryWidth(before: rows[$0 + 1]) } == [2, 2, 1])
+        // 次の行で枝が増えても、その手前の境目には含めない
+        let widening = CommitGraph.layout([Commit(sha: "t", parents: ["m"]), Commit(sha: "m", parents: ["a", "b"])])
+        #expect(widening[1].width == 2 && widening[0].boundaryWidth(before: widening[1]) == 1)
     }
 
     @Test func stashGraphHasNoDanglingLanes() {

@@ -30,6 +30,14 @@ public struct GraphRow: Hashable, Sendable {
             return ends ? Merge(from: s.from, to: t.to, via: s.to) : nil
         }
     }
+
+    /// 次の行との境目で、線が通っている幅（レーンの数）。行の途中でだけ広がる分は含めない
+    public func boundaryWidth(before next: GraphRow?) -> Int {
+        guard let next else { return width }
+        // 合流の線は、2 つの行の中央どうしを結ぶので、境目ではその真ん中を通る
+        let lanes = bottom.map(\.to) + merges(into: next).map { ($0.from + $0.to + 1) / 2 }
+        return (lanes.max() ?? 0) + 1
+    }
 }
 
 public enum CommitGraph {

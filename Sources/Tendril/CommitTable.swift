@@ -57,7 +57,6 @@ struct CommitTable: NSViewRepresentable {
         let isReloaded = !coordinator.isLoaded || old.commits != commits || old.labels != labels || old.remoteOnly != remoteOnly || old.unpushed != unpushed
         if isReloaded {
             coordinator.isLoaded = true
-            coordinator.authorWidth = CommitCell.authorWidth(commits)
             table.reloadData()
         } else if old.avatarVersion != avatarVersion {
             table.enumerateAvailableRowViews { row, _ in
@@ -83,7 +82,6 @@ struct CommitTable: NSViewRepresentable {
         weak var table: NSTableView?
         var isUpdating = false
         var isLoaded = false
-        var authorWidth: CGFloat = 0
         /// 選んでいるコミット。行の番号は読み直すと変わるので、SHA で覚える
         var selected: Set<String> = []
         init(_ parent: CommitTable) { self.parent = parent }
@@ -98,7 +96,7 @@ struct CommitTable: NSViewRepresentable {
             cell.configure(commit: commit, graph: parent.graph[row], previous: row > 0 ? parent.graph[row - 1] : nil,
                            next: row + 1 < parent.graph.count ? parent.graph[row + 1] : nil, labels: parent.labels[commit.sha] ?? [],
                            isRemoteOnly: parent.remoteOnly.contains(commit.sha),
-                           isUnpushed: parent.unpushed.contains(commit.sha), authorWidth: authorWidth)
+                           isUnpushed: parent.unpushed.contains(commit.sha))
             if row >= parent.commits.count - 30 {
                 DispatchQueue.main.async { self.parent.onReachEnd() }
             }
@@ -195,13 +193,6 @@ final class CommitCell: NSTableCellView {
     private var labels: [RefLabel] = []
     private var isRemoteOnly = false
     private var isUnpushed = false
-    private var authorWidth: CGFloat = 0
-
-    private static var authorFont: NSFont { .style(.callout) }
-    /// 名前の欄の幅。アバターが縦にそろうよう、一覧の中で一番長い名前に合わせる
-    static func authorWidth(_ commits: [Commit]) -> CGFloat {
-        Set(commits.map(\.author)).map { ceil(($0 as NSString).size(withAttributes: [.font: authorFont]).width) + 1 }.max() ?? 0
-    }
 
     private static let dateWidth = ceil((dateFormatter.string(from: .now) as NSString).size(withAttributes: [.font: NSFont.digits(.callout)]).width) + 1
 
@@ -209,7 +200,7 @@ final class CommitCell: NSTableCellView {
     override var backgroundStyle: NSView.BackgroundStyle { didSet { needsDisplay = true } }
 
     func configure(commit: Commit, graph: GraphRow, previous: GraphRow?, next: GraphRow?, labels: [RefLabel], isRemoteOnly: Bool,
-                   isUnpushed: Bool, authorWidth: CGFloat) {
+                   isUnpushed: Bool) {
         self.commit = commit
         self.graph = graph
         self.previous = previous
@@ -217,7 +208,6 @@ final class CommitCell: NSTableCellView {
         self.labels = labels
         self.isRemoteOnly = isRemoteOnly
         self.isUnpushed = isUnpushed
-        self.authorWidth = authorWidth
         let note = isRemoteOnly ? String(localized: "Only on the remote") : isUnpushed ? String(localized: "Not pushed yet") : nil
         let date = Self.dateFormatter.string(from: commit.date)
         toolTip = [commit.subject, commit.sha, "\(commit.author)　\(date)", note].compactMap { $0 }.joined(separator: "\n")
@@ -238,6 +228,14 @@ final class CommitCell: NSTableCellView {
         let primary: NSColor = selected ? .alternateSelectedControlTextColor : .labelColor
         let secondary: NSColor = selected ? .alternateSelectedControlTextColor.withAlphaComponent(0.8) : .secondaryLabelColor
 
+        /// グラフの右で、中身が始まる位置
+        func contentX(_ lanes: Int) -> CGFloat { CGFloat(min(lanes, Self.maxLanes)) * Self.laneWidth + 14 + Self.inset }
+        // 行の区切り線。グラフの線に重ならないよう、行の境目を通る線のすぐ右から引く
+        if !selected {
+            let start = contentX(graph.boundaryWidth(before: next))
+            NSColor.separatorColor.setFill()
+            NSRect(x: start, y: bounds.height - 1, width: bounds.width - start, height: 1).fill()
+        }
         drawGraph(selected: selected)
         let right = bounds.width - 10 - Self.inset
         let sha = NSAttributedString(string: commit.shortSHA, attributes: [.font: NSFont.code(.callout), .foregroundColor: secondary])
@@ -250,30 +248,28 @@ final class CommitCell: NSTableCellView {
             subjectEnd = drawArrow(isRemoteOnly ? "arrowshape.down.fill" : "arrowshape.up.fill", endingAt: shaX - 6,
                                    color: isRemoteOnly ? secondary : primary) - 8
         }
-        var x = CGFloat(min(graph.width, Self.maxLanes)) * Self.laneWidth + 14 + Self.inset
+        var x = contentX(graph.width)
         let line2 = 27 + Self.inset
+
+        // グラフのすぐ右に、2 行分の高さのアバター
+        let avatar: CGFloat = 30
+        AvatarStore.shared.draw(commit, in: NSRect(x: x, y: ((bounds.height - avatar) / 2).rounded(), width: avatar, height: avatar))
+        x += avatar + 8
 
         // 1 行目：件名と、右端に短い SHA。push・pull していないものは、SHA の前に矢印
         sha.draw(at: NSPoint(x: shaX, y: 7 + Self.inset))
         draw(commit.subject, in: NSRect(x: x, y: 6 + Self.inset, width: subjectEnd - x, height: 18),
              font: .style(.body), color: primary)
 
-        // 2 行目：左にラベル、右に作者と日時。アイコンは文字と同じくらいの大きさにする
-        let avatar: CGFloat = 17  // ラベルと同じ高さ
-        let nameWidth = min(authorWidth, 120, bounds.width * 0.3).rounded(.down)
-        // アバターが縦にそろうよう、日時を出すかどうかは幅だけで決め、全部の行で同じにする
-        let showsDate = right - Self.dateWidth - 10 - nameWidth - avatar - 5 > 130
-        var end = right - nameWidth
-        if showsDate {
+        // 2 行目：左にラベル、右に日時。作者はアバターで示し、名前はツールチップと④に出す
+        var end = right
+        // 日時を出すかどうかは幅だけで決め、全部の行で同じにする
+        if right - Self.dateWidth - avatar - 8 > 130 {
             let date = NSAttributedString(string: Self.dateFormatter.string(from: commit.date),
                                           attributes: [.font: NSFont.digits(.callout), .foregroundColor: secondary])
-            date.draw(at: NSPoint(x: right - Self.dateWidth, y: line2))
-            end -= Self.dateWidth + 10
+            end -= Self.dateWidth
+            date.draw(at: NSPoint(x: end, y: line2))
         }
-        draw(commit.author, in: NSRect(x: end, y: line2, width: nameWidth, height: 17), font: Self.authorFont, color: secondary)
-        // 画素の境目に合わせないと、丸の縁がぼけて欠けて見える
-        end = (end - avatar - 5).rounded(.down)
-        AvatarStore.shared.draw(commit, in: NSRect(x: end, y: line2, width: avatar, height: avatar))
         for label in labels {
             guard end - x > 50 else { break }
             x += draw(label: label, x: x, y: line2, limit: min(160, end - x - 8), selected: selected) + 4
