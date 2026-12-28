@@ -9,6 +9,7 @@ enum Icon: String, CaseIterable {
     case commit
     case cloud
     case stash
+    case tag
     case pin
     case fetch
     case push

@@ -135,6 +135,19 @@ public struct Branch: Identifiable, Hashable, Sendable {
     public var id: String { refName }
 }
 
+/// コミットを指すタグ
+public struct Tag: Identifiable, Hashable, Sendable {
+    public let refName: String
+    public let name: String
+    /// 指しているコミット
+    public let sha: String
+    /// 注釈付きなら付けた日時、軽量タグならコミットの日時
+    public let date: Date
+    /// 注釈付きのときの、メッセージの 1 行目。軽量タグなら nil
+    public let message: String?
+    public var id: String { refName }
+}
+
 public struct RefLabel: Hashable, Sendable {
     public enum Kind: Sendable { case head, local, remote, tag }
     public let name: String
@@ -144,11 +157,18 @@ public struct RefLabel: Hashable, Sendable {
 public struct RefSnapshot: Equatable, Sendable {
     public var locals: [Branch] = []
     public var remotes: [Branch] = []
+    /// 新しい順
+    public var tags: [Tag] = []
     /// コミットの SHA → 付いているブランチ・タグ
     public var labels: [String: [RefLabel]] = [:]
     /// リモート名 → デフォルトブランチの名前（origin/HEAD の指す先）
     var defaultBranches: [String: String] = [:]
     public init() {}
+
+    /// ブランチやタグが指しているコミット。無くなっていれば nil
+    public func sha(of refName: String) -> String? {
+        (locals + remotes).first { $0.refName == refName }?.sha ?? tags.first { $0.refName == refName }?.sha
+    }
 
     /// remote を渡さなければ、手元のブランチの中でのデフォルト。origin/HEAD が無ければ、main か master とみなす
     public func defaultBranch(ofRemote remote: String? = nil) -> String? {

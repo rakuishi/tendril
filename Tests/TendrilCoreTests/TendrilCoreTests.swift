@@ -181,6 +181,24 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
         #expect(refs.labels[main.sha]?.contains(RefLabel(name: "v1", kind: .tag)) == true)
     }
 
+    @Test func tagsAreNewestFirst() async throws {
+        let s = try Sandbox()
+        try s.write("a.txt", "a\n"); try s.commit("first")
+        let first = try s.git("rev-parse", "HEAD").trimmingCharacters(in: .whitespacesAndNewlines)
+        for name in ["v1.9", "v1.10", "release/x"] { try s.git("tag", name) }
+        try s.git("tag", "a-file", "HEAD:a.txt")  // コミットを指さないタグ
+        try s.write("a.txt", "b\n"); try s.commit("second")
+        try s.git("-c", "user.name=T", "-c", "user.email=t@example.com", "tag", "-a", "v2", "-m", "二つ目\n\n本文", first)
+        let refs = try await client.refs(in: s.repo)
+        #expect(refs.tags.map(\.name) == ["v2", "v1.10", "v1.9", "release/x"])
+        let annotated = try #require(refs.tags.first { $0.name == "v2" })
+        #expect(annotated.sha == first && annotated.message == "二つ目")
+        #expect(refs.tags.first { $0.name == "v1.9" }?.message == nil)
+        #expect(refs.sha(of: "refs/tags/v2") == first)
+        #expect(refs.sha(of: "refs/tags/gone") == nil)
+        #expect(try await client.log(.ref("refs/tags/v2"), limit: 10, in: s.repo).map(\.subject) == ["first"])
+    }
+
     @Test func logAndCommitDiff() async throws {
         let s = try Sandbox()
         try s.write("a.txt", "one\r\n-- dash\r\n"); try s.commit("first\n\nbody text")
@@ -430,7 +448,7 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
 
     @Test func findsDefaultBranch() {
         func refs(_ lines: [(ref: String, target: String)]) -> RefSnapshot {
-            Parsers.refs(Data(lines.map { "\($0.ref)\0a\0\0 \0\0\0\0\($0.target)\n" }.joined().utf8))
+            Parsers.refs(Data(lines.map { "\($0.ref)\0a\0\0 \0\0\0\0\($0.target)\0commit\0\0\0\n" }.joined().utf8))
         }
         let known = refs([("refs/heads/main", ""), ("refs/remotes/origin/HEAD", "refs/remotes/origin/release/1"), ("refs/remotes/origin/release/1", ""),
                           ("refs/remotes/fork/master", "")])

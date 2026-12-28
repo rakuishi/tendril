@@ -97,13 +97,14 @@ enum Parsers {
     // MARK: git for-each-ref
 
     static let refFormat = ["%(refname)", "%(objectname)", "%(*objectname)", "%(HEAD)", "%(upstream:short)",
-                            "%(upstream:track,nobracket)", "%(worktreepath)", "%(symref)"].joined(separator: "%00")
+                            "%(upstream:track,nobracket)", "%(worktreepath)", "%(symref)",
+                            "%(objecttype)", "%(*objecttype)", "%(creatordate:unix)", "%(contents:subject)"].joined(separator: "%00")
 
     static func refs(_ data: Data) -> RefSnapshot {
         var snapshot = RefSnapshot()
         for line in data.split(separator: UInt8(ascii: "\n")) {
             let f = line.split(separator: 0, omittingEmptySubsequences: false).map { String(decoding: $0, as: UTF8.self) }
-            guard f.count == 8 else { continue }
+            guard f.count == 12 else { continue }
             let ref = f[0]
             if !f[7].isEmpty {  // origin/HEAD などの別名は、一覧に出さない
                 if ref.hasPrefix("refs/remotes/"), ref.hasSuffix("/HEAD"), f[7].hasPrefix(ref.dropLast(4)) {
@@ -114,6 +115,12 @@ enum Parsers {
             let sha = f[2].isEmpty ? f[1] : f[2]  // 注釈付きタグは指している先のコミットを使う
             if ref.hasPrefix("refs/tags/") {
                 snapshot.labels[sha, default: []].append(RefLabel(name: ref.removingPrefix("refs/tags/"), kind: .tag))
+                // まれに、コミットではなくファイルなどを指すタグがある。履歴を出せないので、一覧には入れない
+                let isAnnotated = f[8] == "tag"
+                if (isAnnotated ? f[9] : f[8]) == "commit" {
+                    snapshot.tags.append(Tag(refName: ref, name: ref.removingPrefix("refs/tags/"), sha: sha,
+                                             date: Date(timeIntervalSince1970: Double(f[10]) ?? 0), message: isAnnotated ? f[11] : nil))
+                }
                 continue
             }
             let isLocal = ref.hasPrefix("refs/heads/")
@@ -127,6 +134,8 @@ enum Parsers {
             snapshot.labels[sha, default: []].append(
                 RefLabel(name: branch.name, kind: branch.isHead ? .head : (isLocal ? .local : .remote)))
         }
+        // 同じ日時なら、v1.10 が v1.9 より上に来るようにする
+        snapshot.tags.sort { $0.date != $1.date ? $0.date > $1.date : $0.name.compare($1.name, options: .numeric) == .orderedDescending }
         return snapshot
     }
 

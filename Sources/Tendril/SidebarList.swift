@@ -1,7 +1,7 @@
 import SwiftUI
 import TendrilCore
 
-/// ② Changes / Branches / リモート / Stashes
+/// ② Changes / Stashes / Branches / リモート / Tags
 struct SidebarList: View {
     @Environment(AppModel.self) private var model
 
@@ -54,6 +54,11 @@ struct SidebarList: View {
         for remote in remotes {
             let key = "remote:" + remote.name
             result += section(key) { nodes(remoteGroups(remote), section: key) }
+        }
+        if !model.refs.tags.isEmpty {
+            let isOpen = isOpen("tags")
+            result.append(.folder("tags", isOpen: isOpen))
+            if isOpen { result += model.refs.tags.map { .item(.ref($0.refName), parent: "tags") } }
         }
         return result
     }
@@ -113,6 +118,11 @@ struct SidebarList: View {
                             remoteRow(item, indent: indent)
                         }
                     }
+                }
+                if !model.refs.tags.isEmpty {
+                    SidebarHeader(key: "tags", title: "Tags", count: model.refs.tags.count, isExpanded: expansion($model.collapsedSections, "tags")) {}
+                        .padding(.top, 8)
+                    if isOpen("tags") { ForEach(model.refs.tags) { tagRow($0) } }
                 }
             }
         }
@@ -184,6 +194,13 @@ struct SidebarList: View {
                 DestructiveMenuButton(model.isDefault(branch) ? "Delete (Default Branch)" : "Delete from Remote…",
                                       isDisabled: model.isDefault(branch) || model.remoteAction != nil) { model.confirmDeleteRemote(branch) }
             }
+    }
+
+    /// 見るだけ。作成・削除・push は用意しない
+    private func tagRow(_ tag: Tag) -> some View {
+        let date = tag.date.formatted(date: .numeric, time: .shortened)
+        return row(.ref(tag.refName), icon: .tag, title: tag.name) {}
+            .help([tag.name, tag.message, date].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: "\n"))
     }
 
     private func copyNameButton(_ branch: Branch) -> some View {

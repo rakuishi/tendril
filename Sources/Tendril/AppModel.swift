@@ -166,7 +166,10 @@ final class AppModel {
         worktreeFolder = defaults.string(forKey: "worktreeFolder") ?? ""
         order = RepositoryOrder(rawValue: defaults.string(forKey: "order") ?? "") ?? .name
         pinned = Set(defaults.stringArray(forKey: "pinned") ?? [])
-        collapsedSections = Set(defaults.stringArray(forKey: "collapsedSections") ?? ["stashes"])
+        var collapsed = Set(defaults.stringArray(forKey: "collapsedSections") ?? ["stashes"])
+        // Tags は数が多くなりやすいので、初めて出すときは閉じておく。前から使っている人の設定にも足す
+        if collapsed.insert("seen:tags").inserted { collapsed.insert("tags") }
+        collapsedSections = collapsed
         drafts = defaults.dictionary(forKey: "drafts") as? [String: String] ?? [:]
         recent = defaults.dictionary(forKey: "recent") as? [String: Double] ?? [:]
         recentForOrder = recent
@@ -349,7 +352,7 @@ final class AppModel {
         let exists = switch sidebarItem {
         case .changes: true
         case .stash(let sha): stashes.contains { $0.sha == sha }
-        case .ref(let ref): ref == "HEAD" ? status.branch == nil : (refs.locals + refs.remotes).contains { $0.refName == ref }
+        case .ref(let ref): ref == "HEAD" ? status.branch == nil : refs.sha(of: ref) != nil
         }
         if !exists {
             PaneController.current?.leaveHistory()
@@ -419,7 +422,7 @@ final class AppModel {
                 if branch.ahead > 0 || tracked == nil, !refs.remotes.isEmpty { pushing = (ref, tracked) }
             }
             scope = upstream.map { .branch(ref, upstream: $0) } ?? .ref(ref)
-            tip = ref == "HEAD" ? status.head : (refs.locals + refs.remotes).first { $0.refName == ref }?.sha
+            tip = ref == "HEAD" ? status.head : refs.sha(of: ref)
         }
         historyTask?.cancel()
         isLoadingCommits = true
