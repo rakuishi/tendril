@@ -36,8 +36,8 @@ private struct DropTarget: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(isTargeted ? Color.accentColor.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 6))
-            .overlay { if isTargeted { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor, lineWidth: 2) } }
+            .background(isTargeted ? Color(nsColor: Palette.selection).opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .overlay { if isTargeted { RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: Palette.selection), lineWidth: 2) } }
             .onDrop(of: [.text], delegate: Delegate(target: self, isTargeted: $isTargeted))
     }
 

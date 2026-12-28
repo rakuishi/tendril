@@ -3,6 +3,9 @@ import TendrilCore
 
 /// アプリで使う色。すべて Apple のシステムカラーから選ぶ（ライトとダークは macOS が切り替える）
 enum Palette {
+    /// 選択中の行の青。macOS 標準の一覧と同じ色で、今いるブランチの塗りとドロップ先の枠にも使う
+    static let selection = NSColor.selectedContentBackgroundColor
+
     static let added = NSColor.systemGreen
     static let removed = NSColor.systemRed
     static let modified = NSColor.systemBlue
@@ -20,7 +23,8 @@ enum Palette {
     /// 履歴のラベル。HEAD だけを塗り、ほかは点の色に使う
     static func label(_ kind: RefLabel.Kind) -> NSColor {
         switch kind {
-        case .head, .local: .systemBlue
+        case .head: selection
+        case .local: .systemBlue
         case .remote: .systemTeal
         case .tag: .systemYellow
         }

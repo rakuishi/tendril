@@ -183,7 +183,7 @@ private enum SelectionStyle {
         switch self {
         case .none: .clear
         case .inactive: Color(nsColor: .unemphasizedSelectedContentBackgroundColor)
-        case .active: Color(nsColor: .selectedContentBackgroundColor)
+        case .active: Color(nsColor: Palette.selection)
         }
     }
     func text(_ normal: Color) -> Color {
@@ -267,7 +267,7 @@ struct SidebarRow<Trailing: View>: View {
 
     /// 塗りの上に載せる、アイコンと名前の色
     private var currentText: Color? {
-        isCurrent ? Color(nsColor: style == .active ? .selectedContentBackgroundColor : Palette.headText) : nil
+        isCurrent ? Color(nsColor: style == .active ? Palette.selection : Palette.headText) : nil
     }
 
     private var style: SelectionStyle {

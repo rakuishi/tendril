@@ -356,7 +356,7 @@ final class CommitCell: NSTableCellView {
             let width = min(text + 8, limit)
             NSBezierPath(roundedRect: NSRect(x: x, y: y, width: width, height: 17), xRadius: 4, yRadius: 4).fill()
             draw(label.name, in: NSRect(x: x + 5, y: y + 1, width: width - 8, height: 15), font: font,
-                 color: selected ? .selectedContentBackgroundColor : Palette.headText)
+                 color: selected ? Palette.selection : Palette.headText)
             return width + 2
         }
         let dot: CGFloat = 9, gap: CGFloat = 4, width = min(dot + gap + text, limit)
