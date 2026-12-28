@@ -16,9 +16,10 @@ struct HistoryPane: View {
         } else {
             CommitTable(commits: model.commits, graph: model.graph, remoteOnly: model.remoteOnly, unpushed: model.unpushed, labels: model.refs.labels, selection: model.commitSHA,
                         avatarVersion: AvatarStore.shared.version, canBranch: canBranch,
-                        onDrag: { model.dragged = $0.map { .commit($0) } },
-                        onNewBranch: { model.dropOnBranches(.commit($0)) },
+                        onDrag: { model.dragged = $0.isEmpty ? nil : .commits($0) },
+                        onNewBranch: { model.dropOnBranches(.commits([$0])) },
                         canFixup: { model.canFixup($0) }, onFixup: { model.startFixup($0) },
+                        revertItem: { model.revertItem(for: $0) },
                         onSelect: { model.select(commit: $0) }, onReachEnd: { model.loadMoreCommits() })
                 .overlay { if model.commits.isEmpty && model.isLoadingCommits { ProgressView() } }
         }
@@ -33,8 +34,8 @@ private struct ChangesList: View {
     var body: some View {
         let files = model.files, metrics = SidebarMetrics(rowSize)
         VStack(spacing: 0) {
-            // Rebase 中は、Continue が元のメッセージでコミットする
-            if model.status.rebase == nil {
+            // 途中で止まっている間は、Continue が元のメッセージでコミットする。Merge だけは、ここからコミットして終わらせる
+            if [nil, .merge].contains(model.status.operation?.kind) {
                 CommitBox()
                 Divider()
             }

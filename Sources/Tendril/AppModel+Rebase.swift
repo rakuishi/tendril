@@ -1,14 +1,14 @@
 import Foundation
 import TendrilCore
 
-// MARK: Rebase
+// MARK: Rebase と、途中で止まった操作
 
 extension AppModel {
     // MARK: 始める
 
     /// 手元のブランチだけを、ほかのブランチの上に載せ直せる
     func canRebase(_ item: DragItem, onto target: Branch) -> Bool {
-        guard case .branch(let branch) = item, status.rebase == nil else { return false }
+        guard case .branch(let branch) = item, status.operation == nil else { return false }
         return !branch.isRemote && branch.refName != target.refName
     }
 
@@ -35,31 +35,40 @@ extension AppModel {
                 record(try await client.switchBranch(to: branch.name, in: path), at: path)
                 endAmending(at: path)
             }
-            finish(try await client.rebase(onto: target.refName, in: path), at: path)
+            finish(OperationOutcome(result: try await client.rebase(onto: target.refName, in: path)), .rebase, at: path)
         }
     }
 
-    private func finish(_ result: RebaseResult, at path: String) {
-        switch result {
-        case .upToDate: show(toast: String(localized: "Already up to date"))
+    private func finish(_ outcome: OperationOutcome, _ kind: OperationState.Kind, at path: String) {
+        var note = ""
+        if outcome.skipped > 0 { note = String(localized: " (skipped \(outcome.skipped) with nothing to change)") }
+        switch outcome.result {
+        case .upToDate:
+            let text = switch kind {
+            case .cherryPick where outcome.skipped > 0: String(localized: "This branch already has those changes")
+            case .revert where outcome.skipped > 0: String(localized: "Those changes are no longer on this branch")
+            case .cherryPick, .revert: String(localized: "Finished the \(kind.name)")
+            default: String(localized: "Already up to date")
+            }
+            show(toast: text)
         case .finished(let entry):
             record(entry, at: path)
             endAmending(at: path)
-            show(toast: String(localized: "Finished the rebase"))
+            show(toast: String(localized: "Finished the \(kind.name)") + note)
         case .changesConflicted(let entry):
             record(entry, at: path)
             endAmending(at: path)
-            reportConflictedChanges(String(localized: "The rebase finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”."), at: path)
+            reportConflictedChanges(String(localized: "The \(kind.name) finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”."), at: path)
         case .stopped:
             endAmending(at: path)
-            reportStoppedRebase(at: path)
+            reportStopped(kind, note: note, at: path)
         }
     }
 
     /// 次にすることは、②の上のバナーに出る
-    func reportStoppedRebase(at path: String) {
+    func reportStopped(_ kind: OperationState.Kind, note: String = "", at path: String) {
         showConflicts(at: path)
-        show(toast: String(localized: "The rebase stopped because of conflicts"))
+        show(toast: String(localized: "The \(kind.name) stopped because of conflicts") + note)
     }
 
     /// 退避した未コミットの変更が、戻すときに競合した
@@ -74,26 +83,27 @@ extension AppModel {
 
     // MARK: 続ける
 
-    var canContinueRebase: Bool { status.rebase != nil && status.conflictCount == 0 }
+    /// Merge は、続けるのではなくコミットして終わらせる
+    var canContinue: Bool { status.operation.map { $0.kind != .merge } ?? false && status.conflictCount == 0 }
 
-    func continueRebase() {
-        guard canContinueRebase, let state = status.rebase else { return }
-        enqueue(String(localized: "Couldn’t continue the rebase")) { [self] client, path in
-            finish(try await client.continueRebase(state, in: path), at: path)
+    func continueOperation() {
+        guard canContinue, let state = status.operation else { return }
+        enqueue(String(localized: "Couldn’t continue the \(state.kind.name)")) { [self] client, path in
+            finish(try await client.continueOperation(state, in: path), state.kind, at: path)
         }
     }
 
     func confirmSkip() {
-        guard let state = status.rebase, let path = worktreePath else { return }
+        guard let state = status.operation, let path = worktreePath else { return }
         confirmation = Confirmation(
             title: state.subject.map { String(localized: "Skip the commit “\($0)”?") } ?? String(localized: "Skip this commit?"),
             message: String(localized: "It won’t be on the branch, and any fixes you made for it will be lost.") + "\n\n"
-                + String(localized: "After the rebase finishes, ⌘Z brings back the original branch."),
+                + String(localized: "After the \(state.kind.name) finishes, ⌘Z brings back the original branch."),
             button: "Skip"
         ) { [self] in
             guard worktreePath == path else { return }
             enqueue(String(localized: "Couldn’t skip the commit")) { [self] client, path in
-                finish(try await client.skipRebase(state, in: path), at: path)
+                finish(try await client.skipOperation(state, in: path), state.kind, at: path)
             }
         }
     }
@@ -120,23 +130,91 @@ extension AppModel {
     // MARK: やめる
 
     /// 直しかけのものが消えるときだけ確認する
-    func abortRebase() {
-        let failure = String(localized: "Couldn’t abort the rebase")
+    func abortOperation() {
+        guard let kind = status.operation?.kind else { return }
+        let failure = String(localized: "Couldn’t abort the \(kind.name)")
         enqueue(failure) { [self] client, path in
-            guard statuses[path]?.rebase != nil else { return }
-            guard await client.abortLosesWork(in: path) else { return try await abortRebase(client, path) }
+            guard statuses[path]?.operation?.kind == kind else { return }
+            guard await client.abortLosesWork(kind, in: path) else { return try await abort(kind, client, path) }
             confirmation = Confirmation(
-                title: String(localized: "Abort the rebase?"),
-                message: String(localized: "Goes back to how the branch was before the rebase. Files you fixed during the rebase will be lost. You can’t undo this."),
+                title: String(localized: "Abort the \(kind.name)?"),
+                message: String(localized: "Goes back to how the branch was before the \(kind.name). Files you fixed along the way will be lost. You can’t undo this."),
                 button: "Abort"
             ) { [self] in
-                if worktreePath == path { enqueue(failure) { [self] in try await abortRebase($0, $1) } }
+                if worktreePath == path { enqueue(failure) { [self] in try await abort(kind, $0, $1) } }
             }
         }
     }
 
-    private func abortRebase(_ client: GitClient, _ path: String) async throws {
-        try await client.abortRebase(in: path)
-        show(toast: String(localized: "Went back to before the rebase"))
+    private func abort(_ kind: OperationState.Kind, _ client: GitClient, _ path: String) async throws {
+        try await client.abortOperation(kind, in: path)
+        show(toast: String(localized: "Went back to before the \(kind.name)"))
+    }
+}
+
+extension OperationState.Kind {
+    /// 文の中に入れる名前。日本語では、うしろに空ける空白も含む（かなで終わる名前には付けない）
+    var name: String {
+        switch self {
+        case .rebase: String(localized: "rebase")
+        case .fixup: String(localized: "fixup integration")
+        case .merge: String(localized: "merge")
+        case .cherryPick: String(localized: "cherry-pick")
+        case .revert: String(localized: "revert")
+        }
+    }
+}
+
+// MARK: Cherry-pick / Revert
+
+/// 履歴の右クリックメニューに出す Revert
+struct RevertItem {
+    let title: String
+    let isEnabled: Bool
+    let action: () -> Void
+}
+
+extension AppModel {
+    private enum Position { case inside, outside, mixed }
+
+    /// 今のブランチにあるコミットか。調べ終わっていないときなど、わからなければ nil
+    private func position(of commits: [Commit]) -> Position? {
+        guard case .ref = sidebarItem, status.branch != nil, let head = status.head,
+              notInHead.head == head, !commits.isEmpty else { return nil }
+        let outside = commits.count { notInHead.shas.contains($0.sha) }
+        return outside == 0 ? .inside : outside == commits.count ? .outside : .mixed
+    }
+
+    /// 今のブランチの行に落とせる。できないコミットも受け取り、落としたときに理由を伝える
+    func canCherryPick(_ item: DragItem, onto target: Branch) -> Bool {
+        guard case .commits(let commits) = item, target.isHead else { return false }
+        return position(of: commits) != nil
+    }
+
+    func cherryPick(_ commits: [Commit]) {
+        guard let position = position(of: commits), let branch = status.branch else { return }
+        let reason: String? = switch position {
+        case .inside: String(localized: "The selected commits are already on “\(branch)”.")
+        case .mixed: String(localized: "Some of the selected commits are already on “\(branch)”. Drag only the other commits.")
+        // どちらの親を基準にするか決められない
+        case .outside where commits.contains { $0.parents.count > 1 }: String(localized: "Merge commits can’t be cherry-picked. Drag only the other commits.")
+        case .outside: nil
+        }
+        if let reason { failure = Failure(title: String(localized: "Couldn’t cherry-pick"), message: reason) } else { pick(commits, .cherryPick) }
+    }
+
+    func revertItem(for commits: [Commit]) -> RevertItem? {
+        guard status.operation == nil, position(of: commits) == .inside, let branch = status.branch else { return nil }
+        // 押せない理由を見せる
+        let hasMerge = commits.contains { $0.parents.count > 1 }
+        return RevertItem(title: hasMerge ? String(localized: "Revert (Merge Commit)") : String(localized: "Revert on “\(branch)”"),
+                          isEnabled: !hasMerge) { [self] in pick(commits, .revert) }
+    }
+
+    /// commits は、履歴に出ている順
+    func pick(_ commits: [Commit], _ action: PickAction) {
+        enqueue(action == .cherryPick ? String(localized: "Couldn’t cherry-pick") : String(localized: "Couldn’t revert")) { [self] client, path in
+            finish(try await client.pick(commits, action, in: path), action == .cherryPick ? .cherryPick : .revert, at: path)
+        }
     }
 }

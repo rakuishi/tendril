@@ -76,6 +76,8 @@ final class AppModel {
     private(set) var graph: [GraphRow] = []
     /// 上流にだけあって、選んだブランチには無いコミット。薄く表示する
     private(set) var remoteOnly: Set<String> = []
+    /// 履歴のうち、今のブランチに無いコミットと、それを調べたときの先端
+    private(set) var notInHead: (head: String?, shas: Set<String>) = (nil, [])
     /// commits のうち、まだ push していないもの
     private(set) var unpushed: Set<String> = []
     private(set) var commitSHA: String?
@@ -97,6 +99,8 @@ final class AppModel {
     var drafts: [String: String] { didSet { defaults.set(drafts, forKey: "drafts") } }
     /// Amend がオンの作業場所と、そのとき読み込んだ直前のメッセージ
     var amendMessages: [String: String] = [:]
+    /// Merge の途中で、入力欄に入れておいたメッセージ
+    @ObservationIgnored var mergeMessages: [String: String] = [:]
     /// Fixup を選んでいる作業場所と、混ぜる先の SHA（AppModel+Fixup.swift）
     var fixupTargets: [String: String] = [:]
     /// 今の作業場所で、変更を混ぜられるコミット
@@ -256,7 +260,7 @@ final class AppModel {
     private func clearHistory() {
         historyTask?.cancel(); filesTask?.cancel(); diffTask?.cancel()
         commitSettler.cancel(); fileSettler.cancel()
-        commits = []; graph = []; remoteOnly = []; unpushed = []; commitSHA = nil; hasMoreCommits = false; isLoadingCommits = false
+        commits = []; graph = []; remoteOnly = []; notInHead = (nil, []); unpushed = []; commitSHA = nil; hasMoreCommits = false; isLoadingCommits = false
         files = []; filePath = nil; selectedPaths = []; fileDiffs = nil; details = nil
         limit = Self.pageSize
     }
@@ -316,8 +320,19 @@ final class AppModel {
 
     private func update(_ status: WorkingStatus, at path: String) {
         // ターミナルで進めたときも含めて、Rebase が先に進んだら、途中の操作の記録は使えない
-        if let old = statuses[path]?.rebase, !old.isSamePlace(as: status.rebase) { undoHistories[path]?.forgetRebaseSteps() }
+        if let old = statuses[path]?.operation, !old.isSamePlace(as: status.operation) { undoHistories[path]?.forgetRebaseSteps() }
+        let isNew = status.operation != nil && status.operation?.kind != statuses[path]?.operation?.kind
         if statuses[path] != status { statuses[path] = status }
+        if isNew { endAmending(at: path) }
+        if status.operation?.kind == .merge {
+            // git が用意したメッセージを、書きかけが無ければ入れておく
+            if isNew, let message = status.operation?.message, drafts[path] ?? message == message {
+                drafts[path] = message
+                mergeMessages[path] = message
+            }
+        } else if let message = mergeMessages.removeValue(forKey: path), drafts[path] == message {
+            drafts[path] = nil
+        }
     }
 
     private func apply(status: WorkingStatus, refs newRefs: RefSnapshot, stashes newStashes: [Stash], path: String) {
@@ -408,7 +423,7 @@ final class AppModel {
         }
         historyTask?.cancel()
         isLoadingCommits = true
-        let limit = limit, other = upstream, pushed = pushing
+        let limit = limit, other = upstream, pushed = pushing, head = status.head
         historyTask = Task {
             do {
                 let result = try await client.log(scope, limit: limit, in: path)
@@ -417,6 +432,12 @@ final class AppModel {
                 if let other, let tip { missing = try await client.commits(in: other, notIn: tip, limit: limit, worktree: path) }
                 var waiting: Set<String> = []
                 if let pushed { waiting = try await client.unpushedCommits(of: pushed.ref, upstream: pushed.upstream, limit: limit, worktree: path) }
+                var outside: Set<String> = []
+                if !isStash, let head {
+                    for ref in [tip, other].compactMap({ $0 }) where ref != head {
+                        outside.formUnion(try await client.commits(in: ref, notIn: head, worktree: path))
+                    }
+                }
                 let marked = missing
                 let rows = await Task.detached {
                     CommitGraph.layout(result, firstParentOnly: isStash, leading: other == nil ? nil : tip, marked: marked)
@@ -425,6 +446,7 @@ final class AppModel {
                 commits = result
                 graph = rows
                 remoteOnly = missing
+                notInHead = (head, outside)
                 unpushed = waiting
                 hasMoreCommits = result.count >= limit
                 isLoadingCommits = false

@@ -95,24 +95,24 @@ import Testing
         try theyPush(s, "b.txt", "theirs\n"); try s.write("b.txt", "mine\n"); try s.commit("mine"); try s.write("m.txt", "m\n"); try s.commit("mine2")
         try s.write("a.txt", "editing\n"); try s.write("new.txt", "n\n")
         let before = try head(s)
-        #expect(try await client.status(in: s.repo).rebase == nil)
+        #expect(try await client.status(in: s.repo).operation == nil)
         #expect(try await client.pull(in: s.repo) == .stopped)
         let status = try await client.status(in: s.repo)
-        #expect(status.rebase == RebaseState(branch: "main", step: 1, total: 2, subject: "mine", onto: "origin/main") && status.conflictCount == 1)
+        #expect(status.operation == OperationState(branch: "main", step: 1, total: 2, subject: "mine", onto: "origin/main") && status.conflictCount == 1)
         // 触っていなければ確認はいらない。関係のない新しいファイルは残る
-        #expect(await !client.abortLosesWork(in: s.repo))
+        #expect(await !client.abortLosesWork(.rebase, in: s.repo))
         // 直しかけ、直してステージ済み、続けたあとは、確認がいる
         let conflicted = try #require(read(s, "b.txt"))
         try s.write("b.txt", "fixed\n")
-        #expect(await client.abortLosesWork(in: s.repo))
+        #expect(await client.abortLosesWork(.rebase, in: s.repo))
         try s.git("add", "b.txt")
-        #expect(await client.abortLosesWork(in: s.repo))
+        #expect(await client.abortLosesWork(.rebase, in: s.repo))
         #expect(conflicted.contains("<<<<<<<"))
-        try await client.abortRebase(in: s.repo)
+        try await client.abortOperation(.rebase, in: s.repo)
         #expect(try head(s) == before && s.git("symbolic-ref", "--short", "HEAD") == "main")
         #expect(read(s, "b.txt") == "mine\n" && read(s, "a.txt") == "editing\n" && read(s, "new.txt") == "n\n")
         #expect(try await client.stashes(in: s.repo).isEmpty)
-        #expect(try await client.status(in: s.repo).rebase == nil)
+        #expect(try await client.status(in: s.repo).operation == nil)
     }
 
     @Test func abortWarnsAfterEarlierCommitsOrOverwrittenFiles() async throws {
@@ -120,15 +120,15 @@ import Testing
         let s = try sandbox()
         try theyPush(s, "b.txt", "theirs\n"); try s.write("m.txt", "m\n"); try s.commit("mine"); try s.write("b.txt", "mine\n"); try s.commit("mine2")
         #expect(try await client.pull(in: s.repo) == .stopped)
-        #expect(try await client.status(in: s.repo).rebase?.step == 2)
-        #expect(await client.abortLosesWork(in: s.repo))
+        #expect(try await client.status(in: s.repo).operation?.step == 2)
+        #expect(await client.abortLosesWork(.rebase, in: s.repo))
         // 元のブランチにあるファイルと同じ名前で、新しく作ったファイル
         let t = try sandbox()
         try theyPush(t, "b.txt", "theirs\n"); try t.write("b.txt", "mine\n"); try t.commit("mine"); try t.write("later.txt", "1\n"); try t.commit("mine2")
         #expect(try await client.pull(in: t.repo) == .stopped)
-        #expect(await !client.abortLosesWork(in: t.repo))
+        #expect(await !client.abortLosesWork(.rebase, in: t.repo))
         try t.write("later.txt", "new\n")
-        #expect(await client.abortLosesWork(in: t.repo))
+        #expect(await client.abortLosesWork(.rebase, in: t.repo))
     }
 
     /// 書き換えたあとの Pull は止める。ほかの人の変更があるときと、巻き戻しただけのときは、ふつうに取り込む
@@ -142,7 +142,7 @@ import Testing
         #expect(target.name == "origin/main")
         #expect(try head(s) == new && remote(s) == old)
         #expect(try await client.pull(evenIfRewritten: true, in: s.repo) == .stopped)
-        try await client.abortRebase(in: s.repo)
+        try await client.abortOperation(.rebase, in: s.repo)
         guard case .forced = try await push(s, force: true) else { Issue.record("記録されない"); return }
         #expect(try await client.pull(in: s.repo) == .upToDate)
         // 巻き戻しただけ

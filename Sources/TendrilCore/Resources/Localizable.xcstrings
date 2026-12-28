@@ -129,22 +129,22 @@
         }
       }
     },
-    "A merge or rebase is in progress. Finish it first." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merge か Rebase の途中です。\n先に終わらせてください。"
-          }
-        }
-      }
-    },
     "Another file or folder is at “%@”." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "'%@' の場所に、別のファイルかフォルダがあります。"
+          }
+        }
+      }
+    },
+    "Another Git operation is in progress. Finish it first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの Git の操作の途中です。\n先に終わらせてください。"
           }
         }
       }
@@ -205,6 +205,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "先に Branch を Checkout してください。"
+          }
+        }
+      }
+    },
+    "Check out a branch first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に Branch を Checkout してください。"
+          }
+        }
+      }
+    },
+    "Commit the changes to finish the merge." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge を終わらせるには、変更を Commit してください。"
           }
         }
       }
@@ -569,6 +589,16 @@
         }
       }
     },
+    "The state has changed. Check it again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状態が変わっています。\n確認してから、もう一度試してください。"
+          }
+        }
+      }
+    },
     "The Worktree “%@” has files that would be lost. To delete it anyway, right-click it in the list." : {
       "localizations" : {
         "ja" : {
@@ -629,6 +659,16 @@
         }
       }
     },
+    "This commit is already done. Click Continue." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Commit は、もう作られています。\nContinue を押してください。"
+          }
+        }
+      }
+    },
     "This folder is another Git repository" : {
       "localizations" : {
         "ja" : {
@@ -685,6 +725,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "行の Unstage"
+          }
+        }
+      }
+    },
+    "You have staged changes. Commit or stash them first." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ステージ済みの変更があります。\n先に Commit か Stash をしてください。"
           }
         }
       }

@@ -76,7 +76,7 @@ public struct WorkingStatus: Equatable, Sendable {
     public var behind = 0
     public var staged: [FileChange] = []
     public var unstaged: [FileChange] = []
-    public var rebase: RebaseState?
+    public var operation: OperationState?
 
     public init() {}
 

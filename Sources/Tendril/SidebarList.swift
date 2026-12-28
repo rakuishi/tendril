@@ -57,7 +57,7 @@ struct SidebarList: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let rebase = model.status.rebase { RebaseBanner(rebase: rebase, model: model).paneBackground(1) }
+            if let operation = model.status.operation { OperationBanner(operation: operation, model: model).paneBackground(1) }
             list
         }
     }
@@ -91,7 +91,7 @@ struct SidebarList: View {
                     }
                 }
                 SidebarHeader(key: "branches", title: "Branches", count: model.refs.locals.count, isExpanded: expansion($model.collapsedSections, "branches")) {}
-                    .dropTarget(model: model) { model.dropOnBranches($0) }
+                    .dropTarget(model: model, accepts: \.canStartBranch) { model.dropOnBranches($0) }
                     .padding(.top, 8)
                 if isOpen("branches") {
                     if let detachedHead {
@@ -219,7 +219,9 @@ struct SidebarList: View {
         .accessibilityValue(branch.isHead ? String(localized: "Current branch") : isElsewhere ? String(localized: "Checked out in another Worktree") : "")
         .activates { model.activate(.ref(branch.refName)) }
         .draggable(branch: branch, model: model)
-        .dropTarget(model: model, accepts: { model.canRebase($0, onto: branch) }) { model.offerRebase($0, onto: branch) }
+        .dropTarget(model: model, accepts: { model.canRebase($0, onto: branch) || model.canCherryPick($0, onto: branch) }) {
+            if case .commits(let commits) = $0 { model.cherryPick(commits) } else { model.offerRebase($0, onto: branch) }
+        }
         .help(branchHelp(branch))
         .contextMenu {
             if isElsewhere { Button("Go to This Worktree") { model.goToWorktree(of: branch) } }
@@ -273,36 +275,41 @@ private extension View {
     }
 }
 
-/// Rebase が途中で止まっている間、一覧の上に出す。どのコミットを見ていても、続けるか抜け出せるようにする
-private struct RebaseBanner: View {
-    let rebase: RebaseState
+/// Rebase などが途中で止まっている間、一覧の上に出す。どのコミットを見ていても、続けるか抜け出せるようにする
+private struct OperationBanner: View {
+    let operation: OperationState
     let model: AppModel
 
     var body: some View {
-        let conflicts = model.status.conflictCount
+        let conflicts = model.status.conflictCount, isMerge = operation.kind == .merge
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).fontWeight(.semibold)
                 Text(summary(conflicts))
                 Group {
                     if conflicts > 0 { Text("Fix the files, then select their checkboxes.") }
+                    else if isMerge { Text("Commit in Changes to finish the merge.") }
                     else { Text("Check the changes, then click Continue.") }
                 }
                 .font(.subheadline).foregroundStyle(.secondary)
             }
             .fixedSize(horizontal: false, vertical: true)
-            if rebase.total > 0 {
+            if !isMerge, operation.total > 0 {
                 VStack(alignment: .leading, spacing: 4) {
-                    ProgressView(value: Double(min(rebase.step, rebase.total)), total: Double(rebase.total)).accessibilityLabel(Text(verbatim: "Rebase"))
+                    if operation.total > 1 {
+                        ProgressView(value: Double(min(operation.step, operation.total)), total: Double(operation.total)).accessibilityLabel(Text(verbatim: title))
+                    }
                     Text(progress).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).help(progress)
                 }
             }
             HStack(spacing: 6) {
-                button("Continue") { model.continueRebase() }
-                    .buttonStyle(.borderedProminent).disabled(!model.canContinueRebase)
-                    .help(conflicts > 0 ? "Mark all conflicted files as resolved first" : "Commit the staged changes and go on")
-                button("Skip") { model.confirmSkip() }.help("Leave this commit out and go on")
-                button("Abort") { model.abortRebase() }.help("Go back to before the rebase")
+                if !isMerge {
+                    button("Continue") { model.continueOperation() }
+                        .buttonStyle(.borderedProminent).disabled(!model.canContinue)
+                        .help(conflicts > 0 ? "Mark all conflicted files as resolved first" : "Commit the staged changes and go on")
+                    button("Skip") { model.confirmSkip() }.help("Leave this commit out and go on")
+                }
+                button("Abort") { model.abortOperation() }.help("Go back to before the \(operation.kind.name)")
             }
         }
         .padding(10)
@@ -317,15 +324,23 @@ private struct RebaseBanner: View {
     }
 
     private var title: String {
-        switch (rebase.branch, rebase.onto) {
-        case (let branch?, let onto?): String(localized: "Rebasing “\(branch)” onto “\(onto)”")
-        case (nil, let onto?): String(localized: "Rebasing onto “\(onto)”")
-        default: String(localized: "Rebasing")
+        switch (operation.kind, operation.branch, operation.onto) {
+        case (.rebase, let branch?, let onto?): String(localized: "Rebasing “\(branch)” onto “\(onto)”")
+        case (.rebase, nil, let onto?): String(localized: "Rebasing onto “\(onto)”")
+        case (.rebase, _, _): String(localized: "Rebasing")
+        case (.fixup, let branch?, _): String(localized: "Integrating fixups on “\(branch)”")
+        case (.fixup, _, _): String(localized: "Integrating fixups")
+        case (.merge, let branch?, let other?): String(localized: "Merging “\(other)” into “\(branch)”")
+        case (.merge, _, _): String(localized: "Merging")
+        case (.cherryPick, let branch?, _): String(localized: "Cherry-picking to “\(branch)”")
+        case (.cherryPick, _, _): String(localized: "Cherry-picking")
+        case (.revert, let branch?, _): String(localized: "Reverting on “\(branch)”")
+        case (.revert, _, _): String(localized: "Reverting")
         }
     }
 
     private func summary(_ conflicts: Int) -> String {
-        switch (conflicts, rebase.resolved) {
+        switch (conflicts, operation.resolved) {
         case (0, 0): String(localized: "No unresolved conflicts")
         case (0, let resolved): String(localized: "No unresolved conflicts (\(resolved) resolved)")
         case (_, 0): String(localized: "Unresolved conflicts: \(conflicts)")
@@ -334,6 +349,8 @@ private struct RebaseBanner: View {
     }
 
     private var progress: String {
-        rebase.subject.map { String(localized: "\(rebase.step) of \(rebase.total): Applying “\($0)”") } ?? String(localized: "\(rebase.step) of \(rebase.total)")
+        guard operation.total > 1 else { return operation.subject.map { String(localized: "Applying “\($0)”") } ?? "" }
+        return operation.subject.map { String(localized: "\(operation.step) of \(operation.total): Applying “\($0)”") }
+            ?? String(localized: "\(operation.step) of \(operation.total)")
     }
 }

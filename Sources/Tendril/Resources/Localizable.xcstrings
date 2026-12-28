@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    " (skipped %lld with nothing to change)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（変更の無い Commit を %lld 件 Skip）"
+          }
+        }
+      }
+    },
     "“%@” no longer tracks a remote branch" : {
       "localizations" : {
         "ja" : {
@@ -220,12 +230,12 @@
         }
       }
     },
-    "Abort the rebase?" : {
+    "Abort the %@?" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rebase を Abort しますか？"
+            "value" : "%@を Abort しますか？"
           }
         }
       }
@@ -280,12 +290,12 @@
         }
       }
     },
-    "After the rebase finishes, ⌘Z brings back the original branch." : {
+    "After the %@ finishes, ⌘Z brings back the original branch." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rebase が終わったあと、⌘Z で元の Branch に戻せます。"
+            "value" : "%@が終わったあと、⌘Z で元の Branch に戻せます。"
           }
         }
       }
@@ -330,6 +340,16 @@
         }
       }
     },
+    "Applying “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' を適用中"
+          }
+        }
+      }
+    },
     "Approved" : {
       "localizations" : {
         "ja" : {
@@ -370,6 +390,16 @@
         }
       }
     },
+    "Browser" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザ"
+          }
+        }
+      }
+    },
     "By Name" : {
       "localizations" : {
         "ja" : {
@@ -396,16 +426,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "画像として表示できません"
-          }
-        }
-      }
-    },
-    "Browser" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ブラウザ"
           }
         }
       }
@@ -490,6 +510,36 @@
         }
       }
     },
+    "cherry-pick" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cherry-pick "
+          }
+        }
+      }
+    },
+    "Cherry-picking" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cherry-pick 中"
+          }
+        }
+      }
+    },
+    "Cherry-picking to “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' に Cherry-pick 中"
+          }
+        }
+      }
+    },
     "Choose…" : {
       "localizations" : {
         "ja" : {
@@ -526,6 +576,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 件の Fixup を、入れる先の Commit に統合します。"
+          }
+        }
+      }
+    },
+    "Commit in Changes to finish the merge." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes で Commit すると、Merge が終わります。"
           }
         }
       }
@@ -600,12 +660,12 @@
         }
       }
     },
-    "Couldn’t abort the rebase" : {
+    "Couldn’t abort the %@" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rebase を Abort できませんでした"
+            "value" : "%@を Abort できませんでした"
           }
         }
       }
@@ -650,6 +710,16 @@
         }
       }
     },
+    "Couldn’t cherry-pick" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cherry-pick できませんでした"
+          }
+        }
+      }
+    },
     "Couldn’t commit" : {
       "localizations" : {
         "ja" : {
@@ -660,12 +730,12 @@
         }
       }
     },
-    "Couldn’t continue the rebase" : {
+    "Couldn’t continue the %@" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rebase を続けられませんでした"
+            "value" : "%@を続けられませんでした"
           }
         }
       }
@@ -836,6 +906,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "'%@' の名前を変更できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t revert" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revert できませんでした"
           }
         }
       }
@@ -1338,12 +1418,12 @@
         }
       }
     },
-    "Finished the rebase" : {
+    "Finished the %@" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rebase しました"
+            "value" : "%@が終わりました"
           }
         }
       }
@@ -1364,6 +1444,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ファイルを直し、チェックを付けてください。"
+          }
+        }
+      }
+    },
+    "fixup integration" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixup の統合"
           }
         }
       }
@@ -1458,12 +1548,12 @@
         }
       }
     },
-    "Go back to before the rebase" : {
+    "Go back to before the %@" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rebase の前に戻す"
+            "value" : "%@の前に戻す"
           }
         }
       }
@@ -1528,12 +1618,12 @@
         }
       }
     },
-    "Goes back to how the branch was before the rebase. Files you fixed during the rebase will be lost. You can’t undo this." : {
+    "Goes back to how the branch was before the %@. Files you fixed along the way will be lost. You can’t undo this." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rebase を始める前の状態に戻ります。\n途中で直した内容は消えます。\n\nこの操作は取り消せません。"
+            "value" : "%@を始める前の状態に戻ります。\n途中で直した内容は消えます。\n\nこの操作は取り消せません。"
           }
         }
       }
@@ -1614,6 +1704,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fixup を統合してから Push しますか？"
+          }
+        }
+      }
+    },
+    "Integrating fixups" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixup を統合中"
+          }
+        }
+      }
+    },
+    "Integrating fixups on “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' の Fixup を統合中"
           }
         }
       }
@@ -1714,6 +1824,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解決済みにする"
+          }
+        }
+      }
+    },
+    "merge" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge "
+          }
+        }
+      }
+    },
+    "Merge commits can’t be cherry-picked. Drag only the other commits." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge Commit は Cherry-pick できません。\nほかの Commit だけをドラッグしてください。"
+          }
+        }
+      }
+    },
+    "Merging" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge 中"
+          }
+        }
+      }
+    },
+    "Merging “%@” into “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%1$@' を '%2$@' に Merge 中"
           }
         }
       }
@@ -1928,22 +2078,22 @@
         }
       }
     },
-    "Open in Editor" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "エディタで開く"
-          }
-        }
-      }
-    },
     "Open in" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "開く"
+          }
+        }
+      }
+    },
+    "Open in Editor" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エディタで開く"
           }
         }
       }
@@ -2114,6 +2264,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remote の Branch を、Force Push する前に戻します。\n手元の Branch は変わりません。"
+          }
+        }
+      }
+    },
+    "rebase" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase "
           }
         }
       }
@@ -2354,6 +2514,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remote の '%@' を元に戻しますか？"
+          }
+        }
+      }
+    },
+    "revert" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revert "
+          }
+        }
+      }
+    },
+    "Revert (Merge Commit)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revert（Merge Commit）"
+          }
+        }
+      }
+    },
+    "Revert on “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' で Revert"
+          }
+        }
+      }
+    },
+    "Reverting" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revert 中"
+          }
+        }
+      }
+    },
+    "Reverting on “%@”" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' で Revert 中"
           }
         }
       }
@@ -2677,6 +2887,26 @@
         }
       }
     },
+    "The %@ finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は終わっています。\nConflict したファイルを直してください。\n\n元の変更は、Stash の 'autostash' にも残っています。"
+          }
+        }
+      }
+    },
+    "The %@ stopped because of conflicts" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict したため、%@が止まっています"
+          }
+        }
+      }
+    },
     "The branch and its commits stay. You can’t undo this." : {
       "localizations" : {
         "ja" : {
@@ -2747,32 +2977,22 @@
         }
       }
     },
-    "The rebase finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase は終わっています。\nConflict したファイルを直してください。\n\n元の変更は、Stash の 'autostash' にも残っています。"
-          }
-        }
-      }
-    },
-    "The rebase stopped because of conflicts" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict したため、Rebase が止まっています"
-          }
-        }
-      }
-    },
     "The upstream of your branch “%@” isn’t “%@”.\nTo use another name, drag “%@” onto “Branches”." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "手元の '%1$@' の Upstream が '%2$@' ではありません。\n\n別の名前で作るには、'%3$@' を「Branches」にドラッグしてください。"
+          }
+        }
+      }
+    },
+    "This branch already has those changes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ変更が、すでにこの Branch に入っています"
           }
         }
       }
@@ -2813,6 +3033,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使えない名前です。空白や ~ ^ : ? * [ などの記号は使えません"
+          }
+        }
+      }
+    },
+    "Those changes are no longer on this branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打ち消す変更が、もうこの Branch にありません"
           }
         }
       }
@@ -2995,12 +3225,12 @@
         }
       }
     },
-    "Went back to before the rebase" : {
+    "Went back to before the %@" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rebase の前に戻しました"
+            "value" : "%@の前に戻しました"
           }
         }
       }
@@ -3091,6 +3321,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未コミットの変更が Conflict しました"
+          }
+        }
+      }
+    },
+    "The selected commits are already on “%@”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ Commit は、すでに '%@' に入っています。"
+          }
+        }
+      }
+    },
+    "Some of the selected commits are already on “%@”. Drag only the other commits." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ Commit の一部は、すでに '%@' に入っています。\nほかの Commit だけをドラッグしてください。"
           }
         }
       }

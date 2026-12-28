@@ -140,9 +140,9 @@ extension GitClient {
     }
 
     /// 未コミットの変更が上書きされるために断られたのなら、そのファイルを添えて説明する
-    private static func blockedByChanges(_ error: GitError) -> OperationError? {
+    static func blockedByChanges(_ error: GitError) -> OperationError? {
         guard error.stderr.contains("would be overwritten by checkout") || error.stderr.contains("would be removed by checkout")
-            || error.stderr.contains("would lose untracked files") else { return nil }
+            || error.stderr.contains("would be overwritten by merge") || error.stderr.contains("would lose untracked files") else { return nil }
         let files = error.stderr.split(separator: "\n").filter { $0.hasPrefix("\t") }.map { $0.trimmingCharacters(in: .whitespaces) }
         let list = files.prefix(10).joined(separator: "\n") + (files.count > 10 ? "\n…" : "")
         return OperationError(String(localized: "These files have uncommitted changes that would be overwritten. Commit or stash them first.", bundle: #bundle) + "\n\n" + list)

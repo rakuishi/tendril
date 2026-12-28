@@ -79,10 +79,12 @@ extension NSPasteboard {
 
 final class ActionMenuItem: NSMenuItem {
     private let handler: () -> Void
-    init(_ title: String, isDestructive: Bool = false, _ handler: @escaping () -> Void) {
+    init(_ title: String, isDestructive: Bool = false, isEnabled: Bool = true, _ handler: @escaping () -> Void) {
         self.handler = handler
         super.init(title: title, action: #selector(run), keyEquivalent: "")
-        target = self
+        // 送り先が無い項目は、メニューが押せなくする
+        target = isEnabled ? self : nil
+        if !isEnabled { action = nil }
         if isDestructive {
             attributedTitle = NSAttributedString(string: title, attributes: [.foregroundColor: Palette.removed, .font: NSFont.menuFont(ofSize: 0)])
         }

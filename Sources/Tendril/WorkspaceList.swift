@@ -50,7 +50,7 @@ struct WorkspaceList: View {
         }
         .id(tree.path)
         .accessibilityHint(isChild ? Text(verbatim: "Worktree: \(repo.name)") : Text(verbatim: ""))
-        .dropTarget(model: model, isEnabled: model.canDrop(on: repo)) { model.dropOnWorkspace($0) }
+        .dropTarget(model: model, isEnabled: model.canDrop(on: repo), accepts: \.canStartBranch) { model.dropOnWorkspace($0) }
         .help(tree.isMissing ? String(localized: "Folder not found: \(tree.path)") : "\(repo.name) / \(tree.title)\n\(tree.path)")
         .contextMenu {
             OpenMenu(path: tree.path, webURL: repo.webURL, model: model)

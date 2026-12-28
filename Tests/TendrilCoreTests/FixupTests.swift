@@ -30,7 +30,7 @@ import Testing
         let target = try #require(try await targets(s).fixups.first { $0.subject == subject })
         return try #require(try await client.commitFixup(of: target, in: s.repo))
     }
-    private func entry(_ result: RebaseResult) throws -> UndoEntry {
+    private func entry(_ result: OperationResult) throws -> UndoEntry {
         guard case .finished(let entry) = result else { throw OperationError("終わっていない：\(result)") }
         return try #require(entry)
     }
@@ -111,7 +111,7 @@ import Testing
         #expect(try s.git("rev-parse", "HEAD^{tree}") == tree && s.git("show", "HEAD:a.txt") == "2")
         // 空になっても、続く Fixup はほかのコミットに混ざらない
         #expect(try s.git("log", "--format=%s") == "c\nb\nroot" && s.git("show", "--format=", "--name-only", "HEAD~1") == "d.txt")
-        #expect(try await client.status(in: s.repo).rebase == nil)
+        #expect(try await client.status(in: s.repo).operation == nil)
     }
 
     @Test func pushedFixupsNeedForcePush() async throws {
@@ -148,10 +148,10 @@ import Testing
         try s.write("X.txt", "x\n"); try s.git("add", "X.txt")
         await #expect(throws: OperationError.self) { _ = try await client.commitFixup(of: Commit(sha: before, parents: []), in: s.repo) }
         try s.git("rm", "-qf", "--cached", "X.txt")
-        var result = RebaseResult.stopped, count = 0
+        var result = OperationResult.stopped, count = 0
         while case .stopped = result, count < 5 {
             count += 1
-            let status = try await client.status(in: s.repo), state = try #require(status.rebase)
+            let status = try await client.status(in: s.repo), state = try #require(status.operation)
             try s.write("A.txt", count == 1 ? "1.5\n" : "3\n")
             _ = try await client.markResolved(status.files, in: s.repo)
             result = try await client.continueRebase(state, in: s.repo)
@@ -173,7 +173,7 @@ import Testing
         var result = try await client.integrateFixups(#require(try await plan(s)), in: s.repo), stops = 0
         while case .stopped = result, stops < 5 {
             stops += 1
-            let state = try #require(try await client.status(in: s.repo).rebase)
+            let state = try #require(try await client.status(in: s.repo).operation)
             if skips { result = try await client.skipRebase(state, in: s.repo); continue }
             try s.write("T.txt", "r\(stops)\n")
             _ = try await client.markResolved(client.status(in: s.repo).files, in: s.repo)

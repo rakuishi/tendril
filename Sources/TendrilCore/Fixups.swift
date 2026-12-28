@@ -123,7 +123,7 @@ extension GitClient {
     }
 
     /// 計画どおりに統合する。競合したら、Rebase と同じように途中で止まる
-    public func integrateFixups(_ plan: FixupPlan, in worktree: String) async throws -> RebaseResult {
+    public func integrateFixups(_ plan: FixupPlan, in worktree: String) async throws -> OperationResult {
         try await checkNoOperationInProgress(in: worktree)
         guard case .branch(let name) = try await headPosition(in: worktree), try await line(["rev-parse", "HEAD"], in: worktree) == plan.head else {
             throw OperationError(String(localized: "The branch has changed. Try again.", bundle: #bundle))

@@ -70,7 +70,7 @@ extension AppModel {
             case .updated: show(toast: String(localized: "Pulled"))
             case .changesConflicted:
                 reportConflictedChanges(String(localized: "The pull finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”."), at: path)
-            case .stopped: reportStoppedRebase(at: path)
+            case .stopped: reportStopped(.rebase, at: path)
             }
         }
     }

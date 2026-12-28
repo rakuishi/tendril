@@ -21,7 +21,7 @@ struct CommitBox: View {
                 .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.separator) }
             HStack(spacing: 8) {
                 CommitDestinationPicker(targets: model.commitTargets, unpushed: model.unpushedTargets, selection: model.commitDestination,
-                                        font: .style(metrics.textStyle), isEnabled: !model.isCommitting) { model.setDestination($0) }
+                                        font: .style(metrics.textStyle), isEnabled: !model.isCommitting && model.status.operation == nil) { model.setDestination($0) }
                 Spacer()
                 Button {
                     // 日本語の変換中なら、今の文字で確定してからコミットする

@@ -11,12 +11,14 @@ struct CommitTable: NSViewRepresentable {
     /// ④に出しているコミット。複数選んでいるときは、最後に選んだもの
     let selection: String?
     let avatarVersion: Int
-    /// ドラッグとメニューでブランチを作れるか
+    /// ドラッグできるか。メニューでブランチを作れるか
     let canBranch: Bool
-    let onDrag: (Commit?) -> Void
+    let onDrag: ([Commit]) -> Void
     let onNewBranch: (Commit) -> Void
     let canFixup: (Commit) -> Bool
     let onFixup: (Commit) -> Void
+    /// 選んだコミットを打ち消すメニュー。出さないときは nil
+    let revertItem: ([Commit]) -> RevertItem?
     let onSelect: (String) -> Void
     let onReachEnd: () -> Void
 
@@ -119,15 +121,14 @@ struct CommitTable: NSViewRepresentable {
         }
 
         func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
-            // 始点は 1 つなので、複数選んでいるときはドラッグさせない
-            guard parent.canBranch, tableView.selectedRowIndexes.count < 2 || !tableView.selectedRowIndexes.contains(row) else { return nil }
+            guard parent.canBranch else { return nil }
             return parent.commits[row].sha as NSString
         }
         func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, willBeginAt point: NSPoint, forRowIndexes rows: IndexSet) {
-            parent.onDrag(rows.first.map { parent.commits[$0] })
+            parent.onDrag(rows.filter(parent.commits.indices.contains).map { parent.commits[$0] })
         }
         func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, endedAt point: NSPoint, operation: NSDragOperation) {
-            parent.onDrag(nil)
+            parent.onDrag([])
         }
 
         /// 行の無いところでは空のままにする。空のメニューは開かない
@@ -139,6 +140,10 @@ struct CommitTable: NSViewRepresentable {
             let rows = table.selectedRowIndexes.contains(table.clickedRow) ? table.selectedRowIndexes : [table.clickedRow]
             if rows.count == 1, parent.canFixup(commit) {
                 menu.addItem(ActionMenuItem(String(localized: "Fixup This Commit")) { [parent] in parent.onFixup(commit) })
+            }
+            let commits = rows.filter(parent.commits.indices.contains).map { parent.commits[$0] }
+            if let item = parent.revertItem(commits) {
+                menu.addItem(ActionMenuItem(item.title, isEnabled: item.isEnabled, item.action))
             }
             if parent.canBranch, rows.count == 1 {
                 menu.addItem(ActionMenuItem(String(localized: "New Branch…")) { [parent] in parent.onNewBranch(commit) })

@@ -119,9 +119,12 @@ enum Snapshot {
         case "push": model.push(force: false)
         case "force-push": model.push(force: true)
         case "stop": model.stopRemoteAction()
-        case "abort": model.abortRebase()
-        case "continue": model.continueRebase()
+        case "abort": model.abortOperation()
+        case "continue": model.continueOperation()
         case "skip": model.confirmSkip()
+        case "cherry-pick", "revert": // cherry-pick=件名,件名：今の履歴から、件名で選ぶ
+            let names = parts[1].split(separator: ",").map(String.init)
+            model.pick(model.commits.filter { names.contains($0.subject) }, parts[0] == "revert" ? .revert : .cherryPick)
         case "resolve": model.markResolved(model.files)
         case "rebase": // rebase=手元の名前>載せる先の名前
             let names = parts[1].split(separator: ">").map(String.init)
@@ -140,7 +143,7 @@ enum Snapshot {
             for repo in model.repositories { for tree in repo.worktrees where tree.title == parts[1] { model.confirmDelete(tree, in: repo) } }
         case "drop-branch", "drop-worktree": // ドロップしたあとの処理だけ
             let branch = (model.refs.locals + model.refs.remotes).first { $0.refName == parts[1] }.map { DragItem.branch($0) }
-            guard let item = branch ?? model.commit.map({ .commit($0) }) else { print("ありません：\(parts[1])"); return true }
+            guard let item = branch ?? model.commit.map({ .commits([$0]) }) else { print("ありません：\(parts[1])"); return true }
             if parts[0] == "drop-branch" { model.dropOnBranches(item) } else { model.dropOnWorkspace(item) }
         case "submit": if let request = model.newBranch { model.submit(request, name: parts.count > 1 ? parts[1] : request.suggestedName) }
         case "settings":
@@ -192,7 +195,7 @@ enum Snapshot {
         let model = AppModel.shared
         let staged = model.files.map { $0.changes.count == 2 ? "−" : $0.staged != nil ? "✓" : "□" }.joined()
         let field = (responder as? MessageTextView).map { "\($0.field)" } ?? ""
-        return "ペイン\(pane.map { "\($0 + 1)" } ?? "?")\(field) 選択\(model.selectedPaths.count) 場所=\(model.worktree?.title ?? "") 項目=\(model.sidebarItem) 見出し=\(PaneFocus.shared.cursors) コミット=\(model.commit?.subject ?? "") ファイル=\(model.filePath ?? "") \(staged) 入力=\(model.commitMessage.debugDescription) amend=\(model.isAmending) 入れる先=\(model.fixupTarget?.subject ?? "") 候補=\(model.commitTargets.fixups.map(\.subject)) HEAD=\(model.status.head?.prefix(7) ?? "なし") ↑\(model.status.ahead)↓\(model.status.behind) 上流=\(model.status.upstream ?? "なし") 実行中=\(model.remoteAction.map { "\($0)" } ?? "") スタッシュ=\(model.stashes.map(\.message)) 通知=\(model.toast ?? "") Rebase=\(model.status.rebase.map { "\($0.branch ?? "")\($0.step)/\($0.total) 競合\(model.status.conflictCount)" } ?? "") 作業場所=\(model.repository?.worktrees.map { $0.title + ($0.isMissing ? "（なし）" : "") } ?? []) 題名=\(NSApp.windows.first { $0.frame.width > 800 }?.subtitle ?? "") シート=\(model.newBranch.map { "\($0.source.text)→\($0.suggestedName)\($0.makesWorktree ? "＋Worktree" : "")" } ?? "") ドラッグ=\(model.dragged?.text ?? "") 確認=\(model.confirmation.map { "\($0.title) \($0.message) [\($0.button)][\($0.alternative?.button ?? "")]" } ?? "") エラー=\(model.failure.map { "〔\($0.title)〕\($0.message)\($0.offersTerminal ? "［ターミナル］" : "")" } ?? "")"
+        return "ペイン\(pane.map { "\($0 + 1)" } ?? "?")\(field) 選択\(model.selectedPaths.count) 場所=\(model.worktree?.title ?? "") 項目=\(model.sidebarItem) 見出し=\(PaneFocus.shared.cursors) コミット=\(model.commit?.subject ?? "") ファイル=\(model.filePath ?? "") \(staged) 入力=\(model.commitMessage.debugDescription) amend=\(model.isAmending) 入れる先=\(model.fixupTarget?.subject ?? "") 候補=\(model.commitTargets.fixups.map(\.subject)) HEAD=\(model.status.head?.prefix(7) ?? "なし") ↑\(model.status.ahead)↓\(model.status.behind) 上流=\(model.status.upstream ?? "なし") 実行中=\(model.remoteAction.map { "\($0)" } ?? "") スタッシュ=\(model.stashes.map(\.message)) 通知=\(model.toast ?? "") 途中=\(model.status.operation.map { "\($0.kind) \($0.branch ?? "")\($0.step)/\($0.total) 競合\(model.status.conflictCount)" } ?? "") 作業場所=\(model.repository?.worktrees.map { $0.title + ($0.isMissing ? "（なし）" : "") } ?? []) 題名=\(NSApp.windows.first { $0.frame.width > 800 }?.subtitle ?? "") シート=\(model.newBranch.map { "\($0.source.text)→\($0.suggestedName)\($0.makesWorktree ? "＋Worktree" : "")" } ?? "") ドラッグ=\(model.dragged?.text ?? "") 確認=\(model.confirmation.map { "\($0.title) \($0.message) [\($0.button)][\($0.alternative?.button ?? "")]" } ?? "") エラー=\(model.failure.map { "〔\($0.title)〕\($0.message)\($0.offersTerminal ? "［ターミナル］" : "")" } ?? "")"
     }
 
     private static func send(_ name: String, isRepeat: Bool = false, releases: Bool = true) {

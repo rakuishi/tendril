@@ -23,12 +23,12 @@ import Testing
     }
     private func log(_ s: Sandbox) throws -> String { try s.git("log", "--format=%s") }
     private func head(_ s: Sandbox) throws -> String { try s.git("rev-parse", "HEAD") }
-    private func state(_ s: Sandbox) async throws -> RebaseState { try #require(try await client.status(in: s.repo).rebase) }
-    private func entry(_ result: RebaseResult) throws -> UndoEntry {
+    private func state(_ s: Sandbox) async throws -> OperationState { try #require(try await client.status(in: s.repo).operation) }
+    private func entry(_ result: OperationResult) throws -> UndoEntry {
         guard case .finished(let entry) = result else { throw OperationError("終わっていない：\(result)") }
         return try #require(entry)
     }
-    private func expectStopped(_ result: RebaseResult) { if case .stopped = result {} else { Issue.record("止まっていない：\(result)") } }
+    private func expectStopped(_ result: OperationResult) { if case .stopped = result {} else { Issue.record("止まっていない：\(result)") } }
     private func resolve(_ s: Sandbox, _ text: String = "both\n") async throws -> UndoEntry? {
         try s.write("b.txt", text)
         return try await client.markResolved(client.status(in: s.repo).files, in: s.repo)
@@ -72,7 +72,7 @@ import Testing
         try s.write("a.txt", "editing\n")
         expectStopped(try await client.rebase(onto: main, in: s.repo))
         let state = try await state(s)
-        #expect(state == RebaseState(branch: "feat", step: 1, total: 2, subject: "#12 fix", onto: "main"))
+        #expect(state == OperationState(branch: "feat", step: 1, total: 2, subject: "#12 fix", onto: "main"))
         // 競合が残っている間は続けない
         await #expect(throws: OperationError.self) { try await client.continueRebase(state, in: s.repo) }
         let files = try await client.status(in: s.repo).files
@@ -85,7 +85,7 @@ import Testing
         #expect(try await client.status(in: s.repo).conflictCount == 0)
         try await client.apply(resolved, .undo, in: s.repo)
         let undone = try await client.status(in: s.repo)
-        #expect(undone.conflictCount == 1 && undone.rebase?.resolved == 0 && read(s, "b.txt") == "both\n")
+        #expect(undone.conflictCount == 1 && undone.operation?.resolved == 0 && read(s, "b.txt") == "both\n")
         try await client.apply(resolved, .redo, in: s.repo)
         let entry = try entry(await client.continueRebase(state, in: s.repo))
         #expect(try log(s) == "next\n#12 fix\ntheirs\nfirst")
@@ -105,7 +105,7 @@ import Testing
         try s.write("a.txt", "extra\n")
         let error = await #expect(throws: OperationError.self) { try await client.continueRebase(state, in: s.repo) }
         #expect(error?.message.contains("a.txt") == true)
-        #expect(try await client.status(in: s.repo).rebase?.isSamePlace(as: state) == true)
+        #expect(try await client.status(in: s.repo).operation?.isSamePlace(as: state) == true)
         // 相手と同じ内容に直したら、空のコミットは作らない
         try s.git("checkout", "-q", "a.txt"); try s.write("b.txt", "theirs\n"); try s.git("add", "b.txt")
         _ = try entry(await client.continueRebase(state, in: s.repo))
@@ -129,7 +129,7 @@ import Testing
         let first = try await state(s)
         _ = try await resolve(s)
         expectStopped(try await client.continueRebase(first, in: s.repo))
-        #expect(try await state(s) == RebaseState(branch: "feat", step: 3, total: 3, subject: "mine2", onto: "main"))
+        #expect(try await state(s) == OperationState(branch: "feat", step: 3, total: 3, subject: "mine2", onto: "main"))
         // 前の場所のつもりで押しても、進めない
         await #expect(throws: OperationError.self) { try await client.skipRebase(first, in: s.repo) }
         #expect(try await state(s).step == 3)

@@ -34,7 +34,9 @@ public struct GitClient: Sendable {
         var status = Parsers.status(try await runner.run(
             ["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"], in: worktree))
         // Rebase の途中は、必ずブランチから離れている
-        if status.branch == nil { status.rebase = await rebaseState(in: worktree) }
+        if status.branch == nil { status.operation = await rebaseState(in: worktree) }
+        // 競合した Rebase の途中では CHERRY_PICK_HEAD もできることがあるので、Rebase を先に調べる
+        if status.operation == nil { status.operation = await pausedOperation(branch: status.branch, in: worktree) }
         return status
     }
 
@@ -78,8 +80,8 @@ public struct GitClient: Sendable {
     }
 
     /// other にあって ref に無いコミット
-    public func commits(in other: String, notIn ref: String, limit: Int, worktree: String) async throws -> Set<String> {
-        Set(Parsers.fields(try await runner.run(["rev-list", "-n", "\(limit)", other, "^" + ref, "--"], in: worktree), separator: UInt8(ascii: "\n")))
+    public func commits(in other: String, notIn ref: String, limit: Int? = nil, worktree: String) async throws -> Set<String> {
+        Set(Parsers.fields(try await runner.run(["rev-list"] + (limit.map { ["-n", "\($0)"] } ?? []) + [other, "^" + ref, "--"], in: worktree), separator: UInt8(ascii: "\n")))
     }
 
     /// ref のうち、まだ push していないコミット。上流が無ければ、どのリモートにも無いもの

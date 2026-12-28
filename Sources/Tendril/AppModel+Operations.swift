@@ -66,7 +66,7 @@ extension AppModel {
 
     func record(_ entry: UndoEntry?, at path: String) {
         guard let entry else { return }
-        undoHistories[path, default: UndoHistory()].record(entry, duringRebase: statuses[path]?.rebase != nil && !entry.isRebase)
+        undoHistories[path, default: UndoHistory()].record(entry, duringRebase: statuses[path]?.operation != nil && !entry.isRebase)
     }
 
     // MARK: ステージ
@@ -158,9 +158,10 @@ extension AppModel {
     var isAmending: Bool { worktreePath.map { amendMessages[$0] != nil } ?? false }
 
     var canCommit: Bool {
-        guard !isCommitting, status.rebase == nil, status.conflictCount == 0 else { return false }
+        let isMerging = status.operation?.kind == .merge
+        guard !isCommitting, status.operation == nil || isMerging, status.conflictCount == 0 else { return false }
         if fixupTarget != nil { return !status.staged.isEmpty }
-        return !commitSubject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (isAmending || !status.staged.isEmpty)
+        return !commitSubject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (isAmending || isMerging || !status.staged.isEmpty)
     }
 
     /// 入力欄が空なら、直前のコミットのメッセージを入れる。オフにしたとき、書き換えていなければ取り除く

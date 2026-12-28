@@ -1,27 +1,37 @@
 import Foundation
 
-/// 途中で止まっている Rebase
-public struct RebaseState: Equatable, Sendable {
-    /// 載せ直しているブランチ。ブランチにいないまま始めたときは nil
+/// 途中で止まっている操作
+public struct OperationState: Equatable, Sendable {
+    public enum Kind: Sendable {
+        case rebase
+        /// Rebase のうち、Fixup を統合しているもの
+        case fixup
+        case merge, cherryPick, revert
+    }
+
+    /// 対象のブランチ。ブランチにいないまま始めたときは nil
     public let branch: String?
     /// 何個目のコミットで止まっているか
     public let step: Int
     public let total: Int
     /// 止まっているコミットの件名
     public var subject: String?
-    /// 載せる先の名前（origin/main など）
+    /// Rebase では載せる先、Merge では取り込むものの名前（origin/main など）
     public var onto: String?
     /// 今のコミットの競合のうち、解決済みにしたファイルの数
     public var resolved = 0
+    public var kind = Kind.rebase
+    /// Merge で、git が用意したメッセージ
+    public var message: String?
 
     /// 解決済みの数だけが違うものは、同じ場所とみなす
-    public func isSamePlace(as other: RebaseState?) -> Bool {
+    public func isSamePlace(as other: OperationState?) -> Bool {
         guard let other else { return false }
-        return branch == other.branch && step == other.step && total == other.total && subject == other.subject
+        return kind == other.kind && branch == other.branch && step == other.step && total == other.total && subject == other.subject
     }
 }
 
-public enum RebaseResult: Sendable {
+public enum OperationResult: Sendable {
     case upToDate
     /// 記録が nil なら、取り消せない
     case finished(UndoEntry?)
@@ -33,7 +43,7 @@ public enum RebaseResult: Sendable {
 
 extension GitClient {
     /// ターミナルで始めたものも含む。git が .git に残す記録から読む
-    func rebaseState(in worktree: String) async -> RebaseState? {
+    func rebaseState(in worktree: String) async -> OperationState? {
         guard let directory = await rebaseDirectory(in: worktree) else { return nil }
         func read(_ name: String) -> String? {
             (try? String(contentsOfFile: directory + "/" + name, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -41,10 +51,12 @@ extension GitClient {
         let isMerge = directory.hasSuffix("rebase-merge")
         let head = read("head-name")
         let subject = try? await line(["log", "-1", "--no-show-signature", "--format=%s", "REBASE_HEAD", "--"], in: worktree)
-        return RebaseState(branch: head.flatMap { $0.hasPrefix("refs/heads/") ? String($0.dropFirst(11)) : nil },
+        let isFixup = ["done", "git-rebase-todo"].contains { read($0)?.split(separator: "\n").contains { $0.hasPrefix("fixup ") } == true }
+        return OperationState(branch: head.flatMap { $0.hasPrefix("refs/heads/") ? String($0.dropFirst(11)) : nil },
                            step: read(isMerge ? "msgnum" : "next").flatMap { Int($0) } ?? 0,
                            total: read(isMerge ? "end" : "last").flatMap { Int($0) } ?? 0, subject: subject,
-                           onto: await ontoName(read("onto"), in: worktree), resolved: await resolvedCount(in: worktree))
+                           onto: await ontoName(read("onto"), in: worktree), resolved: await resolvedCount(in: worktree),
+                           kind: isFixup ? .fixup : .rebase)
     }
 
     /// git は載せる先の SHA しか残さないので、名前は始めたときの履歴から読む
@@ -60,7 +72,7 @@ extension GitClient {
     }
 
     /// git は、解決済みにしたファイルの元の状態を index に残している
-    private func resolvedCount(in worktree: String) async -> Int {
+    func resolvedCount(in worktree: String) async -> Int {
         guard let data = try? await runner.run(["ls-files", "--resolve-undo", "-z"], in: worktree) else { return 0 }
         return Set(Parsers.fields(data).compactMap { $0.split(separator: "\t", maxSplits: 1).last }).count
     }
@@ -68,7 +80,7 @@ extension GitClient {
     // MARK: 始める・続ける
 
     /// 今のブランチを onto（ブランチの正式名）の上に載せ直す。未コミットの変更は、退避してから戻す
-    public func rebase(onto: String, in worktree: String) async throws -> RebaseResult {
+    public func rebase(onto: String, in worktree: String) async throws -> OperationResult {
         try await checkNoOperationInProgress(in: worktree)
         guard case .branch(let name) = try await headPosition(in: worktree) else {
             throw OperationError(String(localized: "Check out a branch before rebasing.", bundle: #bundle))
@@ -80,7 +92,26 @@ extension GitClient {
     }
 
     /// 競合をすべて直したあとに続ける。メッセージは元のまま使う
-    public func continueRebase(_ state: RebaseState, in worktree: String) async throws -> RebaseResult {
+    public func continueOperation(_ state: OperationState, in worktree: String) async throws -> OperationOutcome {
+        switch state.kind {
+        case .rebase, .fixup: return OperationOutcome(result: try await continueRebase(state, in: worktree))
+        case .cherryPick: return try await resumePick(.cherryPick, skips: false, state, in: worktree)
+        case .revert: return try await resumePick(.revert, skips: false, state, in: worktree)
+        case .merge: throw OperationError(String(localized: "Commit the changes to finish the merge.", bundle: #bundle))
+        }
+    }
+
+    /// 止まっているコミットを飛ばして続ける。直しかけの内容は消える
+    public func skipOperation(_ state: OperationState, in worktree: String) async throws -> OperationOutcome {
+        switch state.kind {
+        case .rebase, .fixup: return OperationOutcome(result: try await skipRebase(state, in: worktree))
+        case .cherryPick: return try await resumePick(.cherryPick, skips: true, state, in: worktree)
+        case .revert: return try await resumePick(.revert, skips: true, state, in: worktree)
+        case .merge: throw OperationError(String(localized: "Commit the changes to finish the merge.", bundle: #bundle))
+        }
+    }
+
+    func continueRebase(_ state: OperationState, in worktree: String) async throws -> OperationResult {
         try await resume("--continue", state, check: {
             let status = try await status(in: worktree)
             guard status.conflictCount == 0 else {
@@ -94,13 +125,12 @@ extension GitClient {
         }, in: worktree)
     }
 
-    /// 止まっているコミットを飛ばして続ける。直しかけの内容は消える
-    public func skipRebase(_ state: RebaseState, in worktree: String) async throws -> RebaseResult {
+    func skipRebase(_ state: OperationState, in worktree: String) async throws -> OperationResult {
         try await resume("--skip", state, check: {}, in: worktree)
     }
 
     /// 画面で見たときと違うところで止まっていたら、何もしない（続けて 2 回押したときなど）
-    private func resume(_ option: String, _ state: RebaseState, check: () async throws -> Void, in worktree: String) async throws -> RebaseResult {
+    private func resume(_ option: String, _ state: OperationState, check: () async throws -> Void, in worktree: String) async throws -> OperationResult {
         guard let directory = await rebaseDirectory(in: worktree), await rebaseState(in: worktree)?.isSamePlace(as: state) == true else {
             throw OperationError(String(localized: "The rebase has moved on. Check it again.", bundle: #bundle))
         }
@@ -118,10 +148,11 @@ extension GitClient {
             option = "--continue"
         }
         return try await runRebase(["rebase", option], from: movesOthers ? nil : read("orig-head"),
-                                   branch: state.branch.map { "refs/heads/" + $0 }, in: worktree)
+                                   branch: state.branch.map { "refs/heads/" + $0 },
+                                   title: state.kind == .fixup ? String(localized: "Integrate Fixups", bundle: #bundle) : "Rebase", in: worktree)
     }
 
-    func runRebase(_ arguments: [String], from: String?, branch: String?, title: String = "Rebase", in worktree: String) async throws -> RebaseResult {
+    func runRebase(_ arguments: [String], from: String?, branch: String?, title: String = "Rebase", in worktree: String) async throws -> OperationResult {
         let stash = try await stashes(in: worktree).first?.sha
         do {
             // メッセージの編集は求めない。scissors は、# で始まる行をコメントとして消さないため
@@ -178,7 +209,7 @@ extension GitClient {
 
     // MARK: 取り消し
 
-    private func rebaseEntry(_ title: String, from: String, to: String, branch: String) throws -> UndoEntry {
+    func rebaseEntry(_ title: String, from: String, to: String, branch: String) throws -> UndoEntry {
         func state(_ head: String) -> RepositoryState {
             RepositoryState(head: head, branch: branch, indexDigest: Data(), indexCopy: nil, files: [:])
         }
@@ -211,7 +242,8 @@ extension GitClient {
     }
 
     /// 中止すると消える作業があるか。競合したときのまま、何も触っていなければ false。判断できないときは true
-    public func abortLosesWork(in worktree: String) async -> Bool {
+    public func abortLosesWork(_ kind: OperationState.Kind, in worktree: String) async -> Bool {
+        guard [.rebase, .fixup].contains(kind) else { return await abortLosesPick(in: worktree) }
         guard let directory = await rebaseDirectory(in: worktree),
               let base = try? String(contentsOfFile: directory + "/onto", encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines),
               let original = try? String(contentsOfFile: directory + "/orig-head", encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines),
@@ -227,8 +259,14 @@ extension GitClient {
         return !Set(Parsers.fields(files, separator: 0)).isDisjoint(with: untracked)
     }
 
-    /// Rebase を始める前に戻す。退避していた未コミットの変更も、git が戻す
-    public func abortRebase(in worktree: String) async throws {
-        _ = try await runner.run(["rebase", "--abort"], in: worktree)
+    /// 始める前に戻す。Rebase で退避していた未コミットの変更も、git が戻す
+    public func abortOperation(_ kind: OperationState.Kind, in worktree: String) async throws {
+        let command = switch kind {
+        case .rebase, .fixup: "rebase"
+        case .merge: "merge"
+        case .cherryPick: "cherry-pick"
+        case .revert: "revert"
+        }
+        _ = try await runner.run([command, "--abort"], in: worktree)
     }
 }

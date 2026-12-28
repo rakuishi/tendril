@@ -29,7 +29,7 @@ extension AppModel {
         if case .fixup(let sha) = destination { fixupTargets[path] = sha }
     }
 
-    func canFixup(_ commit: Commit) -> Bool { status.rebase == nil && commitTargets.fixups.contains { $0.sha == commit.sha } }
+    func canFixup(_ commit: Commit) -> Bool { status.operation == nil && commitTargets.fixups.contains { $0.sha == commit.sha } }
 
     /// 履歴から選んだとき。ステージする画面に移る
     func startFixup(_ commit: Commit) {
@@ -89,7 +89,7 @@ extension AppModel {
             return false
         case .stopped:
             endAmending(at: path)
-            reportStoppedRebase(at: path)
+            reportStopped(.fixup, at: path)
             return false
         }
     }

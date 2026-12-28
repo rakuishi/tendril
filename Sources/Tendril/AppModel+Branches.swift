@@ -4,21 +4,24 @@ import TendrilCore
 /// ドラッグ中のブランチかコミット
 enum DragItem {
     case branch(Branch)
-    case commit(Commit)
+    /// 履歴に出ている順。必ず 1 つ以上ある
+    case commits([Commit])
 
     /// ほかのアプリや入力欄に落としたときに入る文字
     var text: String {
         switch self {
         case .branch(let branch): branch.name
-        case .commit(let commit): commit.sha
+        case .commits(let commits): commits.map(\.sha).joined(separator: "\n")
         }
     }
     var start: BranchStart {
         switch self {
         case .branch(let branch): branch.isRemote ? .remote(branch.refName) : .local(branch.refName)
-        case .commit(let commit): .commit(commit.sha)
+        case .commits(let commits): .commit(commits[0].sha)
         }
     }
+    /// 始点は 1 つなので、複数のコミットからはブランチを作れない
+    var canStartBranch: Bool { if case .commits(let commits) = self { commits.count == 1 } else { true } }
 }
 
 /// ブランチの名前を入れるシートの内容
