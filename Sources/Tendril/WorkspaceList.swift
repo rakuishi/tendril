@@ -10,13 +10,6 @@ struct WorkspaceList: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            list
-            AccountFooter()
-        }
-    }
-
-    private var list: some View {
         SidebarScroll(pane: 0, nodes: { nodes }, selection: { model.selectedWorktreePath }, collapsed: .constant([]),
                       onSelect: { model.select(worktree: $0) }) {
             ForEach(model.visibleRepositories) { repo in
@@ -26,7 +19,7 @@ struct WorkspaceList: View {
         .overlay {
             if model.repositories.isEmpty {
                 if model.isScanning { ProgressView() }
-                else { EmptyLabel(String(localized: "No repositories found.\nAdd a folder in Settings (⌘,).")) }
+                else { EmptyLabel(String(localized: "No repositories found.\nChoose a folder in Settings (⌘,).")) }
             }
         }
     }

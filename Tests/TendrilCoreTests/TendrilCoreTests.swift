@@ -52,7 +52,7 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
         let s = try Sandbox()
         try s.write("a.txt", "a\n"); try s.commit("first")
         try s.git("worktree", "add", "-q", "-b", "feat/x", s.root + "/repo.worktrees/feat-x")
-        let result = await RepositoryScanner(client: client).scan(roots: [s.root], depth: 2)
+        let result = await RepositoryScanner(client: client).scan(root: s.root)
         #expect(result.failures.isEmpty)
         #expect(result.repositories.count == 1)
         #expect(result.repositories.first?.path == s.repo)
@@ -64,12 +64,13 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
         #expect(again?.worktrees.last?.isMissing == true)
     }
 
-    @Test func scanRespectsDepth() async throws {
+    @Test func scansOnlyDirectlyUnderTheRoot() async throws {
         let s = try Sandbox()
-        let parent = (s.root as NSString).deletingLastPathComponent
-        #expect(RepositoryScanner.candidates(under: s.root, depth: 0).isEmpty)
-        #expect(RepositoryScanner.candidates(under: s.root, depth: 1) == [s.repo])
-        #expect(!parent.isEmpty)
+        try s.git("init", "-q", s.root + "/group/nested")
+        try FileManager.default.createSymbolicLink(atPath: s.root + "/link", withDestinationPath: s.repo)
+        #expect(RepositoryScanner.candidates(under: s.root) == [s.repo])
+        #expect(RepositoryScanner.candidates(under: s.repo) == [s.repo])
+        #expect(RepositoryScanner.candidates(under: s.root + "/missing").isEmpty)
     }
 
     @Test func statusWithOddNames() async throws {

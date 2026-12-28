@@ -54,7 +54,6 @@ let icons: [(String, Icon)] = [
  ("done", icon([ring, poly([(8,12.3,0),(11,15.2,0.3),(16,9.4,0)])])),
  ("info", icon([ring, poly([(12,12,0),(12,14,0),(12,16,0)])], dots: [dot(12,8.2)])),
  ("progress", icon([ring], dots: [dot(8,12),dot(12,12),dot(16,12)])),
- ("remove", icon([ring, poly([(8,12,0),(12,12,0),(16,12,0)])])),
  ("person", icon([ring, circle(12,10,3), arc(12,20.5,5.5,193.3,346.7)])),
  ("chevron.right", icon([poly([(9,6,0),(15,12,0.5),(9,18,0)])])),
  ("chevron.down", icon([poly([(6,9,0),(12,15,0.5),(18,9,0)])])),

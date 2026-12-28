@@ -1,9 +1,8 @@
 import Foundation
 
-/// ルートフォルダの下から Git リポジトリを探す。
+/// ルートフォルダのすぐ下から Git リポジトリを探す。
 public struct RepositoryScanner: Sendable {
     let client: GitClient
-    static let ignoredNames: Set<String> = ["node_modules", "Pods", "vendor", "build", "DerivedData"]
 
     public init(client: GitClient) { self.client = client }
 
@@ -13,12 +12,11 @@ public struct RepositoryScanner: Sendable {
         public var failures: [String] = []
     }
 
-    public func scan(roots: [String], depth: Int) async -> Result {
-        let candidates = Set(roots.flatMap { Self.candidates(under: $0, depth: depth) })
+    public func scan(root: String) async -> Result {
         var result = Result()
         var found: [String: Repository] = [:]
         await withTaskGroup(of: (Repository?, String?).self) { group in
-            for path in candidates {
+            for path in Self.candidates(under: root) {
                 group.addTask {
                     do { return (try await client.repository(at: path), nil) }
                     catch { return (nil, "\((path as NSString).lastPathComponent): \(error.localizedDescription)") }
@@ -37,19 +35,13 @@ public struct RepositoryScanner: Sendable {
         return result
     }
 
-    /// `.git` を持つフォルダを返す。見つけたリポジトリの中は探さない。
-    static func candidates(under root: String, depth: Int) -> [String] {
+    /// ルートフォルダのすぐ下で、`.git` を持つフォルダを返す。ルートフォルダ自体がリポジトリなら、それだけを返す
+    static func candidates(under root: String) -> [String] {
         let fm = FileManager.default
-        if fm.fileExists(atPath: root + "/.git") { return [root] }
-        guard depth > 0 else { return [] }
-        let url = URL(fileURLWithPath: root, isDirectory: true)
+        func isRepository(_ path: String) -> Bool { fm.fileExists(atPath: path + "/.git") }
+        if isRepository(root) { return [root] }
         let children = (try? fm.contentsOfDirectory(
-            at: url, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles])) ?? []
-        return children.flatMap { child -> [String] in
-            let values = try? child.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            guard values?.isDirectory == true, values?.isSymbolicLink != true,
-                  !ignoredNames.contains(child.lastPathComponent) else { return [] }
-            return candidates(under: child.path, depth: depth - 1)
-        }
+            at: URL(fileURLWithPath: root, isDirectory: true), includingPropertiesForKeys: [.isSymbolicLinkKey], options: [.skipsHiddenFiles])) ?? []
+        return children.filter { (try? $0.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink != true }.map(\.path).filter(isRepository)
     }
 }

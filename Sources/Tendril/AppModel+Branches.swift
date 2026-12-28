@@ -224,7 +224,7 @@ extension AppModel {
     // MARK: Worktree
 
     func newWorktreePath(for branch: String) -> String? {
-        repository.map { GitClient.worktreePath(for: branch, of: $0, base: worktreeFolder) }
+        repository.map { GitClient.worktreePath(for: branch, of: $0) }
     }
 
     private func createWorktree(branch: String) {

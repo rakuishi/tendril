@@ -31,10 +31,8 @@ struct TendrilApp: App {
             CommandMenu("Workspace") {
                 Button("Open in Finder") { if let path = model.selectedWorktreePath { model.revealInFinder(path) } }
                     .keyboardShortcut("f", modifiers: [.command, .shift])
-                Button("Open in Terminal") { if let path = model.selectedWorktreePath { model.open(path, with: model.terminalApp) } }
+                Button("Open in Terminal") { if let path = model.selectedWorktreePath { model.openInTerminal(path) } }
                     .keyboardShortcut("t", modifiers: [.command, .shift])
-                Button("Open in Editor") { if let path = model.selectedWorktreePath { model.open(path, with: model.editorApp) } }
-                    .keyboardShortcut("e", modifiers: [.command, .shift])
                 Divider()
                 Button("Pin / Unpin") { if let repo = model.repository { model.togglePin(repo) } }
                 Picker("Sort By", selection: Bindable(model).order) {
@@ -106,7 +104,7 @@ struct MainView: View {
                 get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure) { failure in
                 Button("OK") {}
                 if failure.offersTerminal, let path = model.worktreePath {
-                    Button("Open in Terminal") { model.open(path, with: model.terminalApp) }
+                    Button("Open in Terminal") { model.openInTerminal(path) }
                 }
             } message: { Text($0.message) }
             .alert(model.confirmation?.title ?? "", isPresented: Binding(
@@ -133,77 +131,5 @@ extension AppModel {
         guard let head = refs.locals.first(where: \.isHead) else { return worktree?.title ?? "" }
         guard let upstream = head.upstream else { return "\(head.name) → None" }
         return "\(head.name) → " + (head.isUpstreamGone ? String(localized: "\(upstream) (deleted on remote)") : upstream)
-    }
-}
-
-struct SettingsView: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        @Bindable var model = model
-        Form {
-            Section("Root Folders") {
-                ForEach(model.roots, id: \.self) { root in
-                    HStack {
-                        Text((root as NSString).abbreviatingWithTildeInPath)
-                        Spacer()
-                        Button { model.roots.removeAll { $0 == root }; model.rescan() } label: { Label { Text("Remove") } icon: { Image(icon: .remove) } }
-                            .labelStyle(.iconOnly).buttonStyle(.borderless)
-                    }
-                }
-                Button("Add Folder…", action: addRoot)
-                Stepper("Search depth: \(model.scanDepth) levels", value: $model.scanDepth, in: 1...5)
-                    .onChange(of: model.scanDepth) { model.rescan() }
-            }
-            Section {
-                Picker("Fetch automatically", selection: $model.fetchInterval) {
-                    Text("Off").tag(0)
-                    ForEach([1, 5, 15, 30, 60], id: \.self) { Text("Every \($0) min").tag($0) }
-                }
-            } footer: {
-                Text("Only fetches the repository you have selected.")
-            }
-            Section {
-                LabeledContent("Create Worktrees in") {
-                    Text(verbatim: model.worktreeFolder.isEmpty ? String(localized: "Next to the repository") : (model.worktreeFolder as NSString).abbreviatingWithTildeInPath)
-                        .lineLimit(1).truncationMode(.middle)
-                    if !model.worktreeFolder.isEmpty { Button("Reset") { model.worktreeFolder = "" } }
-                    Button("Choose…") { if let path = chooseFolder() { model.worktreeFolder = path } }
-                }
-            } footer: {
-                Text(verbatim: model.worktreeFolder.isEmpty ? "<repo>.worktrees/<branch>" : "\((model.worktreeFolder as NSString).abbreviatingWithTildeInPath)/<repo>/<branch>")
-            }
-            Section {
-                TextField("Editor", text: $model.editorApp)
-                TextField("Terminal", text: $model.terminalApp)
-                TextField("Path to git", text: $model.gitPath)
-                TextField("Path to gh", text: $model.ghPath)
-            } header: {
-                Text("External Apps")
-            } footer: {
-                Text("Shows pull requests and checks when gh is signed in. To sign in, run “gh auth login” in Terminal.")
-            }
-            Section {
-                Toggle("Get author avatars from GitHub", isOn: Bindable(AvatarStore.shared).isEnabled)
-            } footer: {
-                Text("Only the repository name is sent to GitHub. Email addresses are never sent.")
-            }
-        }
-        .formStyle(.grouped)
-        .frame(width: 480, height: 640)
-    }
-
-    private func chooseFolder() -> String? {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.canCreateDirectories = true
-        return panel.runModal() == .OK ? panel.url?.path : nil
-    }
-
-    private func addRoot() {
-        guard let path = chooseFolder(), !model.roots.contains(path) else { return }
-        model.roots.append(path)
-        model.rescan()
     }
 }

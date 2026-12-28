@@ -199,8 +199,8 @@ extension AppModel {
     }
 
     private func fetchInBackgroundIfNeeded() {
-        guard fetchInterval > 0, remoteAction == nil, backgroundFetch == nil, let path = worktreePath, let repository else { return }
-        if let last = lastFetches[repository.path], .now - last < .seconds(fetchInterval * 60) { return }
+        guard remoteAction == nil, backgroundFetch == nil, let path = worktreePath, let repository else { return }
+        if let last = lastFetches[repository.path], .now - last < .seconds(300) { return }
         lastFetches[repository.path] = .now
         let client = client
         let task = Task {

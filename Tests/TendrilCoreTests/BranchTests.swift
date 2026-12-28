@@ -221,13 +221,12 @@ import Testing
     @Test func worktreePaths() async throws {
         let s = try sandbox()
         let base = s.repo + ".worktrees"
-        #expect(GitClient.worktreePath(for: "feat/x", of: try await repository(s), base: "") == base + "/feat-x")
-        #expect(GitClient.worktreePath(for: "feat/x", of: try await repository(s), base: s.root) == s.root + "/repo/feat-x")
+        #expect(GitClient.worktreePath(for: "feat/x", of: try await repository(s)) == base + "/feat-x")
         try s.git("worktree", "add", "-q", "-b", "one", base + "/feat-x")
-        #expect(GitClient.worktreePath(for: "feat/x", of: try await repository(s), base: "") == base + "/feat-x-2")
+        #expect(GitClient.worktreePath(for: "feat/x", of: try await repository(s)) == base + "/feat-x-2")
         // フォルダが消えていても、一覧に残っている場所は避ける
         try FileManager.default.removeItem(atPath: base + "/feat-x")
-        #expect(GitClient.worktreePath(for: "feat/x", of: try await repository(s), base: "") == base + "/feat-x-2")
+        #expect(GitClient.worktreePath(for: "feat/x", of: try await repository(s)) == base + "/feat-x-2")
     }
 
     @Test func createWorktreeAndUndo() async throws {

@@ -7,13 +7,6 @@ import TendrilCore
 final class AvatarStore {
     static let shared = AvatarStore()
 
-    var isEnabled = UserDefaults.standard.object(forKey: "githubAvatars") == nil || UserDefaults.standard.bool(forKey: "githubAvatars") {
-        didSet {
-            UserDefaults.standard.set(isEnabled, forKey: "githubAvatars")
-            version += 1
-            AppModel.shared.loadAvatars()
-        }
-    }
     /// 新しいアイコンが届くたびに増える（再描画のきっかけ）
     private(set) var version = 0
 
@@ -39,7 +32,6 @@ final class AvatarStore {
 
     /// コミットの作者のアイコンを調べる。わからない作者がいる間は、古いコミットへさかのぼる
     func load(worktree: String, github: GitHubAvatars, retriesNow: Bool, authors: @escaping @MainActor () -> Set<String>) {
-        guard isEnabled else { return }
         Task {
             guard let repository = await github.repository(in: worktree) else { return }
             var state = progress[repository] ?? Progress()
@@ -89,7 +81,6 @@ final class AvatarStore {
     }
 
     func image(at base: URL) -> NSImage? {
-        guard isEnabled else { return nil }
         if let request = requested[base] {
             if let retryAt = request, .now >= retryAt { download(base) }
             return images[base]

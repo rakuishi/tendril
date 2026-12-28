@@ -240,12 +240,12 @@
         }
       }
     },
-    "Add Folder…" : {
+    "Account" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フォルダを追加…"
+            "value" : "アカウント"
           }
         }
       }
@@ -446,16 +446,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "変更のリクエストあり"
-          }
-        }
-      }
-    },
-    "Check the app name in Settings (⌘,)." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定（⌘,）でアプリ名を確認してください。"
           }
         }
       }
@@ -686,6 +676,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "'%@' の Upstream を変更できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t check" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認できませんでした"
           }
         }
       }
@@ -986,16 +986,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "作成"
-          }
-        }
-      }
-    },
-    "Create Worktrees in" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree を作る場所"
           }
         }
       }
@@ -1358,52 +1348,12 @@
         }
       }
     },
-    "Editor" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "エディタ"
-          }
-        }
-      }
-    },
-    "Every %lld min" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 分ごと"
-          }
-        }
-      }
-    },
     "Expanded" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "展開中"
-          }
-        }
-      }
-    },
-    "External Apps" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "外部アプリ"
-          }
-        }
-      }
-    },
-    "Fetch automatically" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動で Fetch"
           }
         }
       }
@@ -1528,22 +1478,22 @@
         }
       }
     },
-    "Get author avatars from GitHub" : {
+    "gh command" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Commit の作者のアイコンを GitHub から取得"
+            "value" : "gh コマンド"
           }
         }
       }
     },
-    "gh was not found. Install it, or set its path in Settings." : {
+    "gh was not found. Install it, or check the path above." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "gh が見つかりません。インストールするか、設定で場所を指定してください。"
+            "value" : "gh が見つかりません。インストールするか、上のパスを確認してください。"
           }
         }
       }
@@ -1808,6 +1758,16 @@
         }
       }
     },
+    "Lists the repositories directly inside this folder." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このフォルダのすぐ下にある Repository を一覧に出します。"
+          }
+        }
+      }
+    },
     "Mark all conflicted files as resolved first" : {
       "localizations" : {
         "ja" : {
@@ -1938,16 +1898,6 @@
         }
       }
     },
-    "Next to the repository" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repository の隣"
-          }
-        }
-      }
-    },
     "No changes" : {
       "localizations" : {
         "ja" : {
@@ -1958,12 +1908,12 @@
         }
       }
     },
-    "No repositories found.\nAdd a folder in Settings (⌘,)." : {
+    "No repositories found.\nChoose a folder in Settings (⌘,)." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Repository が見つかりません。\n設定（⌘,）でフォルダを追加できます。"
+            "value" : "Repository が見つかりません。\n設定（⌘,）でフォルダを選べます。"
           }
         }
       }
@@ -1998,12 +1948,12 @@
         }
       }
     },
-    "Not signed in to GitHub" : {
+    "Not signed in" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub に未ログイン"
+            "value" : "未ログイン"
           }
         }
       }
@@ -2028,32 +1978,12 @@
         }
       }
     },
-    "Off" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オフ"
-          }
-        }
-      }
-    },
     "OK" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
-          }
-        }
-      }
-    },
-    "Only fetches the repository you have selected." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選んでいる Repository だけが対象です。"
           }
         }
       }
@@ -2068,32 +1998,12 @@
         }
       }
     },
-    "Only the repository name is sent to GitHub. Email addresses are never sent." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub には Repository 名だけを送ります。メールアドレスは送りません。"
-          }
-        }
-      }
-    },
     "Open in" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "開く"
-          }
-        }
-      }
-    },
-    "Open in Editor" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "エディタで開く"
           }
         }
       }
@@ -2124,26 +2034,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ほかの人も、この Branch を使えなくなります。\n手元の Branch は変わりません。"
-          }
-        }
-      }
-    },
-    "Path to gh" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gh の場所"
-          }
-        }
-      }
-    },
-    "Path to git" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "git の場所"
           }
         }
       }
@@ -2368,16 +2258,6 @@
         }
       }
     },
-    "Remove" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "外す"
-          }
-        }
-      }
-    },
     "Remove a pushed commit from this branch?" : {
       "localizations" : {
         "ja" : {
@@ -2498,16 +2378,6 @@
         }
       }
     },
-    "Reset" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "元に戻す"
-          }
-        }
-      }
-    },
     "Restore “%@” on the remote?" : {
       "localizations" : {
         "ja" : {
@@ -2568,7 +2438,7 @@
         }
       }
     },
-    "Root Folders" : {
+    "Root Folder" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -2588,34 +2458,6 @@
         }
       }
     },
-    "Search depth: %lld levels" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Search depth: %lld level"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Search depth: %lld levels"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "探す深さ：%lld 階層"
-          }
-        }
-      }
-    },
     "Select a workspace" : {
       "localizations" : {
         "ja" : {
@@ -2626,22 +2468,22 @@
         }
       }
     },
+    "Settings" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定"
+          }
+        }
+      }
+    },
     "Show in Finder" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finder で表示"
-          }
-        }
-      }
-    },
-    "Shows pull requests and checks when gh is signed in. To sign in, run “gh auth login” in Terminal." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gh にログインしていると、Pull Request と CI の状態を表示します。ログインするには、ターミナルで gh auth login を実行してください。"
           }
         }
       }
@@ -2876,16 +2718,6 @@
     },
     "Tendril" : {
       "shouldTranslate" : false
-    },
-    "Terminal" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ターミナル"
-          }
-        }
-      }
     },
     "The %@ finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”." : {
       "localizations" : {

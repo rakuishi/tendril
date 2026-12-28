@@ -18,11 +18,9 @@ public struct WorktreeRemovalCheck: Equatable, Sendable {
 extension GitClient {
     // MARK: 場所
 
-    /// 作る場所。base が空なら、リポジトリの隣の <repo>.worktrees 。指定があれば、その下の <repo>
-    public static func worktreePath(for branch: String, of repository: Repository, base: String) -> String {
-        // git は実際のパスで記録するので、リンクはたどっておく
-        let base = realpath(base, nil).map { pointer in defer { free(pointer) }; return String(cString: pointer) } ?? base
-        let folder = base.isEmpty ? repository.path + ".worktrees" : base + "/" + repository.name
+    /// 作る場所。リポジトリの隣の <repo>.worktrees の下
+    public static func worktreePath(for branch: String, of repository: Repository) -> String {
+        let folder = repository.path + ".worktrees"
         let name = branch.replacingOccurrences(of: "/", with: "-")
         // フォルダが消えていても、git の一覧に残っている場所には作れない
         let registered = Set(repository.worktrees.map(\.path))

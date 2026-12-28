@@ -18,7 +18,6 @@ enum Icon: String, CaseIterable {
     case done
     case info
     case progress
-    case remove
     case person
     case chevronRight = "chevron.right"
     case chevronDown = "chevron.down"

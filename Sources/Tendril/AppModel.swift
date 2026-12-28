@@ -1,6 +1,7 @@
 import AppKit
 import Observation
 import TendrilCore
+import UniformTypeIdentifiers
 
 enum SidebarItem: Hashable {
     case changes
@@ -40,16 +41,8 @@ final class AppModel {
     @ObservationIgnored private let defaults = UserDefaults.standard
 
     // 設定
-    var roots: [String] { didSet { defaults.set(roots, forKey: "roots") } }
-    var scanDepth: Int { didSet { defaults.set(scanDepth, forKey: "scanDepth") } }
-    var gitPath: String { didSet { defaults.set(gitPath, forKey: "gitPath") } }
+    var root: String { didSet { defaults.set(root, forKey: "root") } }
     var ghPath: String { didSet { defaults.set(ghPath, forKey: "ghPath") } }
-    var editorApp: String { didSet { defaults.set(editorApp, forKey: "editorApp") } }
-    var terminalApp: String { didSet { defaults.set(terminalApp, forKey: "terminalApp") } }
-    /// 裏でフェッチする間隔（分）。0 ならしない
-    var fetchInterval: Int { didSet { defaults.set(fetchInterval, forKey: "fetchInterval") } }
-    /// Worktree を作るフォルダ。空なら、リポジトリの隣
-    var worktreeFolder: String { didSet { defaults.set(worktreeFolder, forKey: "worktreeFolder") } }
     var order: RepositoryOrder { didSet { defaults.set(order.rawValue, forKey: "order"); recentForOrder = recent } }
     /// ピン留めしたリポジトリのパス。メインと Worktree はまとめて扱う
     var pinned: Set<String> { didSet { defaults.set(Array(pinned), forKey: "pinned") } }
@@ -130,10 +123,8 @@ final class AppModel {
     /// リポジトリごとの PR（PullRequestBadge.swift）
     var pullRequests: [String: [PullRequest]] = [:]
     @ObservationIgnored var pullRequestLoads: [String: (date: ContinuousClock.Instant, task: Task<Void, Never>)] = [:]
-    /// gh でログインしている GitHub のアカウント（AccountFooter.swift）
-    var account: GitHubAccount?
-    /// ログインしていないと確かめられたとき。まだわからない間は false
-    var isSignedOut = false
+    /// gh のログイン状態（SettingsView.swift）
+    var accountState = AccountState.checking
     @ObservationIgnored var accountLoad: ContinuousClock.Instant?
     @ObservationIgnored var toastTask: Task<Void, Never>?
     @ObservationIgnored var undoHistories: [String: UndoHistory] = [:]
@@ -160,17 +151,12 @@ final class AppModel {
     /// commitTargets を読んだときの状態
     @ObservationIgnored private var targetsSource: (head: String?, refs: RefSnapshot)?
 
-    var client: GitClient { GitClient(executable: gitPath) }
+    var client: GitClient { GitClient() }
 
     private init() {
-        roots = defaults.stringArray(forKey: "roots") ?? [NSHomeDirectory() + "/Projects"]
-        scanDepth = defaults.object(forKey: "scanDepth") as? Int ?? 2
-        gitPath = defaults.string(forKey: "gitPath") ?? "/usr/bin/git"
+        // 前は複数選べたので、そのときの設定があれば先頭を使う
+        root = defaults.string(forKey: "root") ?? defaults.stringArray(forKey: "roots")?.first ?? NSHomeDirectory() + "/Projects"
         ghPath = defaults.string(forKey: "ghPath") ?? GitHubPullRequests.defaultPath
-        editorApp = defaults.string(forKey: "editorApp") ?? "Visual Studio Code"
-        terminalApp = defaults.string(forKey: "terminalApp") ?? "Terminal"
-        fetchInterval = defaults.object(forKey: "fetchInterval") as? Int ?? 5
-        worktreeFolder = defaults.string(forKey: "worktreeFolder") ?? ""
         order = RepositoryOrder(rawValue: defaults.string(forKey: "order") ?? "") ?? .name
         pinned = Set(defaults.stringArray(forKey: "pinned") ?? [])
         var collapsed = Set(defaults.stringArray(forKey: "collapsedSections") ?? ["stashes"])
@@ -215,7 +201,7 @@ final class AppModel {
         isScanning = true
         scanTask = Task {
             let client = self.client
-            let result = await RepositoryScanner(client: client).scan(roots: roots, depth: scanDepth)
+            let result = await RepositoryScanner(client: client).scan(root: root)
             if Task.isCancelled { return }
             repositories = result.repositories
             recentForOrder = recent
@@ -681,18 +667,28 @@ final class AppModel {
         }
     }
 
-    func open(_ path: String, with app: String) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        process.arguments = ["-a", app, path]
-        process.standardError = FileHandle.nullDevice
-        process.terminationHandler = { process in
-            guard process.terminationStatus != 0 else { return }
+    /// macOS で既定になっているターミナル。`.command` を開くアプリを、既定とみなす
+    static var terminal: URL {
+        UTType("com.apple.terminal.shell-script").flatMap { NSWorkspace.shared.urlForApplication(toOpen: $0) }
+            ?? URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
+    }
+
+    func openInTerminal(_ path: String) {
+        let app = Self.terminal
+        NSWorkspace.shared.open([URL(fileURLWithPath: path, isDirectory: true)], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            guard let error else { return }
+            let message = error.localizedDescription
             Task { @MainActor in
-                AppModel.shared.failure = Failure(title: String(localized: "Couldn’t open “\(app)”"),
-                                                  message: String(localized: "Check the app name in Settings (⌘,)."))
+                AppModel.shared.failure = Failure(title: String(localized: "Couldn’t open “\(app.appName)”"), message: message)
             }
         }
-        do { try process.run() } catch { reportFailure(String(localized: "Couldn’t open “\(app)”"), error) }
+    }
+}
+
+extension URL {
+    /// 「Google Chrome」など、Finder に出るアプリの名前。拡張子を表示する設定でも .app は付けない
+    var appName: String {
+        let name = FileManager.default.displayName(atPath: path)
+        return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
     }
 }
