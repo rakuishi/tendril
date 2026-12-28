@@ -15,6 +15,9 @@ enum Snapshot {
         if let name = env["TENDRIL_SNAPSHOT_APPEARANCE"] { NSApp.appearance = NSAppearance(named: name == "light" ? .aqua : .darkAqua) }
         Task {
             func wait() async { try? await Task.sleep(for: .seconds(1.5)) }
+            if env["TENDRIL_SNAPSHOT_EARLY"] == "1" { // 起動した直後の表示の移り変わり
+                for i in 0..<12 { save(dir + "/early\(i).png"); try? await Task.sleep(for: .milliseconds(80)) }
+            }
             await wait(); await wait()
             if let path = env["TENDRIL_SNAPSHOT_WORKTREE"] { model.select(worktree: path); await wait() }
             if let partial = model.files.first(where: { $0.changes.count == 2 }) ?? model.files.first(where: { $0.change.kind == .modified }) {
@@ -194,6 +197,35 @@ enum Snapshot {
                     if now != last { print("  移り変わり \((clock.now - start) / .milliseconds(1)) \(now)"); last = now }
                     try? await Task.sleep(for: .milliseconds(1))
                 }
+            }
+        case "divider": // divider=0:300：境目を動かす
+            let v = parts[1].split(separator: ":").compactMap { Double($0) }
+            PaneController.current?.splitView.setPosition(v[1], ofDividerAt: Int(v[0]))
+        case "full-screen":
+            // 手前にないと、フルスクリーンに入れないことがある
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+            window.toggleFullScreen(nil)
+            Task { // 移行の途中で、バーを塗る部品がどうなっているかを出す
+                let clock = ContinuousClock(), start = clock.now
+                var last = ""
+                @MainActor func fills(_ view: NSView) -> [NSView] { (view.className == "NSTitlebarBackgroundView" ? [view] : []) + view.subviews.flatMap(fills) }
+                while clock.now - start < .milliseconds(2400) {
+                    let now = NSApp.windows.filter(\.isVisible).map { w in
+                        "\(w.className)(\(Int(w.frame.width))) " + (w.contentView?.superview.map(fills) ?? []).map { "\(ObjectIdentifier($0).hashValue % 9973)\($0.isHiddenOrHasHiddenAncestor ? "隠" : "塗")\(Int($0.frame.width))x\(Int($0.frame.height))" }.joined(separator: ",")
+                    }.joined(separator: " / ") + " full=\(window.styleMask.contains(.fullScreen)) 余白=\(window.contentView?.safeAreaInsets.top ?? 0)"
+                    if now != last { print("  バー \(Int((clock.now - start) / .milliseconds(1))) \(now)"); last = now }
+                    try? await Task.sleep(for: .milliseconds(15))
+                }
+            }
+        case "windows": // フルスクリーンでは、ツールバーが別のウインドウになる
+            print("マウス \(NSEvent.mouseLocation) メニューバー=\(NSMenu.menuBarVisible())")
+            for (i, w) in NSApp.windows.enumerated() where w.isVisible {
+                print("ウインドウ\(i) \(type(of: w)) \(w.frame) 上の余白=\(w.contentView?.safeAreaInsets.top ?? 0)")
+                guard let dir = ProcessInfo.processInfo.environment["TENDRIL_SNAPSHOT_DIR"], let view = w.contentView?.superview,
+                      let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+                view.cacheDisplay(in: view.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/window\(i).png"))
             }
         case "copy-text": // ⌘C でコピーされる文字。クリップボードは変えない
             let table = window.firstResponder as? PaneTableView

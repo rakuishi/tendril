@@ -94,12 +94,11 @@ struct MainView: View {
 
     var body: some View {
         PaneSplitView(model: model)
-            .ignoresSafeArea(edges: .bottom)
-            // 上のバーと中身が同じ色で続いて見えるので、境目に線を引く
-            .overlay(alignment: .top) { Divider() }
+            // ①を信号機の高さまで伸ばす
+            .ignoresSafeArea()
             .frame(minWidth: 900, minHeight: 480)
             .navigationTitle(model.repository?.name ?? "Tendril")
-            .navigationSubtitle(subtitle)
+            .navigationSubtitle(model.windowSubtitle)
             .toolbar {
                 RemoteToolbar(model: model)
             }
@@ -128,10 +127,10 @@ struct MainView: View {
     }
 }
 
-extension MainView {
+extension AppModel {
     /// 今のブランチと、つながっているリモートのブランチ
-    private var subtitle: String {
-        guard let head = model.refs.locals.first(where: \.isHead) else { return model.worktree?.title ?? "" }
+    var windowSubtitle: String {
+        guard let head = refs.locals.first(where: \.isHead) else { return worktree?.title ?? "" }
         guard let upstream = head.upstream else { return "\(head.name) → None" }
         return "\(head.name) → " + (head.isUpstreamGone ? String(localized: "\(upstream) (deleted on remote)") : upstream)
     }

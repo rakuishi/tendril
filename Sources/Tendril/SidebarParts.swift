@@ -168,9 +168,18 @@ struct SidebarScroll<ID: Hashable, Content: View>: View {
 }
 
 extension View {
-    /// ①②の背景。③④より少し手前に見えるよう、左のペインほど濃くする
-    func paneBackground(_ pane: Int) -> some View {
-        background(Color(nsColor: pane == 0 ? .tertiarySystemFill : .quaternarySystemFill)).background(Color(nsColor: .windowBackgroundColor))
+    /// ②の背景。選ぶ場所だとわかる程度に、ごく薄くする。①は標準のサイドバーの素材に任せる
+    @ViewBuilder func paneBackground(_ pane: Int) -> some View {
+        if pane == 0 { self } else { modifier(PaneBackground()) }
+    }
+}
+
+private struct PaneBackground: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content.background(Color.primary.opacity(colorScheme == .dark ? 0.03 : 0.02))
+            .background(Color(nsColor: .windowBackgroundColor))
     }
 }
 

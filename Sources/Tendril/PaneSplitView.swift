@@ -24,6 +24,7 @@ final class PaneController: NSSplitViewController {
         splitView.dividerStyle = .thin
         splitView.identifier = NSUserInterfaceItemIdentifier(Self.autosaveName)
         splitView.autosaveName = Self.autosaveName
+        addBarBackground()
         Self.current = self
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -31,11 +32,29 @@ final class PaneController: NSSplitViewController {
     private func add(_ view: some View, minimum: CGFloat, priority: Float) {
         let host = NSHostingController(rootView: view)
         host.sizingOptions = []
-        let item = NSSplitViewItem(viewController: host)
+        // ①は標準のサイドバーにする。上まで伸ばすことと、フルスクリーンでバーが①を避けることは、macOS に任せる
+        let item = splitViewItems.isEmpty ? NSSplitViewItem(sidebarWithViewController: host) : NSSplitViewItem(viewController: host)
+        item.maximumThickness = NSSplitViewItem.unspecifiedDimension
         item.minimumThickness = minimum
         item.canCollapse = false
+        item.canCollapseFromWindowResize = false
         item.holdingPriority = NSLayoutConstraint.Priority(priority)
         addSplitViewItem(item)
+    }
+
+    /// ペインの境目の縦線がバーの中に出ないよう、②から右のバーの後ろを 1 枚で塗る
+    private func addBarBackground() {
+        let bar = PassThroughHost(rootView: BarBackground())
+        bar.sizingOptions = []
+        bar.safeAreaRegions = []
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(bar)
+        NSLayoutConstraint.activate([
+            bar.leadingAnchor.constraint(equalTo: splitViewItems[1].viewController.view.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            bar.topAnchor.constraint(equalTo: view.topAnchor),
+            bar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+        ])
     }
 
     override func viewDidLayout() {
@@ -49,6 +68,10 @@ final class PaneController: NSSplitViewController {
 
     override func viewDidAppear() {
         super.viewDidAppear()
+        // 題名を②の左端から始める標準の区切り。SwiftUI のツールバーには足す方法が無い
+        if let toolbar = view.window?.toolbar, !toolbar.items.contains(where: { $0.itemIdentifier == .sidebarTrackingSeparator }) {
+            toolbar.insertItem(withItemIdentifier: .sidebarTrackingSeparator, at: 0)
+        }
         DispatchQueue.main.async { self.focusPane(0) }
     }
 
@@ -101,6 +124,17 @@ final class PaneController: NSSplitViewController {
         focusPane(2)
         return true
     }
+}
+
+private struct BarBackground: View {
+    var body: some View {
+        Color(nsColor: .windowBackgroundColor).overlay(alignment: .bottom) { Divider() }
+    }
+}
+
+/// バーは見せるだけ。クリックやドラッグは、下のものに通す
+private final class PassThroughHost<Content: View>: NSHostingView<Content> {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 /// メニューの「すべてを選択」より先に ⌘A を受け取るための分割ビュー
