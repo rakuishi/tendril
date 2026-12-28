@@ -213,7 +213,7 @@ struct SidebarRow<Trailing: View>: View {
     let title: String
     /// 名前の下に、少し小さく添えるもの。あれば 2 行になる
     var detail: String?
-    /// 今いるブランチ。③のラベルと同じく、名前を青で塗る
+    /// 今いるブランチ。アイコンと名前を、③のラベルと同じ青で塗る
     var isCurrent = false
     var isSelected = false
     var isDisabled = false
@@ -231,22 +231,23 @@ struct SidebarRow<Trailing: View>: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 7) {
-                Image(icon: icon).font(metrics.text.weight(.medium)).foregroundStyle(style.text(.secondary))
-                    .frame(width: metrics.iconWidth)
-                VStack(alignment: .leading, spacing: 1) {
-                    if isCurrent {
-                        // 塗りの余白の分だけ左へ出して、文字の位置をほかの行とそろえる
-                        Text(verbatim: title).font(metrics.text)
-                            .foregroundStyle(Color(nsColor: style == .active ? .selectedContentBackgroundColor : Palette.headText))
-                            .padding(.horizontal, 6).frame(height: metrics.rowHeight - 8)
-                            .background(style == .active ? .white : Color(nsColor: Palette.label(.head)), in: RoundedRectangle(cornerRadius: 5))
-                            .padding(.leading, -6)
-                    } else {
-                        Text(verbatim: title).font(metrics.text).foregroundStyle(style.text(.primary))
+                HStack(spacing: 7) {
+                    Image(icon: icon).font(metrics.text.weight(.medium)).foregroundStyle(currentText ?? style.text(.secondary))
+                        .frame(width: metrics.iconWidth)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: title).font(metrics.text).foregroundStyle(currentText ?? style.text(.primary))
+                        if let detail { Text(verbatim: detail).font(metrics.detail).foregroundStyle(style.text(.secondary)) }
                     }
-                    if let detail { Text(verbatim: detail).font(metrics.detail).foregroundStyle(style.text(.secondary)) }
+                    .lineLimit(1).truncationMode(.middle)
                 }
-                .lineLimit(1).truncationMode(.middle)
+                .background {
+                    if isCurrent {
+                        // 外へはみ出して塗り、アイコンと文字の位置をほかの行とそろえる
+                        RoundedRectangle(cornerRadius: 5).fill(style == .active ? .white : Color(nsColor: Palette.label(.head)))
+                            .frame(height: metrics.rowHeight - 8)
+                            .padding(.leading, -4).padding(.trailing, -6)
+                    }
+                }
                 Spacer(minLength: 4)
                 trailing.font(metrics.detail.monospacedDigit()).foregroundStyle(style.text(.secondary))
                     .environment(\.sidebarRowIsActive, style == .active).environment(\.sidebarRowIsSelected, style != .none)
@@ -262,6 +263,11 @@ struct SidebarRow<Trailing: View>: View {
         .opacity(isDisabled ? 0.45 : 1)
         .onHover { isHovering = $0 }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// 塗りの上に載せる、アイコンと名前の色
+    private var currentText: Color? {
+        isCurrent ? Color(nsColor: style == .active ? .selectedContentBackgroundColor : Palette.headText) : nil
     }
 
     private var style: SelectionStyle {
