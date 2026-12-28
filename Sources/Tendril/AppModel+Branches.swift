@@ -237,7 +237,7 @@ extension AppModel {
 
     /// 作ったあとも今の場所に残る。すぐに ⌘Z で戻せるようにするため
     private func createWorktree(named name: String, _ work: @escaping (GitClient, String, String) async throws -> UndoEntry) {
-        show(toast: String(localized: "Creating a Worktree…"))
+        show(toast: String(localized: "Creating a Worktree…"), .progress)
         enqueue(String(localized: "Couldn’t create the Worktree")) { [self] client, path in
             guard let target = newWorktreePath(for: name), worktreePath == path else { return }
             record(try await work(client, target, path), at: path)
@@ -291,7 +291,7 @@ extension AppModel {
         // 消す場所を開いたままにしない。別のリポジトリを見ていたときも、⌘Z がこの削除に効くように移る
         select(worktree: host)
         guard worktreePath == host else { return }
-        show(toast: String(localized: "Deleting the Worktree…"))
+        show(toast: String(localized: "Deleting the Worktree…"), .progress)
         enqueue(String(localized: "Couldn’t delete the Worktree")) { [self] client, path in
             let entry: UndoEntry?
             do { entry = try await client.deleteWorktree(tree, force: force, branch: branch, in: path) } catch {
@@ -303,8 +303,8 @@ extension AppModel {
             undoHistories[tree.path] = nil
             amendMessages[tree.path] = nil
             await reloadRepository(at: path)
-            show(toast: branch != nil && entry?.deletesBranch == false ? String(localized: "Deleted the Worktree, but not the branch")
-                : String(localized: "Deleted “\(tree.title)”"))
+            if branch != nil, entry?.deletesBranch == false { show(toast: String(localized: "Deleted the Worktree, but not the branch"), .warning) }
+            else { show(toast: String(localized: "Deleted “\(tree.title)”")) }
         }
     }
 

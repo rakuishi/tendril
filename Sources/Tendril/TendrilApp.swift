@@ -123,14 +123,7 @@ struct MainView: View {
             } message: { Text("Saves all changes, including new files, and goes back to the last commit.") }
             .sheet(item: Bindable(model).newBranch) { NewBranchSheet(request: $0) }
             .onChange(of: model.isNamingStash) { if model.isNamingStash { stashName = "" } }
-            .overlay(alignment: .bottom) {
-                if let toast = model.toast {
-                    Text(toast).font(.callout).padding(.horizontal, 14).padding(.vertical, 8)
-                        .background(.regularMaterial, in: Capsule())
-                        .overlay { Capsule().strokeBorder(.separator) }
-                        .padding(.bottom, 20).allowsHitTesting(false).transition(.opacity)
-                }
-            }
+            .overlay(alignment: .top) { if let toast = model.toast { ToastView(toast: toast).padding(.top, 10) } }
             .animation(.easeOut(duration: 0.2), value: model.toast)
     }
 }

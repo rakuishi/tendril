@@ -117,7 +117,7 @@ final class AppModel {
     @ObservationIgnored var dragged: DragItem?
     /// 次に読み直したときに、②で選ぶブランチ
     @ObservationIgnored var branchToReveal: String?
-    var toast: String?
+    var toast: Toast?
     /// 実行中の、リモートとのやりとり（AppModel+Remote.swift）
     var remoteAction: RemoteAction?
     @ObservationIgnored var remoteTask: Task<Void, Never>?

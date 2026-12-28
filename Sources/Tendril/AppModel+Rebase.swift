@@ -54,7 +54,7 @@ extension AppModel {
             case .cherryPick, .revert: String(localized: "Finished the \(kind.name)")
             default: String(localized: "Already up to date")
             }
-            show(toast: text)
+            show(toast: text, .note)
         case .finished(let entry):
             record(entry, at: path)
             endAmending(at: path)
@@ -72,7 +72,7 @@ extension AppModel {
     /// 次にすることは、②の上のバナーに出る
     func reportStopped(_ kind: OperationState.Kind, note: String = "", at path: String) {
         showConflicts(at: path)
-        show(toast: String(localized: "The \(kind.name) stopped because of conflicts") + note)
+        show(toast: String(localized: "The \(kind.name) stopped because of conflicts") + note, .warning)
     }
 
     /// 退避した未コミットの変更が、戻すときに競合した

@@ -25,7 +25,7 @@ extension AppModel {
                 try Task.checkCancellation()
                 try await work(client, path)
             } catch is CancellationError {
-                show(toast: String(localized: "Stopped"))
+                show(toast: String(localized: "Stopped"), .note)
             } catch {
                 reportFailure(failure, error)
             }
@@ -66,7 +66,7 @@ extension AppModel {
                     button: "Force Push",
                     alternative: (String(localized: "Pull Anyway"), { [self] in if worktreePath == path { pull(evenIfRewritten: true) } })
                 ) { [self] in if worktreePath == path { push(to: target, force: true) } }
-            case .upToDate: show(toast: String(localized: "Already up to date"))
+            case .upToDate: show(toast: String(localized: "Already up to date"), .note)
             case .updated: show(toast: String(localized: "Pulled"))
             case .changesConflicted:
                 reportConflictedChanges(String(localized: "The pull finished. Fix the conflicted files.\nYour original changes are also in the stash “autostash”."), at: path)
@@ -114,7 +114,7 @@ extension AppModel {
                 try Task.checkCancellation()
             }
             switch try await client.push(target, force: force, in: path) {
-            case .upToDate: show(toast: String(localized: "Already up to date"))
+            case .upToDate: show(toast: String(localized: "Already up to date"), .note)
             case .pushed: show(toast: String(localized: "Pushed to “\(target.name)”"))
             case .forced(let entry):
                 record(entry, at: path)

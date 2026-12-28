@@ -277,7 +277,7 @@ extension AppModel {
     private func applyUndo(_ direction: UndoDirection, confirmed: UndoEntry.ID? = nil) {
         enqueue(Self.failure(direction)) { [self] client, path in
             guard let entry = undoHistories[path]?.next(direction) else {
-                return show(toast: direction == .undo ? String(localized: "Nothing to undo") : String(localized: "Nothing to redo"))
+                return show(toast: direction == .undo ? String(localized: "Nothing to undo") : String(localized: "Nothing to redo"), .note)
             }
             if let confirmed, confirmed != entry.id { return }
             if let branch = entry.pushedBranch { return confirmPushUndo(entry, direction, branch: branch, at: path) }
@@ -310,12 +310,13 @@ extension AppModel {
         }
     }
 
-    func show(toast text: String) {
-        toast = text
+    func show(toast text: String, _ kind: Toast.Kind = .done) {
+        let toast = Toast(text: text, kind: kind)
+        self.toast = toast
         toastTask?.cancel()
         toastTask = Task {
-            try? await Task.sleep(for: .seconds(2.5))
-            if !Task.isCancelled { toast = nil }
+            try? await Task.sleep(for: toast.duration)
+            if !Task.isCancelled { self.toast = nil }
         }
     }
 }
