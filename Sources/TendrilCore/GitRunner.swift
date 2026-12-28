@@ -101,6 +101,9 @@ private final class GitJob: @unchecked Sendable {
         process.standardOutput = out
         process.standardError = err
 
+        // waitUntilExit は、いくつか同時に動かすと、終わったことに 60 ミリ秒ほど遅れて気づく。知らせてもらうほうが速い
+        let exited = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in exited.signal() }
         try lock.withLock {
             if cancelled { throw CancellationError() }
             try process.run()
@@ -115,7 +118,7 @@ private final class GitJob: @unchecked Sendable {
         }
         let output = out.fileHandleForReading.readDataToEndOfFile()
         group.wait()
-        process.waitUntilExit()
+        exited.wait()
 
         let wasCancelled = lock.withLock { () -> Bool in
             self.process = nil
