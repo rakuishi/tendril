@@ -59,9 +59,7 @@ struct CommitTable: NSViewRepresentable {
             coordinator.isLoaded = true
             table.reloadData()
         } else if old.avatarVersion != avatarVersion {
-            table.enumerateAvailableRowViews { row, _ in
-                (row.view(atColumn: 0) as? CommitCell)?.needsDisplay = true
-            }
+            coordinator.redraw()
         }
         let row = commits.firstIndex { $0.sha == selection }
         var rows = row.map { IndexSet(integer: $0) } ?? []
@@ -84,7 +82,24 @@ struct CommitTable: NSViewRepresentable {
         var isLoaded = false
         /// 選んでいるコミット。行の番号は読み直すと変わるので、SHA で覚える
         var selected: Set<String> = []
-        init(_ parent: CommitTable) { self.parent = parent }
+        init(_ parent: CommitTable) {
+            self.parent = parent
+            super.init()
+            // 「5 分前」などの表示を進める
+            Task { [weak self] in
+                while true {
+                    try? await Task.sleep(for: .seconds(60))
+                    guard let self else { return }
+                    self.redraw()
+                }
+            }
+        }
+
+        func redraw() {
+            table?.enumerateAvailableRowViews { row, _ in
+                (row.view(atColumn: 0) as? CommitCell)?.needsDisplay = true
+            }
+        }
 
         func numberOfRows(in tableView: NSTableView) -> Int { parent.commits.count }
 
@@ -197,7 +212,27 @@ final class CommitCell: NSTableCellView {
     private var isRemoteOnly = false
     private var isUnpushed = false
 
-    private static let dateWidth = ceil((dateFormatter.string(from: .now) as NSString).size(withAttributes: [.font: NSFont.digits(.callout)]).width) + 1
+    /// 「5 分前」「昨日」など。アプリの表示の言語に合わせる
+    private static let relativeFormatter: RelativeDateTimeFormatter = {
+        let f = RelativeDateTimeFormatter()
+        f.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "ja")
+        f.unitsStyle = .short
+        f.dateTimeStyle = .named
+        return f
+    }()
+    private static func text(of date: ListedDate) -> String {
+        switch date {
+        case .absolute(let text): return text
+        case .relative(let value, let unit):
+            var components = DateComponents()
+            components.setValue(value, for: unit)
+            return relativeFormatter.localizedString(from: components)
+        }
+    }
+    /// 一番長い日時の幅。日時と SHA を出せる広さがあるかを決めるのに使う
+    private static let dateWidth = [.absolute("2000/00/00"), .relative(-54, .minute), .relative(-20, .hour), .relative(-1, .day)].map {
+        ceil((text(of: $0) as NSString).size(withAttributes: [.font: NSFont.digits(.callout)]).width) + 1
+    }.max()!
 
     override var isFlipped: Bool { true }
     override var backgroundStyle: NSView.BackgroundStyle { didSet { needsDisplay = true } }
@@ -241,16 +276,8 @@ final class CommitCell: NSTableCellView {
         }
         drawGraph(selected: selected)
         let right = bounds.width - 10 - Self.inset
-        let sha = NSAttributedString(string: commit.shortSHA, attributes: [.font: NSFont.code(.callout), .foregroundColor: secondary])
-        let shaX = right - sha.size().width
         // 線は手元のブランチのものも通るので薄くしない。選択中は読みやすさを優先する
         if isRemoteOnly, !selected { NSGraphicsContext.current?.cgContext.setAlpha(0.45) }
-        // 件名の右端。矢印があれば、その手前まで。push していないものは目立たせ、pull していないものは SHA と同じ色にする
-        var subjectEnd = shaX - 10
-        if isRemoteOnly || isUnpushed {
-            subjectEnd = drawArrow(isRemoteOnly ? "arrowshape.down.fill" : "arrowshape.up.fill", endingAt: shaX - 6,
-                                   color: isRemoteOnly ? secondary : primary) - 8
-        }
         var x = contentX(graph.width)
         let line2 = 27 + Self.inset
 
@@ -259,18 +286,29 @@ final class CommitCell: NSTableCellView {
         AvatarStore.shared.draw(commit, in: NSRect(x: x, y: ((bounds.height - avatar) / 2).rounded(), width: avatar, height: avatar))
         x += avatar + 8
 
-        // 1 行目：件名と、右端に短い SHA。push・pull していないものは、SHA の前に矢印
-        sha.draw(at: NSPoint(x: shaX, y: 7 + Self.inset))
+        // 1 行目：件名。push・pull していないものは、右端に矢印。push していないものは目立たせる
+        var subjectEnd = right
+        if isRemoteOnly || isUnpushed {
+            subjectEnd = drawArrow(isRemoteOnly ? "arrowshape.down.fill" : "arrowshape.up.fill", endingAt: right,
+                                   color: isRemoteOnly ? secondary : primary) - 8
+        }
         draw(commit.subject, in: NSRect(x: x, y: 6 + Self.inset, width: subjectEnd - x, height: 18),
-             font: .style(.body), color: primary)
+             font: .style(.body, weight: .medium), color: primary)
 
-        // 2 行目：左にラベル、右に日時。作者はアバターで示し、名前はツールチップと④に出す
+        // 2 行目：左にラベル、右に日時と短い SHA。作者はアバターで示し、名前と正確な日時はツールチップと④に出す
         var end = right
         // 日時を出すかどうかは幅だけで決め、全部の行で同じにする
         if right - Self.dateWidth - avatar - 8 > 130 {
-            let date = NSAttributedString(string: Self.dateFormatter.string(from: commit.date),
+            let date = NSAttributedString(string: Self.text(of: ListedDate(commit.date)),
                                           attributes: [.font: NSFont.digits(.callout), .foregroundColor: secondary])
-            end -= Self.dateWidth
+            let sha = NSAttributedString(string: commit.shortSHA, attributes: [.font: NSFont.code(.callout), .foregroundColor: secondary])
+            let dateWidth = ceil(date.size().width), shaWidth = ceil(sha.size().width) + 10
+            // ラベルが入りきらない行では、SHA を省く
+            if right - shaWidth - dateWidth - 8 - x > labels.reduce(0, { $0 + min(Self.width(of: $1), 160) + 8 }) {
+                sha.draw(at: NSPoint(x: right - shaWidth + 10, y: line2))
+                end -= shaWidth
+            }
+            end -= dateWidth
             date.draw(at: NSPoint(x: end, y: line2))
         }
         for label in labels {
@@ -295,11 +333,17 @@ final class CommitCell: NSTableCellView {
         (text as NSString).draw(in: rect, withAttributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
     }
 
+    private static func font(of label: RefLabel) -> NSFont { .style(.subheadline, weight: label.kind == .head ? .bold : .medium) }
+    private static func textWidth(of label: RefLabel) -> CGFloat {
+        ceil((label.name as NSString).size(withAttributes: [.font: font(of: label)]).width) + 2
+    }
+    /// 省略しないときのラベルの幅
+    private static func width(of label: RefLabel) -> CGFloat { textWidth(of: label) + (label.kind == .head ? 8 : 13) }
+
     /// HEAD は塗りつぶし、ほかは色の点と文字だけにする
     private func draw(label: RefLabel, x: CGFloat, y: CGFloat, limit: CGFloat, selected: Bool) -> CGFloat {
         let isHead = label.kind == .head
-        let font = NSFont.style(.subheadline, weight: isHead ? .bold : .medium)
-        let text = ceil((label.name as NSString).size(withAttributes: [.font: font]).width) + 2
+        let font = Self.font(of: label), text = Self.textWidth(of: label)
         // 強調色の行の上では、塗りと点を白にする
         (selected ? .white : Palette.label(label.kind)).setFill()
         if isHead {

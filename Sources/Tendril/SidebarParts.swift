@@ -114,7 +114,7 @@ struct SidebarScroll<ID: Hashable, Content: View>: View {
         }
         .environment(\.sidebarFocused, isFocused)
         .environment(\.sidebarCursor, isFocused ? cursor : nil)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .paneBackground(pane)
         .simultaneousGesture(TapGesture().onEnded {
             PaneController.current?.focusPane(pane)
             cursor = nil
@@ -157,6 +157,13 @@ struct SidebarScroll<ID: Hashable, Content: View>: View {
         case .none: break
         }
         return true
+    }
+}
+
+extension View {
+    /// ①②の背景。③④より少し手前に見えるよう、左のペインほど濃くする
+    func paneBackground(_ pane: Int) -> some View {
+        background(Color(nsColor: pane == 0 ? .tertiarySystemFill : .quaternarySystemFill)).background(Color(nsColor: .windowBackgroundColor))
     }
 }
 
@@ -320,12 +327,21 @@ struct AheadBehind: View {
     let ahead: Int, behind: Int
     var body: some View {
         if ahead > 0 || behind > 0 {
-            HStack(spacing: 3) {
-                if ahead > 0 { Text(verbatim: "↑\(ahead)") }
-                if behind > 0 { Text(verbatim: "↓\(behind)") }
+            HStack(spacing: 5) {
+                if ahead > 0 { count(ahead, "arrowshape.up.fill", label: "↑\(ahead)") }
+                if behind > 0 { count(behind, "arrowshape.down.fill", label: "↓\(behind)") }
             }
             .fixedSize()
         }
+    }
+
+    /// Push / Pull ボタンや③と同じ矢印
+    private func count(_ value: Int, _ icon: String, label: String) -> some View {
+        HStack(spacing: 2) {
+            Image(systemName: icon).imageScale(.small)
+            Text(verbatim: "\(value)")
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: label))
     }
 }
 

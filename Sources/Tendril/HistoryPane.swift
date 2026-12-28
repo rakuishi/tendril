@@ -138,11 +138,17 @@ struct FileRow: View {
         }
     }
 
+    /// 中にある別の Git リポジトリは、末尾の / を残してフォルダだとわかるようにする
+    private var name: String { (file.path as NSString).lastPathComponent + (file.path.hasSuffix("/") ? "/" : "") }
+    private var folder: String { (file.path as NSString).deletingLastPathComponent }
+
     var body: some View {
         HStack(spacing: 6) {
             Text(mark.0).font(markFont.monospaced().bold()).foregroundStyle(Color(nsColor: mark.1)).frame(width: 14)
                 .accessibilityLabel(mark.2)
-            Text(file.path).lineLimit(1).truncationMode(.middle)
+            // 見分けたいのはファイル名なので先に出し、フォルダは薄く添える。狭いときはフォルダから省く
+            Text(verbatim: name).fontWeight(.medium).lineLimit(1).truncationMode(.middle).layoutPriority(1)
+            if !folder.isEmpty { Text(verbatim: folder).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
         }
         .help(file.oldPath.map { "\($0) → \(file.path)" } ?? file.path)
     }

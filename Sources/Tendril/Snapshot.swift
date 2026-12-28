@@ -3,6 +3,7 @@ import AppKit
 
 /// 開発時の動作確認用。TENDRIL_SNAPSHOT_DIR を指定して起動すると、主な画面を PNG に書き出して終了する。
 /// TENDRIL_SNAPSHOT_WORKTREE で対象の作業場所（パス）を選べる。
+/// TENDRIL_SNAPSHOT_APPEARANCE に light か dark を渡すと、外観を固定する。
 @MainActor
 enum Snapshot {
     static var isRunning: Bool { ProcessInfo.processInfo.environment["TENDRIL_SNAPSHOT_DIR"] != nil }
@@ -11,6 +12,7 @@ enum Snapshot {
         let env = ProcessInfo.processInfo.environment
         guard let dir = env["TENDRIL_SNAPSHOT_DIR"] else { return }
         let model = AppModel.shared
+        if let name = env["TENDRIL_SNAPSHOT_APPEARANCE"] { NSApp.appearance = NSAppearance(named: name == "light" ? .aqua : .darkAqua) }
         Task {
             func wait() async { try? await Task.sleep(for: .seconds(1.5)) }
             await wait(); await wait()

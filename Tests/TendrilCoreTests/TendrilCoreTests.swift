@@ -269,6 +269,28 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
 }
 
 @Suite struct LayoutTests {
+    @Test func listedDates() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int) -> Date {
+            calendar.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min))!
+        }
+        let now = date(2026, 12, 28, 15, 0)
+        func listed(_ d: Date, _ base: Date? = nil) -> ListedDate { ListedDate(d, now: base ?? now, calendar: calendar) }
+        #expect(listed(now - 59) == .relative(0, .second))
+        #expect(listed(now - 60) == .relative(-1, .minute) && listed(now - 54 * 60) == .relative(-54, .minute))
+        #expect(listed(now - 55 * 60) == .relative(-1, .hour) && listed(now - 115 * 60) == .relative(-2, .hour))
+        // 日付が変わっていても、21 時間たつまでは時間で出す。そのあとは暦の日で数える
+        #expect(listed(date(2026, 12, 27, 23, 0)) == .relative(-16, .hour))
+        #expect(listed(date(2026, 12, 27, 9, 0)) == .relative(-1, .day) && listed(date(2026, 12, 26, 23, 0)) == .relative(-2, .day))
+        #expect(listed(date(2026, 12, 28, 0, 5), date(2026, 12, 28, 23, 0)) == .relative(-23, .hour))
+        #expect(listed(date(2026, 12, 23, 9, 0)) == .relative(-5, .day) && listed(date(2026, 12, 22, 9, 0)) == .relative(-1, .weekOfMonth))
+        #expect(listed(date(2026, 11, 28, 9, 0)) == .relative(-4, .weekOfMonth) && listed(date(2026, 11, 27, 9, 0)) == .absolute("11/27"))
+        #expect(listed(date(2025, 12, 28, 9, 0)) == .absolute("2025/12/28"))
+        // 時計がずれていて、先の時刻になっているもの
+        #expect(listed(now + 5 * 60) == .relative(5, .minute))
+    }
+
     @Test func graphOfMerge() {
         let rows = CommitGraph.layout([
             Commit(sha: "m", parents: ["a", "b"]), Commit(sha: "a", parents: ["r"]),

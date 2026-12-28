@@ -51,7 +51,7 @@ struct AccountFooter: View {
             }
             .padding(.horizontal, 16).frame(height: 36)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .paneBackground(0)
         .contentShape(Rectangle())
         .help(help)
         .accessibilityElement(children: .ignore)

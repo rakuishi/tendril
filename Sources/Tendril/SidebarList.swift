@@ -57,7 +57,7 @@ struct SidebarList: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let rebase = model.status.rebase { RebaseBanner(rebase: rebase, model: model) }
+            if let rebase = model.status.rebase { RebaseBanner(rebase: rebase, model: model).paneBackground(1) }
             list
         }
     }

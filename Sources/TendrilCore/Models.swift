@@ -249,3 +249,30 @@ public struct FileDiffEntry: Equatable, Sendable {
         self.diff = diff
     }
 }
+
+/// 一覧に出す日時。GitHub の relative-time-element と同じく、30 日以内は 1 つの単位の相対時間、それより前は日付にする
+public enum ListedDate: Equatable, Sendable {
+    /// 過去は負の数。秒は 0（今）だけ
+    case relative(Int, Calendar.Component)
+    /// 今年なら月日、それより前は年月日
+    case absolute(String)
+
+    public init(_ date: Date, now: Date = .now, calendar: Calendar = .current) {
+        let seconds = now.timeIntervalSince(date), sign = seconds < 0 ? 1 : -1
+        let elapsed = Int(abs(seconds)), minutes = elapsed / 60
+        // 「昨日」は 24 時間前ではなく、暦の日で数える
+        let days = abs(calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0)
+        // 次の単位に近いものは切り上げる（55 分から 1 時間、6 日から 1 週間）
+        let hours = minutes / 60 + (minutes % 60 >= 55 ? 1 : 0)
+        if minutes == 0 { self = .relative(0, .second) }
+        else if hours == 0 { self = .relative(sign * minutes, .minute) }
+        else if hours < 21 || days == 0 { self = .relative(sign * hours, .hour) }
+        else if days < 6 { self = .relative(sign * days, .day) }
+        else if days <= 30 { self = .relative(sign * Int((Double(days) / 7).rounded()), .weekOfMonth) }
+        else {
+            let c = calendar.dateComponents([.year, .month, .day], from: date)
+            let day = "\(c.month ?? 0)/\(c.day ?? 0)"
+            self = .absolute(c.year == calendar.component(.year, from: now) ? day : "\(c.year ?? 0)/" + day)
+        }
+    }
+}
