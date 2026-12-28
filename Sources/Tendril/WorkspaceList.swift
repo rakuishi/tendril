@@ -34,6 +34,7 @@ struct WorkspaceList: View {
         let icon: Icon = tree.isMain ? (showsPin ? .folderFill : .folder) : (showsPin ? .worktreeFill : .worktree)
         return SidebarRow(icon: icon, iconColor: showsPin ? .accentColor : .secondary, title: isChild ? tree.title : repo.name,
                           detail: isChild ? nil : tree.title,
+                          help: [tree.isMissing ? String(localized: "Folder not found: \(tree.path)") : tree.path],
                           isSelected: tree.path == model.selectedWorktreePath, isDisabled: tree.isMissing, indent: isChild ? 1 : 0,
                           action: { model.select(worktree: tree.path) }) {
             if let status {
@@ -47,7 +48,6 @@ struct WorkspaceList: View {
         .accessibilityValue(showsPin ? Text("Kept at top") : Text(verbatim: ""))
         .accessibilityHint(isChild ? Text(verbatim: "Worktree: \(repo.name)") : Text(verbatim: ""))
         .dropTarget(model: model, isEnabled: model.canDrop(on: repo), accepts: \.canStartBranch, tip: { model.tipOnWorkspace($0) }) { model.dropOnWorkspace($0) }
-        .help(tree.isMissing ? String(localized: "Folder not found: \(tree.path)") : "\(repo.name) / \(tree.title)\n\(tree.path)")
         .contextMenu {
             OpenMenu(path: tree.path, webURL: repo.webURL, model: model)
             Button(isPinned ? "Remove from Top" : "Keep at Top") { model.togglePin(repo) }

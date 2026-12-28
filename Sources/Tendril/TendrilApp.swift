@@ -120,7 +120,7 @@ extension AppModel {
 
     var headTitle: (branch: String, upstream: String) {
         guard let head = refs.locals.first(where: \.isHead) else { return (worktree?.title ?? "", "") }
-        guard let upstream = head.upstream else { return (head.name, " → None") }
+        guard let upstream = head.upstream else { return (head.name, " → " + String(localized: "No upstream")) }
         return (head.name, " → " + (head.isUpstreamGone ? String(localized: "\(upstream) (deleted on remote)") : upstream))
     }
 }
@@ -173,18 +173,20 @@ private struct TitleItem: ToolbarContent {
 
 private struct TitleLabel: View {
     let model: AppModel
+    @State private var isNameCut = false
+    @State private var isHeadCut = false
 
     var body: some View {
         let name = model.repository?.name ?? "Tendril", head = model.headTitle
         HStack(spacing: 12) {
-            Text(verbatim: name).fontWeight(.semibold).layoutPriority(1)
+            Text(verbatim: name).fontWeight(.semibold).reportsCut($isNameCut).layoutPriority(1)
             // 狭いときは、上流のほうから省く
-            Text(AttributedString(head.branch) + AttributedString(head.upstream, attributes: AttributeContainer().foregroundColor(.secondary)))
+            Text(AttributedString(head.branch) + AttributedString(head.upstream, attributes: AttributeContainer().foregroundColor(.secondary))).reportsCut($isHeadCut)
         }
-        .font(.title3).lineLimit(1).truncationMode(.tail)
+        .font(.title3).truncationMode(.tail)
         .padding(.leading, 12)
         .modifier(WidthLimit(width: BarSpace.shared.titleWidth))
-        .help(name + "\n" + model.windowSubtitle)
+        .help(isNameCut || isHeadCut ? name + "\n" + model.windowSubtitle : "")
         .accessibilityElement(children: .combine)
     }
 }

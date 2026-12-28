@@ -254,7 +254,6 @@ final class CommitCell: NSTableCellView {
         self.isUnpushed = isUnpushed
         let note = isRemoteOnly ? String(localized: "Only on the remote") : isUnpushed ? String(localized: "Not pushed yet") : nil
         let date = Self.dateFormatter.string(from: commit.date)
-        toolTip = [commit.subject, commit.sha, "\(commit.author)　\(date)", note].compactMap { $0 }.joined(separator: "\n")
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
         setAccessibilityValue([commit.subject, commit.author, date, note].compactMap { $0 }.joined(separator: ", "))
@@ -301,7 +300,7 @@ final class CommitCell: NSTableCellView {
         draw(commit.subject, in: NSRect(x: x, y: 6 + Self.inset, width: subjectEnd - x, height: 18),
              font: .style(.body, weight: .medium), color: primary)
 
-        // 2 行目：左にラベル、右に日時と短い SHA。作者はアバターで示し、名前と正確な日時はツールチップと④に出す
+        // 2 行目：左にラベル、右に日時と短い SHA。作者はアバターで示し、名前と正確な日時は④に出す
         var end = right
         // 日時を出すかどうかは幅だけで決め、全部の行で同じにする
         if right - Self.dateWidth - avatar - 8 > 130 {

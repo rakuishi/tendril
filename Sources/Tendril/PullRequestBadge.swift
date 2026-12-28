@@ -76,7 +76,7 @@ struct PullRequestBadge: View {
             .pointerStyle(.link)
             .help(help)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(help)
+            .accessibilityLabel(([title, state.name, checks] + details).compactMap { $0 }.joined(separator: "\n"))
             .accessibilityAddTraits(.isLink)
     }
 
@@ -104,20 +104,27 @@ struct PullRequestBadge: View {
         }
     }
 
-    private var help: String {
+    private var title: String { "#\(pullRequest.number) \(pullRequest.title)" }
+
+    /// 状態と CI の結果は印で見えているので、説明には書かない
+    private var help: String { ([title] + details).compactMap { $0 }.joined(separator: "\n") }
+
+    private var details: [String?] {
         let review: String? = switch pullRequest.review {
         case .approved: String(localized: "Approved")
         case .changesRequested: String(localized: "Changes requested")
         case .required: String(localized: "Waiting for review")
         case nil: nil
         }
-        let checks: String? = switch pullRequest.checks {
+        return [review, pullRequest.hasConflicts ? String(localized: "Conflicts with “\(pullRequest.base)”") : nil]
+    }
+
+    private var checks: String? {
+        switch pullRequest.checks {
         case .passed: String(localized: "Checks passed")
         case .failed: String(localized: "Checks failed")
         case .running: String(localized: "Checks running")
         case nil: nil
         }
-        return ["#\(pullRequest.number) \(pullRequest.title)", state.name, review, checks,
-                pullRequest.hasConflicts ? String(localized: "Conflicts with “\(pullRequest.base)”") : nil].compactMap { $0 }.joined(separator: "\n")
     }
 }

@@ -224,6 +224,10 @@ struct SidebarRow<Trailing: View>: View {
     let title: String
     /// 名前の下に、少し小さく添えるもの。あれば 2 行になる
     var detail: String?
+    /// フォルダの中のブランチなど、出している名前が一部だけのときの全体。名前が省かれたら、説明に出す
+    var fullTitle: String?
+    /// マウスを重ねたときの説明。画面でわかることは書かない
+    var help: [String] = []
     /// 今いるブランチ。アイコンと名前を、③のラベルと同じ青で塗る
     var isCurrent = false
     var isSelected = false
@@ -234,6 +238,8 @@ struct SidebarRow<Trailing: View>: View {
     let action: () -> Void
     @ViewBuilder var trailing: Trailing
     @State private var isHovering = false
+    @State private var isTitleCut = false
+    @State private var isDetailCut = false
     @Environment(\.sidebarFocused) private var isFocused
     @Environment(\.sidebarCursor) private var cursor
     @Environment(\.sidebarRowSize) private var rowSize
@@ -246,10 +252,10 @@ struct SidebarRow<Trailing: View>: View {
                     Image(icon: icon).font(metrics.text.weight(.medium)).foregroundStyle(currentText ?? style.text(iconColor))
                         .frame(width: metrics.iconWidth)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: title).font(metrics.text).foregroundStyle(currentText ?? style.text(.primary))
-                        if let detail { Text(verbatim: detail).font(metrics.detail).foregroundStyle(style.text(.secondary)) }
+                        Text(verbatim: title).font(metrics.text).foregroundStyle(currentText ?? style.text(.primary)).reportsCut($isTitleCut)
+                        if let detail { Text(verbatim: detail).font(metrics.detail).foregroundStyle(style.text(.secondary)).reportsCut($isDetailCut) }
                     }
-                    .lineLimit(1).truncationMode(.middle)
+                    .truncationMode(.middle)
                 }
                 .background {
                     if isCurrent {
@@ -273,6 +279,7 @@ struct SidebarRow<Trailing: View>: View {
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.45 : 1)
         .onHover { isHovering = $0 }
+        .help(((isTitleCut ? [fullTitle ?? title] : []) + (isDetailCut ? [detail ?? ""] : []) + help).joined(separator: "\n"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

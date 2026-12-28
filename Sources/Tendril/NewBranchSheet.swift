@@ -50,7 +50,7 @@ struct NewBranchSheet: View {
                 TextField("Branch name", text: $name).textFieldStyle(.roundedBorder).focused($isFocused).autocorrectionDisabled()
                 // 出たり消えたりしても、シートの大きさが変わらないようにする
                 Text(verbatim: note?.text ?? " ").font(.subheadline).foregroundStyle(note?.isProblem == true ? Color(nsColor: Palette.removed) : .secondary)
-                    .lineLimit(1).truncationMode(.middle).help(note?.text ?? "")
+                    .helpWhenCut(note?.text ?? "").truncationMode(.middle)
             }
             HStack {
                 Spacer()

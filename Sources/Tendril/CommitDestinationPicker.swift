@@ -57,7 +57,7 @@ struct CommitDestinationPicker: NSViewRepresentable {
             button.menu?.items = rows.map { row in
                 guard row.destination != nil else { return .separator() }
                 let item = NSMenuItem(title: row.title.count > 60 ? row.title.prefix(59) + "…" : row.title, action: nil, keyEquivalent: "")
-                item.toolTip = row.commit?.subject
+                item.toolTip = row.title.count > 60 ? row.commit?.subject : nil
                 if let commit = row.commit { item.badge = NSMenuItemBadge(string: (unpushed.contains(commit.sha) ? "↑ " : "") + commit.shortSHA) }
                 return item
             }

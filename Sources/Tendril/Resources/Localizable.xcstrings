@@ -81,16 +81,6 @@
         }
       }
     },
-    "%lld ahead, %lld behind" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld Commit 進み、%2$lld Commit 遅れ"
-          }
-        }
-      }
-    },
     "%lld files changed" : {
       "localizations" : {
         "en" : {
@@ -386,6 +376,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Branch 名"
+          }
+        }
+      }
+    },
+    "Brings in remote commits and places yours on top (rebase)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote の Commit を取り込み、自分の Commit をその上に載せ直す（Rebase）"
           }
         }
       }
@@ -1598,6 +1598,16 @@
         }
       }
     },
+    "Hold ⌥ to force push" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌥ を押しながらで Force Push"
+          }
+        }
+      }
+    },
     "In sync with remote" : {
       "localizations" : {
         "ja" : {
@@ -2048,16 +2058,6 @@
         }
       }
     },
-    "Pull: bring in remote commits and place yours on top (rebase)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pull：Remote の Commit を取り込み、自分の Commit をその上に載せ直す（Rebase）"
-          }
-        }
-      }
-    },
     "Pulled" : {
       "localizations" : {
         "ja" : {
@@ -2084,16 +2084,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "'%@' に Push しますか？"
-          }
-        }
-      }
-    },
-    "Push. Hold ⌥ to force push" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Push（⌥ を押しながらで Force Push）"
           }
         }
       }
@@ -3173,6 +3163,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "'%2$@' に %1$lld 件を Cherry-pick"
+          }
+        }
+      }
+    },
+    "No upstream" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream なし"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "なし"
           }
         }
       }

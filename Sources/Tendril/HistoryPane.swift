@@ -127,6 +127,8 @@ private struct StageCheckbox: View {
 struct FileRow: View {
     let file: FileChange
     var markFont = Font.subheadline
+    @State private var isNameCut = false
+    @State private var isFolderCut = false
 
     private var mark: (String, NSColor, String) {
         switch file.kind {
@@ -150,9 +152,9 @@ struct FileRow: View {
             Text(mark.0).font(markFont.monospaced().bold()).foregroundStyle(Color(nsColor: mark.1)).frame(width: 14)
                 .accessibilityLabel(mark.2)
             // 見分けたいのはファイル名なので先に出し、フォルダは薄く添える。狭いときはフォルダから省く
-            Text(verbatim: name).fontWeight(.medium).lineLimit(1).truncationMode(.middle).layoutPriority(1)
-            if !folder.isEmpty { Text(verbatim: folder).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
+            Text(verbatim: name).fontWeight(.medium).reportsCut($isNameCut).truncationMode(.middle).layoutPriority(1)
+            if !folder.isEmpty { Text(verbatim: folder).foregroundStyle(.secondary).reportsCut($isFolderCut).truncationMode(.middle) }
         }
-        .help(file.oldPath.map { "\($0) → \(file.path)" } ?? file.path)
+        .help(file.oldPath.map { "\($0) → \(file.path)" } ?? (isNameCut || isFolderCut ? file.path : ""))
     }
 }

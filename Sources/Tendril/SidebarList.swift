@@ -90,7 +90,6 @@ struct SidebarList: View {
                     if isOpen("stashes") {
                         ForEach(model.stashes) { stash in
                             row(.stash(stash.sha), icon: .stash, title: stash.message) {}
-                                .help(Text(verbatim: "stash@{\(stash.index)}: \(stash.message)"))
                                 .contextMenu {
                                     Button("Apply") { model.applyStash(stash) }
                                     Divider()
@@ -104,8 +103,8 @@ struct SidebarList: View {
                     .padding(.top, 8)
                 if isOpen("branches") {
                     if let detachedHead {
-                        row(.ref("HEAD"), icon: .commit, title: String(detachedHead.prefix(7)), isCurrent: true) {}
-                            .help("A commit is checked out directly, not a branch (detached HEAD)")
+                        row(.ref("HEAD"), icon: .commit, title: String(detachedHead.prefix(7)), isCurrent: true,
+                            help: [String(localized: "A commit is checked out directly, not a branch (detached HEAD)")]) {}
                     }
                     groupRows(localGroups, section: "branches") { branchRow($0, indent: $1) }
                 }
@@ -172,23 +171,22 @@ struct SidebarList: View {
         }
     }
 
-    private func row(_ item: SidebarItem, icon: Icon, title: String, indent: Int = 0, isCurrent: Bool = false,
+    private func row(_ item: SidebarItem, icon: Icon, title: String, fullTitle: String? = nil, indent: Int = 0, isCurrent: Bool = false, help: [String] = [],
                      @ViewBuilder trailing: () -> some View) -> some View {
-        SidebarRow(icon: icon, title: title, isCurrent: isCurrent, isSelected: model.sidebarItem == item, indent: indent,
+        SidebarRow(icon: icon, title: title, fullTitle: fullTitle, help: help, isCurrent: isCurrent, isSelected: model.sidebarItem == item, indent: indent,
                    action: { model.select(sidebar: item) }, trailing: trailing)
             .id(item)
     }
 
     private func remoteRow(_ item: BranchGroup.Item, indent: Int) -> some View {
         let branch = item.branch
-        return row(.ref(branch.refName), icon: .cloud, title: item.title, indent: indent) {
+        return row(.ref(branch.refName), icon: .cloud, title: item.title, fullTitle: branch.name, indent: indent) {
             if let pullRequest = model.pullRequest(of: branch) { PullRequestBadge(pullRequest: pullRequest) }
         }
             .activates { model.activate(.ref(branch.refName)) }
             .draggable(branch: branch, model: model)
             .dropTarget(model: model, accepts: { model.canRebase($0, onto: branch) },
                         tip: { model.tip(for: $0, onto: branch) }) { model.offerRebase($0, onto: branch) }
-            .help(branch.name)
             .contextMenu {
                 copyNameButton(branch)
                 Divider()
@@ -200,33 +198,30 @@ struct SidebarList: View {
     /// 見るだけ。作成・削除・push は用意しない
     private func tagRow(_ tag: Tag) -> some View {
         let date = tag.date.formatted(date: .numeric, time: .shortened)
-        return row(.ref(tag.refName), icon: .tag, title: tag.name) {}
-            .help([tag.name, tag.message, date].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: "\n"))
+        return row(.ref(tag.refName), icon: .tag, title: tag.name, help: [tag.message, date].compactMap(\.self).filter { !$0.isEmpty }) {}
     }
 
     private func copyNameButton(_ branch: Branch) -> some View {
         Button("Copy Branch Name") { NSPasteboard.copy(branch.name) }
     }
 
-    /// マウスを重ねたときの説明。標準のツールチップは太字にできないので、名前だけの行にして目立たせる
-    private func branchHelp(_ branch: Branch) -> String {
-        var lines = [branch.name]
-        if branch.isHead { lines.append(String(localized: "Current branch")) }
+    /// 画面に出ていない、上流と、使っている Worktree の場所
+    private func branchHelp(_ branch: Branch) -> [String] {
+        var lines: [String] = []
         if let upstream = branch.upstream {
             if branch.isUpstreamGone {
                 lines.append("→ " + String(localized: "\(upstream) (deleted on remote)"))
             } else {
                 lines.append("→ \(upstream)")
-                lines.append(branch.ahead == 0 && branch.behind == 0 ? String(localized: "In sync with remote")
-                    : String(localized: "\(branch.ahead) ahead, \(branch.behind) behind"))
+                if branch.ahead == 0, branch.behind == 0 { lines.append(String(localized: "In sync with remote")) }
             }
         } else {
-            lines.append("→ None")
+            lines.append("→ " + String(localized: "No upstream"))
         }
         if let path = branch.worktreePath, !branch.isHead {
             lines.append("Worktree: " + (path as NSString).abbreviatingWithTildeInPath)
         }
-        return lines.joined(separator: "\n")
+        return lines
     }
 
     private func branchRow(_ item: BranchGroup.Item, indent: Int) -> some View {
@@ -234,7 +229,7 @@ struct SidebarList: View {
         let isElsewhere = branch.worktreePath != nil && !branch.isHead
         // 左の記号は、どこで使っているか。①の行の記号とそろえる
         let icon: Icon = !isElsewhere ? .branch : branch.worktreePath == model.repository?.path ? .folder : .worktree
-        return row(.ref(branch.refName), icon: icon, title: item.title, indent: indent, isCurrent: branch.isHead) {
+        return row(.ref(branch.refName), icon: icon, title: item.title, fullTitle: branch.name, indent: indent, isCurrent: branch.isHead, help: branchHelp(branch)) {
             AheadBehind(ahead: branch.ahead, behind: branch.behind)
             if let pullRequest = model.pullRequest(of: branch) { PullRequestBadge(pullRequest: pullRequest) }
         }
@@ -245,7 +240,6 @@ struct SidebarList: View {
                     tip: { model.tip(for: $0, onto: branch) }) {
             if case .commits(let commits) = $0 { model.cherryPick(commits) } else { model.offerRebase($0, onto: branch) }
         }
-        .help(branchHelp(branch))
         .contextMenu {
             if isElsewhere { Button("Go to This Worktree") { model.goToWorktree(of: branch) } }
             UpstreamMenu(branch: branch, model: model)
@@ -269,7 +263,7 @@ private struct UpstreamMenu: View {
         let same = model.refs.remotes.filter { RefSnapshot.localName(ofRemote: $0.name) == branch.name }
         let others = model.refs.remotes.filter { RefSnapshot.localName(ofRemote: $0.name) != branch.name }
         Menu("Upstream") {
-            item("None", isOn: branch.upstream == nil) { model.setUpstream(of: branch, to: nil) }
+            item(String(localized: "None"), isOn: branch.upstream == nil) { model.setUpstream(of: branch, to: nil) }
             Divider()
             // リモートから消えたものなど、下の一覧に無いもの
             if let upstream = branch.upstream, !model.refs.remotes.contains(where: { $0.name == upstream }) {
@@ -322,7 +316,7 @@ private struct OperationBanner: View {
                     if operation.total > 1 {
                         ProgressView(value: Double(min(operation.step, operation.total)), total: Double(operation.total)).accessibilityLabel(Text(verbatim: title))
                     }
-                    Text(progress).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).help(progress)
+                    Text(progress).font(.subheadline).foregroundStyle(.secondary).helpWhenCut(progress)
                 }
             }
             HStack(spacing: 6) {

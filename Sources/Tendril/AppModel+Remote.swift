@@ -241,7 +241,7 @@ struct RemoteToolbar: ToolbarContent {
                 RemoteLabel(title: "Pull", icon: .pull, count: model.status.behind, isRunning: model.remoteAction == .pull)
             }
             .disabled(!model.canPull)
-            .help("Pull: bring in remote commits and place yours on top (rebase)")
+            .help("Brings in remote commits and places yours on top (rebase)")
             PushButton(model: model)
         }
     }
@@ -258,7 +258,7 @@ private struct PushButton: View {
                         count: model.status.ahead, isRunning: model.remoteAction == .push)
         }
         .disabled(!model.canPush)
-        .help("Push. Hold ⌥ to force push")
+        .help("Hold ⌥ to force push")
         .onModifierKeysChanged(mask: .option) { isForce = $1.contains(.option) }
     }
 }

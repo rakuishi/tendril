@@ -9,7 +9,7 @@ struct SettingsView: View {
         Form {
             Section {
                 LabeledContent("Root Folder") {
-                    Text(verbatim: (model.root as NSString).abbreviatingWithTildeInPath).lineLimit(1).truncationMode(.middle).help(model.root)
+                    Text(verbatim: (model.root as NSString).abbreviatingWithTildeInPath).helpWhenCut(model.root).truncationMode(.middle)
                     Button("Choose…") { if let path = chooseFolder() { model.root = path; model.rescan() } }
                 }
             } footer: {
