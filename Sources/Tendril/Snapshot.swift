@@ -183,7 +183,7 @@ enum Snapshot {
                     for step in parts[1].split(separator: ",").map({ $0.split(separator: ":") }) {
                         try? await Task.sleep(for: .milliseconds(Int(step[1]) ?? 0))
                         switch step[0] {
-                        case "stage-all": model.toggleAllFiles()
+                        case "stage-all": model.toggle(model.files)
                         case "delete-first": model.confirmDrop(model.stashes[0])
                         default:
                             if let tree = model.repositories.flatMap(\.worktrees).first(where: { $0.title == step[0] }) { model.select(worktree: tree.path) }

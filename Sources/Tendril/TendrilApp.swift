@@ -18,6 +18,7 @@ struct TendrilApp: App {
             }
             CommandGroup(after: .toolbar) {
                 Button("Reload and Fetch") { model.reload() }.keyboardShortcut("r")
+                Button("Stop Fetch / Pull / Push") { model.stopRemoteAction() }.keyboardShortcut(".").disabled(model.remoteAction == nil)
                 Divider()
                 Button("Go to Workspaces") { PaneController.current?.focusPane(0) }.keyboardShortcut("1")
                 Button("Go to Branches") { PaneController.current?.focusPane(1) }.keyboardShortcut("2")
@@ -28,21 +29,6 @@ struct TendrilApp: App {
                 Divider()
             }
             CommandGroup(replacing: .printItem) {}
-            CommandMenu("Workspace") {
-                Button("Open in Finder") { if let path = model.selectedWorktreePath { model.revealInFinder(path) } }
-                    .keyboardShortcut("f", modifiers: [.command, .shift])
-                Button("Open in Terminal") { if let path = model.selectedWorktreePath { model.openInTerminal(path) } }
-                    .keyboardShortcut("t", modifiers: [.command, .shift])
-                Divider()
-                Button(model.repository.map { model.pinned.contains($0.path) } == true ? "Remove from Top" : "Keep at Top") { if let repo = model.repository { model.togglePin(repo) } }
-                Picker("Sort By", selection: Bindable(model).order) {
-                    ForEach(RepositoryOrder.allCases, id: \.self) { Text($0.title) }
-                }
-                Divider()
-                Button("Stage / Unstage All") { model.toggleAllFiles() }
-                Button("Stop Fetch / Pull / Push") { model.stopRemoteAction() }
-                    .keyboardShortcut(".").disabled(model.remoteAction == nil)
-            }
         }
         Settings { SettingsView().environment(model) }
     }

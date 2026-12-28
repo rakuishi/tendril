@@ -400,16 +400,6 @@
         }
       }
     },
-    "By Name" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名前順"
-          }
-        }
-      }
-    },
     "Can’t be used together with the existing branch “%@”." : {
       "localizations" : {
         "ja" : {
@@ -2028,16 +2018,6 @@
         }
       }
     },
-    "Open in Finder" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finder で開く"
-          }
-        }
-      }
-    },
     "Open in Terminal" : {
       "localizations" : {
         "ja" : {
@@ -2194,16 +2174,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "'%@' に Rebase 中"
-          }
-        }
-      }
-    },
-    "Recently Used" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近使った順"
           }
         }
       }
@@ -2528,32 +2498,12 @@
         }
       }
     },
-    "Sort By" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "並び順"
-          }
-        }
-      }
-    },
     "Stage" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stage"
-          }
-        }
-      }
-    },
-    "Stage / Unstage All" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべて Stage / Unstage"
           }
         }
       }
@@ -3063,16 +3013,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ステージした変更を入れる先"
-          }
-        }
-      }
-    },
-    "Workspace" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Workspace"
           }
         }
       }

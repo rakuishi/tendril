@@ -85,10 +85,6 @@ extension AppModel {
     /// 選んでいるファイルのチェックを切り替える（Return / Space キー）
     func toggleSelectedFiles() { toggle(selectedFiles) }
 
-    func toggleAllFiles() {
-        if sidebarItem == .changes { toggle(files) }
-    }
-
     /// すべてステージ済みなら解除し、そうでなければすべてステージする
     func toggle(_ files: [WorkingFile]) {
         let targets = files.filter(\.canCheck)

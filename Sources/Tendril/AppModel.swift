@@ -10,11 +10,6 @@ enum SidebarItem: Hashable {
     case ref(String)
 }
 
-enum RepositoryOrder: String, CaseIterable {
-    case name, recent
-    var title: String { self == .name ? String(localized: "By Name") : String(localized: "Recently Used") }
-}
-
 /// 続けて選択を動かしている間は、重い処理を最後の 1 回だけにする。単発の操作ではすぐ実行する。
 @MainActor
 final class Settler {
@@ -43,15 +38,10 @@ final class AppModel {
     // 設定
     var root: String { didSet { defaults.set(root, forKey: "root") } }
     var ghPath: String { didSet { defaults.set(ghPath, forKey: "ghPath") } }
-    var order: RepositoryOrder { didSet { defaults.set(order.rawValue, forKey: "order"); recentForOrder = recent } }
     /// 上に固定したリポジトリのパス。メインと Worktree はまとめて扱う
     var pinned: Set<String> { didSet { defaults.set(Array(pinned), forKey: "pinned") } }
     /// ②で折りたたんでいるセクション
     var collapsedSections: Set<String> { didSet { defaults.set(Array(collapsedSections), forKey: "collapsedSections") } }
-    private var recent: [String: Double] { didSet { defaults.set(recent, forKey: "recent") } }
-
-    /// 並び替えに使う控え。使っている最中に行が動かないよう、一覧の更新時にだけ取り直す
-    private var recentForOrder: [String: Double] = [:]
 
     // ① 作業場所
     private(set) var repositories: [Repository] = []
@@ -157,15 +147,12 @@ final class AppModel {
         // 前は複数選べたので、そのときの設定があれば先頭を使う
         root = defaults.string(forKey: "root") ?? defaults.stringArray(forKey: "roots")?.first ?? NSHomeDirectory() + "/Projects"
         ghPath = defaults.string(forKey: "ghPath") ?? GitHubPullRequests.defaultPath
-        order = RepositoryOrder(rawValue: defaults.string(forKey: "order") ?? "") ?? .name
         pinned = Set(defaults.stringArray(forKey: "pinned") ?? [])
         var collapsed = Set(defaults.stringArray(forKey: "collapsedSections") ?? ["stashes"])
         // Tags は数が多くなりやすいので、初めて出すときは閉じておく。前から使っている人の設定にも足す
         if collapsed.insert("seen:tags").inserted { collapsed.insert("tags") }
         collapsedSections = collapsed
         drafts = defaults.dictionary(forKey: "drafts") as? [String: String] ?? [:]
-        recent = defaults.dictionary(forKey: "recent") as? [String: Double] ?? [:]
-        recentForOrder = recent
     }
 
     // MARK: 表示用の値
@@ -184,14 +171,9 @@ final class AppModel {
     var commit: Commit? { commits.first { $0.sha == commitSHA } }
     var file: WorkingFile? { files.first { $0.path == filePath } }
 
-    /// 並び順と、上への固定を反映した一覧
+    /// 上に固定したものを先に並べた一覧。それぞれの中は名前順
     var visibleRepositories: [Repository] {
-        func lastUsed(_ repo: Repository) -> Double { repo.worktrees.compactMap { recentForOrder[$0.path] }.max() ?? 0 }
-        let sorted = order == .name ? repositories : repositories.enumerated().sorted {
-            let (a, b) = (lastUsed($0.element), lastUsed($1.element))
-            return a == b ? $0.offset < $1.offset : a > b
-        }.map(\.element)
-        return sorted.filter { pinned.contains($0.path) } + sorted.filter { !pinned.contains($0.path) }
+        repositories.filter { pinned.contains($0.path) } + repositories.filter { !pinned.contains($0.path) }
     }
 
     // MARK: ① 作業場所
@@ -204,7 +186,6 @@ final class AppModel {
             let result = await RepositoryScanner(client: client).scan(root: root)
             if Task.isCancelled { return }
             repositories = result.repositories
-            recentForOrder = recent
             isScanning = false
             if !result.failures.isEmpty {
                 failure = Failure(title: String(localized: "Some repositories couldn’t be read"), message: result.failures.joined(separator: "\n"))
@@ -261,7 +242,6 @@ final class AppModel {
         clearDetail()
         // 前の場所について聞いている画面は閉じる
         confirmation = nil; newBranch = nil; isNamingStash = false
-        recent[path] = Date().timeIntervalSince1970
         defaults.set(path, forKey: "lastWorktree")
         watch(path)
         loadAvatars()
