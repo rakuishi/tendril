@@ -108,6 +108,7 @@ struct SidebarScroll<ID: Hashable, Content: View>: View {
                 LazyVStack(alignment: .leading, spacing: 1) { content }
                     .padding(.horizontal, 8).padding(.vertical, 8)
             }
+            .hidesTopEdgeEffect()
             .background(KeyCatcher(pane: pane) { handle($0, proxy) })
             .onChange(of: selection()) { cursor = nil }
         }
@@ -156,6 +157,14 @@ struct SidebarScroll<ID: Hashable, Content: View>: View {
         case .none: break
         }
         return true
+    }
+}
+
+private extension View {
+    /// macOS 26 以降は、スクロールする中身がバーの下に入るときのために、上端に帯を重ねる。
+    /// フルスクリーンでは、バーの下に入らないこの一覧にも重なって先頭の行が隠れるので、出さない
+    @ViewBuilder func hidesTopEdgeEffect() -> some View {
+        if #available(macOS 26, *) { scrollEdgeEffectHidden(true, for: .top) } else { self }
     }
 }
 
