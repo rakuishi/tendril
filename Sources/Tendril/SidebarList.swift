@@ -115,12 +115,34 @@ struct SidebarList: View {
         }
     }
 
-    /// フォルダの行と、その中のブランチの行を並べる
+    /// groupRows で並べる 1 行
+    private enum GroupRow: Identifiable {
+        case folder(name: String, items: [BranchGroup.Item])
+        case branch(BranchGroup.Item, indent: Int)
+
+        var id: String {
+            switch self {
+            case .folder(let name, _): "folder:" + name
+            case .branch(let item, _): item.id
+            }
+        }
+    }
+
+    /// フォルダの行と、その中のブランチの行を並べる。
+    /// ForEach を入れ子にすると、ブランチがフォルダに出入りしたとき、LazyVStack に古い行が残る。1 本の一覧にして防ぐ
     private func groupRows(_ groups: [BranchGroup], section: String,
                            @ViewBuilder row: @escaping (BranchGroup.Item, Int) -> some View) -> some View {
-        ForEach(groups) { group in
+        let rows = groups.flatMap { group -> [GroupRow] in
             switch group {
-            case .single(let item): row(item, 0)
+            case .single(let item): return [.branch(item, indent: 0)]
+            case .folder(let name, let items):
+                let children = isOpen(folderKey(section, name)) ? items.map { GroupRow.branch($0, indent: 1) } : []
+                return [.folder(name: name, items: items)] + children
+            }
+        }
+        return ForEach(rows) { groupRow in
+            switch groupRow {
+            case .branch(let item, let indent): row(item, indent)
             case .folder(let name, let items):
                 let key = folderKey(section, name)
                 let isOpen = isOpen(key)
@@ -132,7 +154,6 @@ struct SidebarList: View {
                 }
                 .accessibilityValue(isOpen ? String(localized: "Expanded") : String(localized: "Collapsed"))
                 .id("group:" + key)
-                if isOpen { ForEach(items) { row($0, 1) } }
             }
         }
     }
