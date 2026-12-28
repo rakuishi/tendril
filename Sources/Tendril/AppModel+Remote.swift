@@ -275,8 +275,13 @@ private struct RemoteLabel: View {
             Image(icon: icon)
                 .opacity(isRunning ? 0 : 1)
                 .overlay { if isRunning { ProgressView().controlSize(.small) } }
-            if showsTitle { Text(verbatim: title) }
-            if count > 0 { Text(verbatim: "\(count)").font(.callout.monospacedDigit()) }
+            // 数字は名前より小さい。中央でそろえると、⌥ で名前が変わったときに上下へ動くので、文字の下端でそろえる
+            if showsTitle {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(verbatim: title)
+                    if count > 0 { Text(verbatim: "\(count)").font(.callout.monospacedDigit()) }
+                }
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(count > 0 ? "\(title), \(count)" : title)
