@@ -35,10 +35,13 @@ func icon(_ lines: [CGPath], dots: [CGPath] = [], scale: CGFloat = 1) -> Icon { 
 let ring = circle(12,12,9)
 func dot(_ x: CGFloat, _ y: CGFloat) -> CGPath { circle(x,y,1.5) }
 let cloud = circle(7.25,14.75,4.25).union(circle(11.5,10.5,5.5)).union(circle(17,15,4)).union(CGPath(rect: CGRect(x: 7.25, y: 11.5, width: 9.75, height: 7.5), transform: nil))
-let pinBody = poly([(8.5,3,1),(15.5,3,1),(15,9,1.5),(18.5,14.5,1),(5.5,14.5,1),(9,9,1.5)], closed: true)
+let folder = poly([(3,20,3),(21,20,3),(21,7,3),(12,7,1.5),(9.5,4,1.5),(3,4,3)], closed: true)
+let frontFolder = poly([(7,16,3),(21,16,3),(21,6.5,2.5),(14.5,6.5,1),(12.5,4,1.5),(7,4,2.5)], closed: true), backFolder = poly([(3,8,0),(3,20,3),(17,20,0)])
 let icons: [(String, Icon)] = [
- ("folder", icon([poly([(3,20,3),(21,20,3),(21,7,3),(12,7,1.5),(9.5,4,1.5),(3,4,3)], closed: true)])),
- ("worktree", icon([poly([(7,16,3),(21,16,3),(21,6.5,2.5),(14.5,6.5,1),(12.5,4,1.5),(7,4,2.5)], closed: true), poly([(3,8,0),(3,20,3),(17,20,0)])])),
+ ("folder", icon([folder])),
+ ("folder.fill", icon([folder], dots: [folder])),
+ ("worktree", icon([frontFolder, backFolder])),
+ ("worktree.fill", icon([frontFolder, backFolder], dots: [frontFolder])),
  ("changes", icon([poly([(5,21,3),(19,21,3),(19,8,1.5),(14,3,1.5),(5,3,3)], closed: true), poly([(13.5,3.3,0),(13.5,8.5,1.5),(18.7,8.5,0)])],
                  dots: [poly([(13.5,3.3,0),(18.7,8.5,0),(13.5,8.5,1.5)], closed: true)])), // 折り目の中は、小さいとつぶれるので塗る
  ("branch", icon([circle(6,6,3), circle(6,18,3), circle(18,6,3), poly([(6,9,0),(6,12,0),(6,15,0)]), poly([(18,9,0),(18,12,3),(6,12,0)])])),
@@ -46,7 +49,6 @@ let icons: [(String, Icon)] = [
  ("cloud", icon([cloud])),
  ("stash", icon([box(3,4,21,20,4), poly([(3,13,0),(8,13,1),(9.5,16,1),(14.5,16,1),(16,13,1),(21,13,0)])])),
  ("tag", icon([poly([(3,3,2.5),(12,3,1.2),(21,12,2),(12,21,2),(3,12,1.2)], closed: true)], dots: [dot(8,8)])),
- ("pin", icon([pinBody, poly([(12,15,0),(12,18,0),(12,21,0)])], dots: [pinBody])),
  ("fetch", icon([arc(12,12,9,20,340), poly([(21,4,0),(21,9,1),(16,9,0)])])),
  ("push", icon([poly([(12,20,0),(12,12,0),(12,4,0)]), poly([(5.5,10.5,0),(12,4,0.5),(18.5,10.5,0)])], scale: 1.46)),
  ("pull", icon([poly([(12,4,0),(12,12,0),(12,20,0)]), poly([(5.5,13.5,0),(12,20,0.5),(18.5,13.5,0)])], scale: 1.46)),

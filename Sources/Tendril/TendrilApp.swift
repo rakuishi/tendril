@@ -34,7 +34,7 @@ struct TendrilApp: App {
                 Button("Open in Terminal") { if let path = model.selectedWorktreePath { model.openInTerminal(path) } }
                     .keyboardShortcut("t", modifiers: [.command, .shift])
                 Divider()
-                Button("Pin / Unpin") { if let repo = model.repository { model.togglePin(repo) } }
+                Button(model.repository.map { model.pinned.contains($0.path) } == true ? "Remove from Top" : "Keep at Top") { if let repo = model.repository { model.togglePin(repo) } }
                 Picker("Sort By", selection: Bindable(model).order) {
                     ForEach(RepositoryOrder.allCases, id: \.self) { Text($0.title) }
                 }

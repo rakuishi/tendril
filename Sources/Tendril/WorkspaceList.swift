@@ -29,11 +29,13 @@ struct WorkspaceList: View {
         let isPinned = model.pinned.contains(repo.path)
         // bare リポジトリにはメインの行が無いので、Worktree もリポジトリ名を出して 2 行にする
         let isChild = !tree.isMain && repo.worktrees.contains(where: \.isMain)
-        return SidebarRow(icon: tree.isMain ? .folder : .worktree, title: isChild ? tree.title : repo.name,
+        // 上に固定したものは、アイコンを塗りつぶして示す
+        let showsPin = isPinned && !isChild
+        let icon: Icon = tree.isMain ? (showsPin ? .folderFill : .folder) : (showsPin ? .worktreeFill : .worktree)
+        return SidebarRow(icon: icon, iconColor: showsPin ? .accentColor : .secondary, title: isChild ? tree.title : repo.name,
                           detail: isChild ? nil : tree.title,
                           isSelected: tree.path == model.selectedWorktreePath, isDisabled: tree.isMissing, indent: isChild ? 1 : 0,
                           action: { model.select(worktree: tree.path) }) {
-            if isPinned, !isChild { Image(icon: .pin).accessibilityLabel("Pinned") }
             if let status {
                 AheadBehind(ahead: status.ahead, behind: status.behind)
                 if status.isDirty {
@@ -42,12 +44,13 @@ struct WorkspaceList: View {
             }
         }
         .id(tree.path)
+        .accessibilityValue(showsPin ? Text("Kept at top") : Text(verbatim: ""))
         .accessibilityHint(isChild ? Text(verbatim: "Worktree: \(repo.name)") : Text(verbatim: ""))
         .dropTarget(model: model, isEnabled: model.canDrop(on: repo), accepts: \.canStartBranch, tip: { model.tipOnWorkspace($0) }) { model.dropOnWorkspace($0) }
         .help(tree.isMissing ? String(localized: "Folder not found: \(tree.path)") : "\(repo.name) / \(tree.title)\n\(tree.path)")
         .contextMenu {
             OpenMenu(path: tree.path, webURL: repo.webURL, model: model)
-            Button(isPinned ? String(localized: "Unpin") : String(localized: "Pin")) { model.togglePin(repo) }
+            Button(isPinned ? "Remove from Top" : "Keep at Top") { model.togglePin(repo) }
             if model.canDelete(tree, in: repo) {
                 Divider()
                 DestructiveMenuButton(tree.isMissing ? "Remove from List…" : "Delete Worktree…") { model.confirmDelete(tree, in: repo) }

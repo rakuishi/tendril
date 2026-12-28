@@ -1738,6 +1738,26 @@
         }
       }
     },
+    "Keep at Top" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上に固定"
+          }
+        }
+      }
+    },
+    "Kept at top" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上に固定中"
+          }
+        }
+      }
+    },
     "Leave this commit out and go on" : {
       "localizations" : {
         "ja" : {
@@ -2038,36 +2058,6 @@
         }
       }
     },
-    "Pin" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ピン留め"
-          }
-        }
-      }
-    },
-    "Pin / Unpin" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ピン留め / 外す"
-          }
-        }
-      }
-    },
-    "Pinned" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ピン留め中"
-          }
-        }
-      }
-    },
     "Pull Anyway" : {
       "localizations" : {
         "ja" : {
@@ -2284,6 +2274,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一覧から外す…"
+          }
+        }
+      }
+    },
+    "Remove from Top" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定を解除"
           }
         }
       }
@@ -2935,16 +2935,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "'%@' への Force Push を取り消しますか？"
-          }
-        }
-      }
-    },
-    "Unpin" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ピン留めを外す"
           }
         }
       }

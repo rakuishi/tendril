@@ -3,14 +3,15 @@ import SwiftUI
 /// アプリで使うアイコン。形は scripts/icons.swift で描き、カスタム SF Symbol として Icons.xcassets に入れる
 enum Icon: String, CaseIterable {
     case folder
+    case folderFill = "folder.fill"
     case worktree
+    case worktreeFill = "worktree.fill"
     case changes
     case branch
     case commit
     case cloud
     case stash
     case tag
-    case pin
     case fetch
     case push
     case pull

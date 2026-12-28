@@ -44,7 +44,7 @@ final class AppModel {
     var root: String { didSet { defaults.set(root, forKey: "root") } }
     var ghPath: String { didSet { defaults.set(ghPath, forKey: "ghPath") } }
     var order: RepositoryOrder { didSet { defaults.set(order.rawValue, forKey: "order"); recentForOrder = recent } }
-    /// ピン留めしたリポジトリのパス。メインと Worktree はまとめて扱う
+    /// 上に固定したリポジトリのパス。メインと Worktree はまとめて扱う
     var pinned: Set<String> { didSet { defaults.set(Array(pinned), forKey: "pinned") } }
     /// ②で折りたたんでいるセクション
     var collapsedSections: Set<String> { didSet { defaults.set(Array(collapsedSections), forKey: "collapsedSections") } }
@@ -184,7 +184,7 @@ final class AppModel {
     var commit: Commit? { commits.first { $0.sha == commitSHA } }
     var file: WorkingFile? { files.first { $0.path == filePath } }
 
-    /// 並び順・ピン留めを反映した一覧
+    /// 並び順と、上への固定を反映した一覧
     var visibleRepositories: [Repository] {
         func lastUsed(_ repo: Repository) -> Double { repo.worktrees.compactMap { recentForOrder[$0.path] }.max() ?? 0 }
         let sorted = order == .name ? repositories : repositories.enumerated().sorted {

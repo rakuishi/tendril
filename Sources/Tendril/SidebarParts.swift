@@ -219,6 +219,8 @@ extension EnvironmentValues {
 
 struct SidebarRow<Trailing: View>: View {
     let icon: Icon
+    /// アイコンの色。強調色で選択されている間は、ほかと同じ白にする
+    var iconColor = Color.secondary
     let title: String
     /// 名前の下に、少し小さく添えるもの。あれば 2 行になる
     var detail: String?
@@ -241,7 +243,7 @@ struct SidebarRow<Trailing: View>: View {
         Button(action: action) {
             HStack(spacing: 7) {
                 HStack(spacing: 7) {
-                    Image(icon: icon).font(metrics.text.weight(.medium)).foregroundStyle(currentText ?? style.text(.secondary))
+                    Image(icon: icon).font(metrics.text.weight(.medium)).foregroundStyle(currentText ?? style.text(iconColor))
                         .frame(width: metrics.iconWidth)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: title).font(metrics.text).foregroundStyle(currentText ?? style.text(.primary))
