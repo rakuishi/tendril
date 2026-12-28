@@ -24,18 +24,18 @@ struct Toast: Equatable {
 struct ToastView: View {
     let toast: Toast
 
-    private var icon: (name: String, color: Color) {
+    private var symbol: (icon: Icon, color: Color) {
         switch toast.kind {
-        case .done: ("checkmark.circle", Color(nsColor: .systemGreen))
-        case .warning: ("exclamationmark.triangle", Color(nsColor: .systemOrange))
-        case .note: ("info.circle", .secondary)
-        case .progress: ("ellipsis.circle", .secondary)
+        case .done: (.done, Color(nsColor: .systemGreen))
+        case .warning: (.warning, Color(nsColor: .systemOrange))
+        case .note: (.info, .secondary)
+        case .progress: (.progress, .secondary)
         }
     }
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: icon.name).font(.title3.weight(.medium)).foregroundStyle(icon.color).accessibilityHidden(true)
+            Image(icon: symbol.icon).font(.title3.weight(.medium)).foregroundStyle(symbol.color).accessibilityHidden(true)
             Text(verbatim: toast.text).lineLimit(2).truncationMode(.middle)
         }
         .padding(.leading, 14).padding(.trailing, 18).padding(.vertical, 10)

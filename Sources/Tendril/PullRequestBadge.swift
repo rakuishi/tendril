@@ -60,7 +60,7 @@ struct PullRequestBadge: View {
     var body: some View {
         HStack(spacing: 4) {
             if let checks = pullRequest.checks {
-                Image(systemName: symbol(checks)).font(.system(size: checks == .running ? 7 : 9, weight: .bold))
+                Image(icon: icon(checks)).font(.system(size: 9, weight: .bold))
                     .foregroundStyle(isSelected ? .white : Color(nsColor: Palette.checks(checks))).frame(width: 10)
             }
             Text(verbatim: state.short).font(.subheadline.monospaced().weight(.medium))
@@ -87,11 +87,11 @@ struct PullRequestBadge: View {
         return AnyShapeStyle(isHovering ? color.mix(with: .black, by: 0.15) : color)
     }
 
-    private func symbol(_ checks: PullRequest.Checks) -> String {
+    private func icon(_ checks: PullRequest.Checks) -> Icon {
         switch checks {
-        case .passed: "checkmark"
-        case .failed: "xmark"
-        case .running: "circle.fill"
+        case .passed: .checkmark
+        case .failed: .cross
+        case .running: .running
         }
     }
 

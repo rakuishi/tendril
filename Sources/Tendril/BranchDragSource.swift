@@ -81,7 +81,7 @@ final class BranchDragView: NSView, NSDraggingSource {
 private struct BranchDragPreview: View {
     let branch: Branch
     var body: some View {
-        Label { Text(verbatim: branch.name) } icon: { Image(icon: branch.isRemote ? "cloud" : "git.branch") }
+        Label { Text(verbatim: branch.name) } icon: { Image(icon: branch.isRemote ? .cloud : .branch) }
             .padding(.horizontal, 8).padding(.vertical, 4)
             .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
             .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.separator) }

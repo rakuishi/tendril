@@ -68,7 +68,7 @@ struct SidebarList: View {
                       onSelect: { model.select(sidebar: $0) },
                       onReturn: { model.activate($0) }) {
             if model.worktree != nil {
-                row(.changes, icon: "git.changes", title: "Changes") {
+                row(.changes, icon: .changes, title: "Changes") {
                     let count = model.status.changedFileCount
                     if count > 0 { Text(verbatim: "\(count)")}
                 }
@@ -80,7 +80,7 @@ struct SidebarList: View {
                         .padding(.top, 8)
                     if isOpen("stashes") {
                         ForEach(model.stashes) { stash in
-                            row(.stash(stash.sha), icon: "tray", title: stash.message) {}
+                            row(.stash(stash.sha), icon: .stash, title: stash.message) {}
                                 .help(Text(verbatim: "stash@{\(stash.index)}: \(stash.message)"))
                                 .contextMenu {
                                     Button("Apply") { model.applyStash(stash) }
@@ -95,7 +95,7 @@ struct SidebarList: View {
                     .padding(.top, 8)
                 if isOpen("branches") {
                     if let detachedHead {
-                        row(.ref("HEAD"), icon: "git.commit", title: String(detachedHead.prefix(7)), isCurrent: true) {}
+                        row(.ref("HEAD"), icon: .commit, title: String(detachedHead.prefix(7)), isCurrent: true) {}
                             .help("A commit is checked out directly, not a branch (detached HEAD)")
                     }
                     groupRows(localGroups, section: "branches") { branchRow($0, indent: $1) }
@@ -148,7 +148,7 @@ struct SidebarList: View {
                 let isOpen = isOpen(key)
                 // 閉じていても、現在のブランチが中にあるとわかるようにする
                 let hidesCurrent = !isOpen && items.contains { $0.branch.isHead }
-                SidebarRow(icon: isOpen ? "chevron.down" : "chevron.right", title: name, isCurrent: hidesCurrent, groupKey: key,
+                SidebarRow(icon: isOpen ? .chevronDown : .chevronRight, title: name, isCurrent: hidesCurrent, groupKey: key,
                            action: { model.collapsedSections.formSymmetricDifference([key]) }) {
                     if !isOpen { Text(verbatim: "\(items.count)") }
                 }
@@ -158,7 +158,7 @@ struct SidebarList: View {
         }
     }
 
-    private func row(_ item: SidebarItem, icon: String, title: String, indent: Int = 0, isCurrent: Bool = false,
+    private func row(_ item: SidebarItem, icon: Icon, title: String, indent: Int = 0, isCurrent: Bool = false,
                      @ViewBuilder trailing: () -> some View) -> some View {
         SidebarRow(icon: icon, title: title, isCurrent: isCurrent, isSelected: model.sidebarItem == item, indent: indent,
                    action: { model.select(sidebar: item) }, trailing: trailing)
@@ -167,7 +167,7 @@ struct SidebarList: View {
 
     private func remoteRow(_ item: BranchGroup.Item, indent: Int) -> some View {
         let branch = item.branch
-        return row(.ref(branch.refName), icon: "cloud", title: item.title, indent: indent) {
+        return row(.ref(branch.refName), icon: .cloud, title: item.title, indent: indent) {
             if let pullRequest = model.pullRequest(of: branch) { PullRequestBadge(pullRequest: pullRequest) }
         }
             .activates { model.activate(.ref(branch.refName)) }
@@ -212,7 +212,7 @@ struct SidebarList: View {
         let branch = item.branch
         let isElsewhere = branch.worktreePath != nil && !branch.isHead
         // 左の記号は、どこで使っているか。①の行の記号とそろえる
-        let icon = !isElsewhere ? "git.branch" : branch.worktreePath == model.repository?.path ? "folder" : "git.worktree"
+        let icon: Icon = !isElsewhere ? .branch : branch.worktreePath == model.repository?.path ? .folder : .worktree
         return row(.ref(branch.refName), icon: icon, title: item.title, indent: indent, isCurrent: branch.isHead) {
             AheadBehind(ahead: branch.ahead, behind: branch.behind)
             if let pullRequest = model.pullRequest(of: branch) { PullRequestBadge(pullRequest: pullRequest) }

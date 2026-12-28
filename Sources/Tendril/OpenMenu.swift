@@ -9,19 +9,19 @@ struct OpenMenu: View {
 
     var body: some View {
         Menu("Open in") {
-            item(Text(verbatim: "Finder"), URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app"), symbol: "folder") { model.revealInFinder(path) }
-            item(Text("Terminal"), Self.application(named: model.terminalApp), symbol: "terminal") { model.open(path, with: model.terminalApp) }
+            item(Text(verbatim: "Finder"), URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app"), icon: .folder) { model.revealInFinder(path) }
+            item(Text("Terminal"), Self.application(named: model.terminalApp), icon: .terminal) { model.open(path, with: model.terminalApp) }
             if let webURL {
                 let browser = NSWorkspace.shared.urlForApplication(toOpen: webURL)
-                item(browser.map { Text(verbatim: Self.name(of: $0)) } ?? Text("Browser"), browser, symbol: "globe") { model.open(web: webURL) }
+                item(browser.map { Text(verbatim: Self.name(of: $0)) } ?? Text("Browser"), browser, icon: .globe) { model.open(web: webURL) }
             }
         }
     }
 
-    private func item(_ title: Text, _ app: URL?, symbol: String, action: @escaping () -> Void) -> some View {
+    private func item(_ title: Text, _ app: URL?, icon: Icon, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label { title } icon: {
-                if let app { Image(nsImage: Self.icon(of: app)) } else { Image(systemName: symbol) }
+                if let app { Image(nsImage: Self.icon(of: app)) } else { Image(icon: icon) }
             }
             .labelStyle(.titleAndIcon)
         }

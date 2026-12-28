@@ -295,7 +295,7 @@ final class CommitCell: NSTableCellView {
         // 1 行目：件名。push・pull していないものは、右端に矢印。push していないものは目立たせる
         var subjectEnd = right
         if isRemoteOnly || isUnpushed {
-            subjectEnd = drawArrow(isRemoteOnly ? "arrowshape.down.fill" : "arrowshape.up.fill", endingAt: right,
+            subjectEnd = drawArrow(isRemoteOnly ? .pull : .push, endingAt: right,
                                    color: isRemoteOnly ? secondary : primary) - 8
         }
         draw(commit.subject, in: NSRect(x: x, y: 6 + Self.inset, width: subjectEnd - x, height: 18),
@@ -324,9 +324,9 @@ final class CommitCell: NSTableCellView {
     }
 
     /// Push / Pull ボタンと同じ矢印。左端の位置を返す
-    private func drawArrow(_ name: String, endingAt end: CGFloat, color: NSColor) -> CGFloat {
+    private func drawArrow(_ icon: Icon, endingAt end: CGFloat, color: NSColor) -> CGFloat {
         let config = NSImage.SymbolConfiguration(pointSize: 11, weight: .medium).applying(.init(paletteColors: [color]))
-        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config) else { return end }
+        guard let image = NSImage(icon: icon)?.withSymbolConfiguration(config) else { return end }
         let rect = NSRect(x: (end - image.size.width).rounded(), y: (15 + Self.inset - image.size.height / 2).rounded(), width: image.size.width, height: image.size.height)
         image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         return rect.minX

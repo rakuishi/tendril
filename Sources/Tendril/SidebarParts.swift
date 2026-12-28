@@ -201,15 +201,8 @@ extension EnvironmentValues {
     @Entry var sidebarCursor: String?
 }
 
-extension Image {
-    /// "git." で始まるものは、取り込んだカスタムのアイコン（scripts/import_icon.py）。ほかは SF Symbols
-    init(icon: String) {
-        self = icon.hasPrefix("git.") ? Image(icon) : Image(systemName: icon)
-    }
-}
-
 struct SidebarRow<Trailing: View>: View {
-    let icon: String
+    let icon: Icon
     let title: String
     /// 名前の下に、少し小さく添えるもの。あれば 2 行になる
     var detail: String?
@@ -309,7 +302,7 @@ struct SidebarHeader<Trailing: View>: View {
             HStack(spacing: 5) {
                 Text(title).font(metrics.detail.weight(.medium)).lineLimit(1).truncationMode(.middle)
                 if let count, !isExpanded { Text(verbatim: "\(count)").font(metrics.detail.monospacedDigit()).foregroundStyle(.tertiary) }
-                Image(systemName: "chevron.right").font(metrics.detail.weight(.semibold)).imageScale(.small)
+                Image(icon: .chevronRight).font(metrics.detail.weight(.semibold)).imageScale(.small)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .opacity(isHovering || !isExpanded || cursor == key ? 1 : 0)
                 Spacer(minLength: 4)
@@ -334,17 +327,17 @@ struct AheadBehind: View {
     var body: some View {
         if ahead > 0 || behind > 0 {
             HStack(spacing: 5) {
-                if ahead > 0 { count(ahead, "arrowshape.up.fill", label: "↑\(ahead)") }
-                if behind > 0 { count(behind, "arrowshape.down.fill", label: "↓\(behind)") }
+                if ahead > 0 { count(ahead, .push, label: "↑\(ahead)") }
+                if behind > 0 { count(behind, .pull, label: "↓\(behind)") }
             }
             .fixedSize()
         }
     }
 
     /// Push / Pull ボタンや③と同じ矢印
-    private func count(_ value: Int, _ icon: String, label: String) -> some View {
+    private func count(_ value: Int, _ icon: Icon, label: String) -> some View {
         HStack(spacing: 2) {
-            Image(systemName: icon).imageScale(.small)
+            Image(icon: icon).fontWeight(.medium)
             Text(verbatim: "\(value)")
         }
         .accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: label))

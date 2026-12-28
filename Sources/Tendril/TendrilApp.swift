@@ -148,7 +148,7 @@ struct SettingsView: View {
                     HStack {
                         Text((root as NSString).abbreviatingWithTildeInPath)
                         Spacer()
-                        Button("Remove", systemImage: "minus.circle") { model.roots.removeAll { $0 == root }; model.rescan() }
+                        Button { model.roots.removeAll { $0 == root }; model.rescan() } label: { Label { Text("Remove") } icon: { Image(icon: .remove) } }
                             .labelStyle(.iconOnly).buttonStyle(.borderless)
                     }
                 }

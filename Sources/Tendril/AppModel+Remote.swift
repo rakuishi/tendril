@@ -229,7 +229,7 @@ struct RemoteToolbar: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItemGroup {
             Button { model.reload() } label: {
-                RemoteLabel(title: String(localized: "Reload and Fetch"), icon: "arrow.clockwise", showsTitle: false, isRunning: model.remoteAction == .fetch)
+                RemoteLabel(title: String(localized: "Reload and Fetch"), icon: .fetch, showsTitle: false, isRunning: model.remoteAction == .fetch)
             }
             .disabled(model.remoteAction != nil)
             .help("Reload and fetch from the remote (⌘R)")
@@ -238,7 +238,7 @@ struct RemoteToolbar: ToolbarContent {
         if #available(macOS 26, *) { ToolbarSpacer(.fixed) }
         ToolbarItemGroup {
             Button { model.pull() } label: {
-                RemoteLabel(title: "Pull", icon: "arrowshape.down.fill", count: model.status.behind, isRunning: model.remoteAction == .pull)
+                RemoteLabel(title: "Pull", icon: .pull, count: model.status.behind, isRunning: model.remoteAction == .pull)
             }
             .disabled(!model.canPull)
             .help("Pull: bring in remote commits and place yours on top (rebase)")
@@ -254,7 +254,7 @@ private struct PushButton: View {
 
     var body: some View {
         Button { model.push(force: NSEvent.modifierFlags.contains(.option)) } label: {
-            RemoteLabel(title: isForce ? "Force Push" : "Push", icon: isForce ? "exclamationmark.triangle" : "arrowshape.up.fill",
+            RemoteLabel(title: isForce ? "Force Push" : "Push", icon: isForce ? .warning : .push,
                         count: model.status.ahead, isRunning: model.remoteAction == .push)
         }
         .disabled(!model.canPush)
@@ -265,14 +265,14 @@ private struct PushButton: View {
 
 private struct RemoteLabel: View {
     let title: String
-    let icon: String
+    let icon: Icon
     var count = 0
     var showsTitle = true
     let isRunning: Bool
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: icon)
+            Image(icon: icon)
                 .opacity(isRunning ? 0 : 1)
                 .overlay { if isRunning { ProgressView().controlSize(.small) } }
             if showsTitle { Text(verbatim: title) }

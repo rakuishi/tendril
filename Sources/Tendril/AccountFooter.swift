@@ -59,7 +59,8 @@ struct AccountFooter: View {
     }
 
     private var placeholder: some View {
-        Image(systemName: "person.crop.circle").resizable().foregroundStyle(.secondary)
+        // アイコンの余白の分だけ広げて、アバターと同じ大きさの丸にする
+        Image(icon: .person).resizable().scaleEffect(1.2).foregroundStyle(.secondary)
     }
 
     @ViewBuilder private func avatar(_ account: GitHubAccount) -> some View {
