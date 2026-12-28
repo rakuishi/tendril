@@ -226,7 +226,8 @@ struct DetailTable: NSViewRepresentable {
                 return cell
             case .line(let line):
                 let cell = reuse(tableView, "line") { DiffCell() }
-                cell.configure(line, changed: InlineChange.range(at: row) { self.line(at: $0) })
+                cell.configure(line, changed: InlineChange.range(at: row) { self.line(at: $0) },
+                               syntax: file(at: row).flatMap { Syntax.of(path: $0.path) })
                 return cell
             case .summary(let files, let added, let removed):
                 return host(tableView, "summary", SummaryRow(files: files, added: added, removed: removed))
@@ -483,13 +484,15 @@ private final class DiffCell: NSTableCellView {
     private var line: DiffLine?
     /// 行の中で変わった部分
     private var changed: NSRange?
+    private var tokens: [(range: NSRange, kind: Syntax.Kind)] = []
 
     override var isFlipped: Bool { true }
     override var backgroundStyle: NSView.BackgroundStyle { didSet { needsDisplay = true } }
 
-    func configure(_ line: DiffLine, changed: NSRange?) {
+    func configure(_ line: DiffLine, changed: NSRange?, syntax: Syntax?) {
         self.line = line
         self.changed = changed
+        tokens = line.kind == .hunk || line.kind == .note ? [] : syntax?.tokens(in: line.text) ?? []
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
         setAccessibilityValue(line.kind == .added ? String(localized: "Added:") + " " + line.text : line.kind == .removed ? String(localized: "Deleted:") + " " + line.text : line.text)
@@ -538,6 +541,9 @@ private final class DiffCell: NSTableCellView {
         let x = Self.numberWidth * 2
         (mark as NSString).draw(at: NSPoint(x: x + 2, y: 1), withAttributes: [.font: Self.font, .foregroundColor: color])
         let text = NSMutableAttributedString(string: line.text, attributes: [.font: Self.font, .foregroundColor: color, .paragraphStyle: Self.wrapping])
+        if !selected {
+            for token in tokens { text.addAttribute(.foregroundColor, value: Palette.syntax(token.kind), range: token.range) }
+        }
         if !selected, let changed, NSMaxRange(changed) <= text.length {
             text.addAttribute(.backgroundColor, value: line.kind == .added ? Palette.addedText : Palette.removedText, range: changed)
         }

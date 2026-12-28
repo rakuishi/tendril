@@ -1,7 +1,7 @@
 import SwiftUI
 import TendrilCore
 
-/// アプリで使う色。すべて Apple のシステムカラーから選ぶ（ライトとダークは macOS が切り替える）
+/// アプリで使う色。コードの色分けのほかは、すべて Apple のシステムカラーから選ぶ（ライトとダークは macOS が切り替える）
 enum Palette {
     /// 選択中の行の青。macOS 標準の一覧と同じ色で、今いるブランチの塗りとドロップ先の枠にも使う
     static let selection = NSColor.selectedContentBackgroundColor
@@ -47,4 +47,24 @@ enum Palette {
     /// 行の中で変わった部分。行の背景に重ねる
     static let addedText = NSColor.systemGreen.withAlphaComponent(0.25)
     static let removedText = NSColor.systemRed.withAlphaComponent(0.25)
+
+    /// コードの色分け。システムカラーは、ライトの淡い緑と赤の上では薄いので、Claude のアプリの標準テーマに合わせる
+    static func syntax(_ kind: Syntax.Kind) -> NSColor { syntaxColors[kind] ?? .labelColor }
+
+    private static let syntaxColors: [Syntax.Kind: NSColor] = [
+        .comment: adaptive(light: 0x6e7687, dark: 0x818898),
+        .keyword: adaptive(light: 0x8100c2, dark: 0xcc7bf4),
+        .string: adaptive(light: 0x008000, dark: 0x9be963),
+        .constant: adaptive(light: 0x007f80, dark: 0x5eeded),
+        .function: adaptive(light: 0x0051c2, dark: 0x70b8ff),
+        .key: adaptive(light: 0x0051c2, dark: 0x70b8ff),
+        .type: adaptive(light: 0xb24a00, dark: 0xfbad60),
+    ]
+
+    private static func adaptive(light: Int, dark: Int) -> NSColor {
+        func color(_ hex: Int) -> NSColor {
+            NSColor(srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat(hex >> 8 & 0xff) / 255, blue: CGFloat(hex & 0xff) / 255, alpha: 1)
+        }
+        return NSColor(name: nil) { color($0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light) }
+    }
 }
