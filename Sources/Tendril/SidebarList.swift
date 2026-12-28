@@ -195,7 +195,7 @@ struct SidebarList: View {
                 lines.append("→ " + String(localized: "\(upstream) (deleted on remote)"))
             } else {
                 lines.append("→ \(upstream)")
-                lines.append(branch.ahead == 0 && branch.behind == 0 ? String(localized: "Up to date")
+                lines.append(branch.ahead == 0 && branch.behind == 0 ? String(localized: "In sync with remote")
                     : String(localized: "\(branch.ahead) ahead, \(branch.behind) behind"))
             }
         } else {

@@ -1568,6 +1568,16 @@
         }
       }
     },
+    "In sync with remote" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リモートと差はありません"
+          }
+        }
+      }
+    },
     "Integrate and Force Push" : {
       "localizations" : {
         "ja" : {
@@ -2961,16 +2971,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Untracked"
-          }
-        }
-      }
-    },
-    "Up to date" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "差はありません"
           }
         }
       }
