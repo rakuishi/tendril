@@ -335,7 +335,8 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
 
     @Test func leftClosesOrLeaves() {
         let n = nav(folderOpen: true)
-        #expect(n.action(for: .left, at: .item("b")) == .close("feat"))
+        #expect(n.action(for: .left, at: .item("b")) == .previousPane)  // 閉じるのは、フォルダの行にいるときだけ
+        #expect(n.action(for: .collapse, at: .item("b")) == .close("feat"))
         #expect(n.action(for: .left, at: .group("feat")) == .close("feat"))
         #expect(nav(folderOpen: false).action(for: .left, at: .group("feat")) == .previousPane)
         #expect(n.action(for: .left, at: .item("main")) == .previousPane)

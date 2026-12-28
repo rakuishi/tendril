@@ -23,7 +23,7 @@ public struct OutlineNavigator<ID: Hashable> {
             Node(position: .group(key), parent: nil, isOpen: isOpen, isHeader: true, closesOnLeft: closesOnLeft)
         }
         public static func folder(_ key: String, isOpen: Bool, parent: String) -> Node {
-            Node(position: .group(key), parent: parent, isOpen: isOpen, isHeader: false, closesOnLeft: true)
+            Node(position: .group(key), parent: parent, isOpen: isOpen, isHeader: false, closesOnLeft: false)
         }
     }
     public enum Key: Sendable { case up, down, left, right, collapse }
