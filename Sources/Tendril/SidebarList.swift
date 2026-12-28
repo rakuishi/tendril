@@ -74,6 +74,7 @@ struct SidebarList: View {
         @Bindable var model = model
         return SidebarScroll(pane: 1, nodes: { nodes }, selection: { model.sidebarItem }, collapsed: $model.collapsedSections,
                       onSelect: { model.select(sidebar: $0) },
+                      source: model.worktreePath,
                       onReturn: { model.activate($0) }) {
             if model.worktree != nil {
                 row(.changes, icon: .changes, title: "Changes") {

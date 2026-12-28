@@ -43,7 +43,7 @@ enum Snapshot {
                             send(String(key.dropFirst(5)), isRepeat: i > 0, releases: i == 19)
                             try? await Task.sleep(for: .milliseconds(30))
                             worst = max(worst, clock.now - before)
-                            seen.insert("\(model.worktreePath ?? "")|\(model.sidebarItem)|\(PaneFocus.shared.cursors)|\(model.filePath ?? "")")
+                            seen.insert("\(model.selectedWorktreePath ?? "")|\(model.sidebarItem)|\(PaneFocus.shared.cursors)|\(model.filePath ?? "")")
                         }
                         let scroll = PaneController.current?.table(inPane: 3)?.enclosingScrollView?.contentView.bounds.minY ?? 0
                         print("長押し 20 回：④の位置 \(scroll) \(clock.now - start)（理想 0.6 秒） 最長 \(worst) 通った行 \(seen.count)")
@@ -172,6 +172,28 @@ enum Snapshot {
                 guard let index = menu.items.firstIndex(where: { $0.keyEquivalent == parts[1] && $0.keyEquivalentModifierMask == .command }) else { continue }
                 print("メニュー ⌘\(parts[1]) \(menu.title) > \(menu.items[index].title)")
                 menu.performActionForItem(at: index)
+            }
+        case "switch": // switch=fix/tax:0,main:50,stage-all:0：作業場所の名前（または操作）と、その前に待つミリ秒。画面の中身の移り変わりを出す
+            Task {
+                let clock = ContinuousClock(), start = clock.now
+                Task {
+                    for step in parts[1].split(separator: ",").map({ $0.split(separator: ":") }) {
+                        try? await Task.sleep(for: .milliseconds(Int(step[1]) ?? 0))
+                        switch step[0] {
+                        case "stage-all": model.toggleAllFiles()
+                        case "delete-first": model.confirmDrop(model.stashes[0])
+                        default:
+                            if let tree = model.repositories.flatMap(\.worktrees).first(where: { $0.title == step[0] }) { model.select(worktree: tree.path) }
+                        }
+                    }
+                }
+                var last = ""
+                while clock.now - start < .milliseconds(1500) {
+                    let title = model.repositories.flatMap(\.worktrees).first { $0.path == model.selectedWorktreePath }?.title ?? ""
+                    let now = "①\(title) 中身=\(model.worktree?.title ?? "") Stash\(model.stashes.count) Branch\(model.refs.locals.count) ファイル\(model.files.map(\.path)) 差分\(model.fileDiffs == nil ? "なし" : "あり") 確認\(model.confirmation == nil ? "なし" : "あり")"
+                    if now != last { print("  移り変わり \((clock.now - start) / .milliseconds(1)) \(now)"); last = now }
+                    try? await Task.sleep(for: .milliseconds(1))
+                }
             }
         case "copy-text": // ⌘C でコピーされる文字。クリップボードは変えない
             let table = window.firstResponder as? PaneTableView

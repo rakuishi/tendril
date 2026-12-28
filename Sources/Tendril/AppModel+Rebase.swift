@@ -19,7 +19,7 @@ extension AppModel {
 
     /// 落とす場所を間違えても始まらないよう、確認する
     func offerRebase(_ item: DragItem, onto target: Branch) {
-        guard case .branch(let branch) = item, let path = worktreePath else { return }
+        guard case .branch(let branch) = item, let path = operablePath else { return }
         if let problem = rebaseProblem(branch) {
             failure = Failure(title: String(localized: "Couldn’t rebase “\(branch.name)”"), message: problem)
             return
@@ -98,7 +98,7 @@ extension AppModel {
     }
 
     func confirmSkip() {
-        guard let state = status.operation, let path = worktreePath else { return }
+        guard let state = status.operation, let path = operablePath else { return }
         confirmation = Confirmation(
             title: state.subject.map { String(localized: "Skip the commit “\($0)”?") } ?? String(localized: "Skip this commit?"),
             message: String(localized: "It won’t be on the branch, and any fixes you made for it will be lost.") + "\n\n"
@@ -115,7 +115,7 @@ extension AppModel {
     /// 競合の印が残っているときだけ確認する
     func markResolved(_ files: [WorkingFile]) {
         let files = files.filter(\.isConflicted)
-        guard !files.isEmpty, let path = worktreePath else { return }
+        guard !files.isEmpty, let path = operablePath else { return }
         let marked = client.filesWithMarkers(files, in: path)
         guard let first = marked.first else { return markResolvedNow(files) }
         let name = (first as NSString).lastPathComponent

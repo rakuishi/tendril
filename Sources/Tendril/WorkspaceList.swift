@@ -17,7 +17,7 @@ struct WorkspaceList: View {
     }
 
     private var list: some View {
-        SidebarScroll(pane: 0, nodes: { nodes }, selection: { model.worktreePath }, collapsed: .constant([]),
+        SidebarScroll(pane: 0, nodes: { nodes }, selection: { model.selectedWorktreePath }, collapsed: .constant([]),
                       onSelect: { model.select(worktree: $0) }) {
             ForEach(model.visibleRepositories) { repo in
                 ForEach(repo.worktrees) { row($0, in: repo) }
@@ -38,7 +38,7 @@ struct WorkspaceList: View {
         let isChild = !tree.isMain && repo.worktrees.contains(where: \.isMain)
         return SidebarRow(icon: tree.isMain ? .folder : .worktree, title: isChild ? tree.title : repo.name,
                           detail: isChild ? nil : tree.title,
-                          isSelected: tree.path == model.worktreePath, isDisabled: tree.isMissing, indent: isChild ? 1 : 0,
+                          isSelected: tree.path == model.selectedWorktreePath, isDisabled: tree.isMissing, indent: isChild ? 1 : 0,
                           action: { model.select(worktree: tree.path) }) {
             if isPinned, !isChild { Image(icon: .pin).accessibilityLabel("Pinned") }
             if let status {

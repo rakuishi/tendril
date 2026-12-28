@@ -8,7 +8,7 @@ struct DiffPane: View {
     var body: some View {
         if model.sidebarItem == .changes {
             if let file = model.file {
-                DetailTable(rows: workingCopyRows(), contentID: file.path) { model.perform($0) }
+                DetailTable(rows: workingCopyRows(), contentID: "\(model.worktreePath ?? ""):\(file.path)") { model.perform($0) }
             } else {
                 Color.clear
             }

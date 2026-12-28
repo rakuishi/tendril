@@ -63,6 +63,8 @@ private struct ChangesList: View {
                     .itemProvider { model.dragProvider(for: file) }
                 }
             }
+            // 場所を切り替えたら、一番上から見せる
+            .id(model.worktreePath)
             // 選んでいる行の上なら、選んでいるファイル全部が渡ってくる
             .contextMenu(forSelectionType: String.self) { paths in
                 let selected = files.filter { paths.contains($0.path) }, targets = selected.filter(\.canToggle)

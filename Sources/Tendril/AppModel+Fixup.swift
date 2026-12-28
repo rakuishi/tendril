@@ -23,7 +23,7 @@ extension AppModel {
     }
 
     func setDestination(_ destination: CommitDestination) {
-        guard let path = worktreePath, destination != commitDestination else { return }
+        guard let path = operablePath, destination != commitDestination else { return }
         fixupTargets[path] = nil
         setAmending(destination == .amend)
         if case .fixup(let sha) = destination { fixupTargets[path] = sha }
@@ -38,6 +38,7 @@ extension AppModel {
     }
 
     func commitFixup(_ target: Commit) {
+        guard operablePath != nil else { return }
         isCommitting = true
         PaneController.current?.leaveDiff()
         enqueue(String(localized: "Couldn’t commit"), note: String(localized: "Your changes are still here.")) { [self] client, path in

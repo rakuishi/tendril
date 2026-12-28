@@ -13,7 +13,7 @@ extension AppModel {
 
     /// 一度に 1 つだけ動かす。フェッチは手元の変更とぶつからないので、ほかの操作を待たせない
     private func start(_ action: RemoteAction, failure: String, _ work: @escaping @MainActor (GitClient, String) async throws -> Void) {
-        guard remoteAction == nil, let path = worktreePath, let repository else { return }
+        guard remoteAction == nil, let path = operablePath, let repository else { return }
         remoteAction = action
         let client = client, background = backgroundFetch
         let previous = action == .fetch ? nil : operationTask
@@ -76,7 +76,7 @@ extension AppModel {
     }
 
     func push(force: Bool) {
-        guard canPush, let path = worktreePath else { return }
+        guard canPush, let path = operablePath else { return }
         Task {
             let target: PushTarget
             do { target = try await client.pushTarget(in: path) } catch {
@@ -131,7 +131,7 @@ extension AppModel {
 
     /// ほかの人にも影響するので、必ず確認する
     func confirmDeleteRemote(_ branch: Branch) {
-        guard remoteAction == nil, let path = worktreePath else { return }
+        guard remoteAction == nil, let path = operablePath else { return }
         Task {
             let loose: Int
             do { loose = try await client.looseCommitCount(ofRemote: branch, in: path) } catch {

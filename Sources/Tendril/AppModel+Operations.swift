@@ -55,7 +55,7 @@ extension AppModel {
     /// 続けて操作しても git がぶつからないよう、1 つずつ順番に行う。
     /// 失敗したら、failure を題名にして理由を出す。note には、変わっていないものなど、安心してよいことを書く
     func enqueue(_ failure: String, note: String? = nil, _ work: @escaping @MainActor (GitClient, String) async throws -> Void) {
-        guard let path = worktreePath else { return }
+        guard let path = operablePath else { return }
         let previous = operationTask, client = client
         operationTask = Task {
             await previous?.value
@@ -166,7 +166,7 @@ extension AppModel {
 
     /// 入力欄が空なら、直前のコミットのメッセージを入れる。オフにしたとき、書き換えていなければ取り除く
     func setAmending(_ isOn: Bool) {
-        guard let path = worktreePath, isOn != isAmending else { return }
+        guard let path = operablePath, isOn != isAmending else { return }
         guard isOn else {
             return endAmending(at: path)
         }
@@ -193,11 +193,12 @@ extension AppModel {
     }
 
     func commitStaged() {
-        guard canCommit, let path = worktreePath else { return }
+        guard canCommit, let path = operablePath else { return }
         if let target = fixupTarget { return commitFixup(target) }
         guard isAmending, let head = status.head else { return commit(amend: false) }
         Task {
             guard await client.isPushed(head, in: path) else { return commit(amend: true) }
+            guard operablePath == path else { return }
             confirmation = Confirmation(
                 title: String(localized: "Amend a pushed commit?"),
                 message: String(localized: "The last commit is already on the remote. If you amend it, the next push must be a force push, which overwrites the remote."),
@@ -206,7 +207,7 @@ extension AppModel {
     }
 
     private func commit(amend: Bool) {
-        guard canCommit else { return }
+        guard canCommit, operablePath != nil else { return }
         let message = commitMessage
         isCommitting = true
         PaneController.current?.leaveDiff()

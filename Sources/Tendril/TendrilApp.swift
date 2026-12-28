@@ -29,11 +29,11 @@ struct TendrilApp: App {
             }
             CommandGroup(replacing: .printItem) {}
             CommandMenu("Workspace") {
-                Button("Open in Finder") { if let path = model.worktreePath { model.revealInFinder(path) } }
+                Button("Open in Finder") { if let path = model.selectedWorktreePath { model.revealInFinder(path) } }
                     .keyboardShortcut("f", modifiers: [.command, .shift])
-                Button("Open in Terminal") { if let path = model.worktreePath { model.open(path, with: model.terminalApp) } }
+                Button("Open in Terminal") { if let path = model.selectedWorktreePath { model.open(path, with: model.terminalApp) } }
                     .keyboardShortcut("t", modifiers: [.command, .shift])
-                Button("Open in Editor") { if let path = model.worktreePath { model.open(path, with: model.editorApp) } }
+                Button("Open in Editor") { if let path = model.selectedWorktreePath { model.open(path, with: model.editorApp) } }
                     .keyboardShortcut("e", modifiers: [.command, .shift])
                 Divider()
                 Button("Pin / Unpin") { if let repo = model.repository { model.togglePin(repo) } }

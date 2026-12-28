@@ -99,7 +99,7 @@ extension AppModel {
 
     /// 失われるコミットがあるときだけ確認する
     func deleteBranch(_ branch: Branch) {
-        guard let path = worktreePath else { return }
+        guard let path = operablePath else { return }
         Task {
             guard await !client.isMerged(branch, in: path) else { return deleteBranchNow(branch, at: path) }
             guard worktreePath == path else { return }
@@ -120,7 +120,7 @@ extension AppModel {
     }
 
     func askNewName(of branch: Branch) {
-        guard let path = worktreePath else { return }
+        guard let path = operablePath else { return }
         newBranch = NewBranchRequest(source: .branch(branch), path: path, suggestedName: branch.name, renamed: branch)
     }
 
@@ -206,7 +206,7 @@ extension AppModel {
     }
 
     private func askBranchName(for item: DragItem, makesWorktree: Bool) {
-        guard let path = worktreePath else { return }
+        guard let path = operablePath else { return }
         var name = ""
         if case .branch(let branch) = item { name = branch.isRemote ? RefSnapshot.localName(ofRemote: branch.name) : branch.name }
         newBranch = NewBranchRequest(source: item, path: path, suggestedName: name, makesWorktree: makesWorktree)
@@ -289,7 +289,7 @@ extension AppModel {
     private func delete(_ tree: Worktree, branch: Branch?, force: Bool, host: String) {
         let previous = worktreePath
         // 消す場所を開いたままにしない。別のリポジトリを見ていたときも、⌘Z がこの削除に効くように移る
-        select(worktree: host)
+        select(worktree: host, immediately: true)
         guard worktreePath == host else { return }
         show(toast: String(localized: "Deleting the Worktree…"), .progress)
         enqueue(String(localized: "Couldn’t delete the Worktree")) { [self] client, path in
@@ -309,7 +309,7 @@ extension AppModel {
     }
 
     private func forget(_ tree: Worktree, host: String) {
-        select(worktree: host)
+        select(worktree: host, immediately: true)
         guard worktreePath == host else { return }
         enqueue(String(localized: "Couldn’t remove the Worktree from the list")) { [self] client, path in
             try await client.forgetWorktree(tree, in: path)

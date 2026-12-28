@@ -91,6 +91,8 @@ struct SidebarScroll<ID: Hashable, Content: View>: View {
     /// 折りたたんでいる見出しとフォルダ
     @Binding var collapsed: Set<String>
     let onSelect: (ID) -> Void
+    /// 変わったら、一番上から見せる
+    var source: String?
     var onReturn: (ID) -> Void = { _ in }
     @ViewBuilder let content: Content
     @Environment(\.controlActiveState) private var windowState
@@ -107,10 +109,15 @@ struct SidebarScroll<ID: Hashable, Content: View>: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 1) { content }
                     .padding(.horizontal, 8).padding(.vertical, 8)
+                    .id("top")
             }
             .hidesTopEdgeEffect()
             .background(KeyCatcher(pane: pane) { handle($0, proxy) })
             .onChange(of: selection()) { cursor = nil }
+            .onChange(of: source) {
+                cursor = nil
+                proxy.scrollTo("top", anchor: .top)
+            }
         }
         .environment(\.sidebarFocused, isFocused)
         .environment(\.sidebarCursor, isFocused ? cursor : nil)

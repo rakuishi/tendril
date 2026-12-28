@@ -64,7 +64,10 @@ final class AppModel {
     private(set) var repositories: [Repository] = []
     private(set) var statuses: [String: WorkingStatus] = [:]
     private(set) var isScanning = false
+    /// ②③④に出している作業場所。操作もここに対して行う
     private(set) var worktreePath: String?
+    /// ①で選んだが、まだ中身を読んでいる作業場所。揃うまで、②③④には前の場所を出しておく
+    private(set) var pendingWorktree: String?
 
     // ② サイドバー
     private(set) var refs = RefSnapshot()
@@ -144,6 +147,10 @@ final class AppModel {
     @ObservationIgnored private var historyTask: Task<Void, Never>?
     @ObservationIgnored private var filesTask: Task<Void, Never>?
     @ObservationIgnored private var diffTask: Task<Void, Never>?
+    @ObservationIgnored private var switchTask: Task<Void, Never>?
+    @ObservationIgnored private var switchDeadline: Task<Void, Never>?
+    /// 切り替え先の、先に読み終わった分
+    @ObservationIgnored private var arrived: WorktreeContents?
     @ObservationIgnored private let worktreeSettler = Settler()
     @ObservationIgnored private let sidebarSettler = Settler()
     @ObservationIgnored private let commitSettler = Settler()
@@ -183,6 +190,10 @@ final class AppModel {
     var repository: Repository? {
         repositories.first { $0.worktrees.contains { $0.path == worktreePath } }
     }
+    /// ①で選んでいる場所
+    var selectedWorktreePath: String? { pendingWorktree ?? worktreePath }
+    /// 操作してよい作業場所。切り替えの途中は、①で選んだ場所と見えている中身が違うので、操作を受け付けない
+    var operablePath: String? { pendingWorktree == nil ? worktreePath : nil }
     var status: WorkingStatus { worktreePath.flatMap { statuses[$0] } ?? WorkingStatus() }
     var commit: Commit? { commits.first { $0.sha == commitSHA } }
     var file: WorkingFile? { files.first { $0.path == filePath } }
@@ -212,15 +223,18 @@ final class AppModel {
             if !result.failures.isEmpty {
                 failure = Failure(title: String(localized: "Some repositories couldn’t be read"), message: result.failures.joined(separator: "\n"))
             }
-            if worktree == nil {
+            let all = repositories.flatMap(\.worktrees).filter { !$0.isMissing }
+            if let pendingWorktree, all.contains(where: { $0.path == pendingWorktree }) {
+                // 切り替えの途中。このあと新しく読んだ中身に変わる
+            } else if worktree == nil {
                 let last = defaults.string(forKey: "lastWorktree")
-                let all = repositories.flatMap(\.worktrees).filter { !$0.isMissing }
-                if let next = all.first(where: { $0.path == last }) ?? all.first { select(worktree: next.path) }
-                else { worktreePath = nil; clearDetail(); watcher = nil }
+                if let next = all.first(where: { $0.path == last }) ?? all.first { select(worktree: next.path, immediately: true) }
+                else { cancelSwitch(); worktreePath = nil; clearDetail(); watcher = nil }
             } else {
+                cancelSwitch()
                 refresh()
             }
-            let selected = worktreePath
+            let selected = selectedWorktreePath
             await withTaskGroup(of: (String, WorkingStatus?).self) { group in
                 for tree in repositories.flatMap(\.worktrees) where !tree.isMissing && tree.path != selected {
                     group.addTask { (tree.path, try? await client.status(in: tree.path)) }
@@ -232,21 +246,96 @@ final class AppModel {
         }
     }
 
-    func select(worktree path: String) {
-        guard path != worktreePath else { return }
+    /// 中身が揃ってから、②③④を一度に入れ替える。先に空にすると、読み終わったときに行が割り込んで、ぶれて見える。
+    /// immediately は、続けてその場所で操作するとき用。待たずに空にして切り替える
+    func select(worktree path: String, immediately: Bool = false) {
+        guard path != selectedWorktreePath || immediately else { return }
         guard let tree = repositories.flatMap(\.worktrees).first(where: { $0.path == path }), !tree.isMissing else { return }
+        cancelSwitch()
+        // 読み終わる前に、見えている場所へ戻った
+        guard path != worktreePath else { return }
+        if immediately {
+            show(worktree: path)
+            load(worktree: path)
+        } else {
+            pendingWorktree = path
+            worktreeSettler.run { [self] in load(worktree: path) }
+        }
+    }
+
+    private func cancelSwitch() {
+        worktreeSettler.cancel(); switchTask?.cancel(); switchDeadline?.cancel()
+        pendingWorktree = nil; switchTask = nil; switchDeadline = nil; arrived = nil
+    }
+
+    /// ②③④を空にして、新しい場所に切り替える。揃っていれば、続けて apply を呼ぶ
+    private func show(worktree path: String) {
+        cancelSwitch()
         worktreePath = path
         clearDetail()
-        watcher = nil
-        worktreeSettler.run { [self] in
-            recent[path] = Date().timeIntervalSince1970
-            defaults.set(path, forKey: "lastWorktree")
-            watch(path)
-            refresh()
-            loadAvatars()
-            // 行き来するたびに問い合わせない
-            loadPullRequests(ifOlderThan: .seconds(60))
+        // 前の場所について聞いている画面は閉じる
+        confirmation = nil; newBranch = nil; isNamingStash = false
+        recent[path] = Date().timeIntervalSince1970
+        defaults.set(path, forKey: "lastWorktree")
+        watch(path)
+        loadAvatars()
+        // 行き来するたびに問い合わせない
+        loadPullRequests(ifOlderThan: .seconds(60))
+    }
+
+    private func load(worktree path: String) {
+        let task = Task {
+            do {
+                let contents = try await contents(of: path)
+                try Task.checkCancellation()
+                if pendingWorktree == path {
+                    arrived = contents
+                    // 最初に見える差分まで揃える。読めなくても切り替え、理由はそのあとの読み直しで出す
+                    async let targets = try? commitTargets(contents.status, contents.refs, path: path)
+                    async let diffs = try? diffs(of: contents.status.files.first, in: path)
+                    let (newTargets, newDiffs) = await (targets, diffs)
+                    try Task.checkCancellation()
+                    // 差分を読んでいる間に、時間切れで先に出すことがある。そのときは取り消されて、ここには来ない
+                    switchTask = nil // 自分を取り消さない
+                    finishSwitch(to: path, contents)
+                    if let newTargets { (commitTargets, unpushedTargets, targetsSource) = newTargets }
+                    if let newDiffs, file != nil { diffTask?.cancel(); fileDiffs = newDiffs }
+                } else {
+                    apply(contents, path: path)
+                }
+            } catch {
+                if Task.isCancelled { return }
+                if pendingWorktree == path {
+                    switchTask = nil // 自分を取り消さない
+                    show(worktree: path)
+                }
+                report(error)
+                detailTask = nil
+                return
+            }
+            detailTask = nil
+            if needsRefresh || targetsSource == nil { needsRefresh = false; refresh() }
         }
+        guard pendingWorktree == path else { detailTask = task; return }
+        switchTask = task
+        // 時間がかかるときは、押したことがわかるように、先に切り替える
+        switchDeadline = Task {
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled, pendingWorktree == path else { return }
+            if let arrived {
+                finishSwitch(to: path, arrived)
+                refresh()
+            } else {
+                switchTask = nil
+                show(worktree: path)
+                detailTask = task
+            }
+        }
+    }
+
+    private func finishSwitch(to path: String, _ contents: WorktreeContents) {
+        show(worktree: path)
+        apply(contents, path: path)
     }
 
     private func clearDetail() {
@@ -274,6 +363,8 @@ final class AppModel {
             let gitDirs = (try? await client.gitDirectories(in: path)) ?? []
             guard worktreePath == path else { return }
             watcher = FileWatcher(paths: [path] + gitDirs) { AppModel.shared.refresh() }
+            // 読んでから監視を始めるまでの間の変更を、取りこぼさない
+            if !gitDirs.isEmpty { refresh() }
         }
     }
 
@@ -292,13 +383,15 @@ final class AppModel {
         if detailTask != nil { needsRefresh = true; return }
         detailTask = Task {
             do {
-                async let status = client.status(in: path)
-                async let refs = client.refs(in: path)
-                async let stashes = client.stashes(in: path)
-                let (newStatus, newRefs, newStashes) = try await (status, refs, stashes)
+                let contents = try await contents(of: path)
                 try Task.checkCancellation()
-                apply(status: newStatus, refs: newRefs, stashes: newStashes, path: path)
-                try await loadCommitTargets(newStatus, newRefs, path: path)
+                apply(contents, path: path)
+                // コミットやブランチが変わったときだけ読み直す
+                if targetsSource?.head != contents.status.head || targetsSource?.refs != contents.refs {
+                    let targets = try await commitTargets(contents.status, contents.refs, path: path)
+                    try Task.checkCancellation()
+                    if worktreePath == path { (commitTargets, unpushedTargets, targetsSource) = targets }
+                }
             } catch {
                 report(error)
             }
@@ -308,17 +401,26 @@ final class AppModel {
         }
     }
 
-    /// コミットやブランチが変わったときだけ読み直す
-    private func loadCommitTargets(_ status: WorkingStatus, _ refs: RefSnapshot, path: String) async throws {
-        guard targetsSource?.head != status.head || targetsSource?.refs != refs else { return }
+    private struct WorktreeContents {
+        let status: WorkingStatus, refs: RefSnapshot, stashes: [Stash]
+    }
+
+    private func contents(of path: String) async throws -> WorktreeContents {
+        async let status = client.status(in: path)
+        async let refs = client.refs(in: path)
+        async let stashes = client.stashes(in: path)
+        return try await WorktreeContents(status: status, refs: refs, stashes: stashes)
+    }
+
+    private typealias Targets = (CommitTargets, Set<String>, (head: String?, refs: RefSnapshot)?)
+
+    private func commitTargets(_ status: WorkingStatus, _ refs: RefSnapshot, path: String) async throws -> Targets {
         let targets = try await client.commitTargets(refs: refs, in: path)
         let head = refs.locals.first(where: \.isHead)
         let upstream = head.flatMap { $0.isUpstreamGone ? nil : $0.upstream }
         let unpushed = refs.remotes.isEmpty || targets.last == nil ? []
             : try await client.unpushedCommits(of: "HEAD", upstream: upstream, limit: 1000, worktree: path)
-        try Task.checkCancellation()
-        guard worktreePath == path else { return }
-        (commitTargets, unpushedTargets, targetsSource) = (targets, unpushed, (status.head, refs))
+        return (targets, unpushed, (status.head, refs))
     }
 
     private func update(_ status: WorkingStatus, at path: String) {
@@ -338,7 +440,8 @@ final class AppModel {
         }
     }
 
-    private func apply(status: WorkingStatus, refs newRefs: RefSnapshot, stashes newStashes: [Stash], path: String) {
+    private func apply(_ contents: WorktreeContents, path: String) {
+        let (status, newRefs, newStashes) = (contents.status, contents.refs, contents.stashes)
         let historyChanged = newRefs != refs || newStashes != stashes || statuses[path]?.head != status.head
         let branchChanged = worktree.map { $0.branch != status.branch } ?? false
         update(status, at: path)
@@ -528,20 +631,25 @@ final class AppModel {
         guard let file, let path = worktreePath else { fileDiffs = nil; return }
         diffTask = Task {
             do {
-                var result: [FileDiffEntry] = []
-                for change in file.changes {
-                    let diff = try await client.diff(of: change, in: path)
-                    var added: Int?, removed: Int?
-                    if case .text(let lines) = diff {
-                        added = lines.count { $0.kind == .added }
-                        removed = lines.count { $0.kind == .removed }
-                    }
-                    result.append(FileDiffEntry(file: change, added: added, removed: removed, diff: diff))
-                }
+                let result = try await diffs(of: file, in: path)
                 try Task.checkCancellation()
                 if fileDiffs != result { fileDiffs = result }
             } catch { report(error) }
         }
+    }
+
+    private func diffs(of file: WorkingFile?, in path: String) async throws -> [FileDiffEntry] {
+        var result: [FileDiffEntry] = []
+        for change in file?.changes ?? [] {
+            let diff = try await client.diff(of: change, in: path)
+            var added: Int?, removed: Int?
+            if case .text(let lines) = diff {
+                added = lines.count { $0.kind == .added }
+                removed = lines.count { $0.kind == .removed }
+            }
+            result.append(FileDiffEntry(file: change, added: added, removed: removed, diff: diff))
+        }
+        return result
     }
 
     func report(_ error: Error) {
