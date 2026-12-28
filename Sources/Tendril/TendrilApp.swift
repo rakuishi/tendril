@@ -97,7 +97,10 @@ struct MainView: View {
             .frame(minWidth: 900, minHeight: 480)
             .navigationTitle(model.repository?.name ?? "Tendril")
             .navigationSubtitle(model.windowSubtitle)
+            // 標準の題は文字の大きさを変えられないので、隠して自前のものを出す。名前はウインドウメニューなどに使われる
+            .toolbar(removing: .title)
             .toolbar {
+                TitleItem(model: model)
                 RemoteToolbar(model: model)
             }
             .alert(model.failure?.title ?? "", isPresented: Binding(
@@ -127,9 +130,75 @@ struct MainView: View {
 
 extension AppModel {
     /// 今のブランチと、つながっているリモートのブランチ
-    var windowSubtitle: String {
-        guard let head = refs.locals.first(where: \.isHead) else { return worktree?.title ?? "" }
-        guard let upstream = head.upstream else { return "\(head.name) → None" }
-        return "\(head.name) → " + (head.isUpstreamGone ? String(localized: "\(upstream) (deleted on remote)") : upstream)
+    var windowSubtitle: String { headTitle.branch + headTitle.upstream }
+
+    var headTitle: (branch: String, upstream: String) {
+        guard let head = refs.locals.first(where: \.isHead) else { return (worktree?.title ?? "", "") }
+        guard let upstream = head.upstream else { return (head.name, " → None") }
+        return (head.name, " → " + (head.isUpstreamGone ? String(localized: "\(upstream) (deleted on remote)") : upstream))
+    }
+}
+
+/// 題に使える幅。題が長いと、macOS は題を省かずにボタンのほうを畳むので、先に抑える
+@MainActor @Observable
+final class BarSpace {
+    static let shared = BarSpace()
+    /// 再読み込み・Pull・Push が並ぶ幅。数字が付いたときと、⌥ で Force Push になったときも入る
+    private static let buttonsWidth: CGFloat = 300
+    private(set) var titleWidth: CGFloat = 400
+
+    func update(barWidth: CGFloat) {
+        let width = max(80, (barWidth - Self.buttonsWidth).rounded())
+        if width != titleWidth { titleWidth = width }
+    }
+}
+
+/// 中身の幅のまま出し、上限を超えるときだけ縮める。frame(maxWidth:) は、ツールバーの中では文字を省かない
+private struct WidthLimit: ViewModifier {
+    let width: CGFloat
+    func body(content: Content) -> some View { Limited(width: width) { content } }
+
+    private struct Limited: Layout {
+        let width: CGFloat
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: proposal.height)) ?? .zero
+        }
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+        }
+    }
+}
+
+/// バーの左端に 1 行で出す、リポジトリ名と今のブランチ
+private struct TitleItem: ToolbarContent {
+    let model: AppModel
+
+    var body: some ToolbarContent {
+        if #available(macOS 26, *) {
+            ToolbarItem(placement: .navigation) { TitleLabel(model: model) }.sharedBackgroundVisibility(.hidden)
+            // ボタンを右端に寄せる
+            ToolbarSpacer(.flexible)
+        } else {
+            ToolbarItem(placement: .navigation) { TitleLabel(model: model) }
+            ToolbarItem { Spacer() }
+        }
+    }
+}
+
+private struct TitleLabel: View {
+    let model: AppModel
+
+    var body: some View {
+        let name = model.repository?.name ?? "Tendril", head = model.headTitle
+        HStack(spacing: 12) {
+            Text(verbatim: name).fontWeight(.semibold).layoutPriority(1)
+            // 狭いときは、上流のほうから省く
+            Text(AttributedString(head.branch) + AttributedString(head.upstream, attributes: AttributeContainer().foregroundColor(.secondary)))
+        }
+        .font(.title3).lineLimit(1).truncationMode(.tail)
+        .padding(.leading, 12)
+        .modifier(WidthLimit(width: BarSpace.shared.titleWidth))
+        .help(name + "\n" + model.windowSubtitle)
+        .accessibilityElement(children: .combine)
     }
 }

@@ -57,6 +57,15 @@ final class PaneController: NSSplitViewController {
         ])
     }
 
+    override func splitViewDidResizeSubviews(_ notification: Notification) {
+        super.splitViewDidResizeSubviews(notification)
+        guard splitViewItems.count > 1 else { return }
+        let side = splitViewItems[1].viewController.view
+        let x = side.convert(side.bounds, to: view).minX, width = view.bounds.width - x
+        // 配置の途中で題を描き直さない
+        DispatchQueue.main.async { BarSpace.shared.update(barWidth: width) }
+    }
+
     override func viewDidLayout() {
         super.viewDidLayout()
         guard needsInitialWidths, view.bounds.width > 860 else { return }
