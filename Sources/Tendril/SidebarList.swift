@@ -37,12 +37,15 @@ struct SidebarList: View {
     /// 矢印キーで動くための、表示中の行の並び。body の並びと合わせる
     private var nodes: [Node] {
         guard model.worktree != nil else { return [] }
-        func section(_ key: String, closesOnLeft: Bool = false, _ children: () -> [Node]) -> [Node] {
-            [.header(key, isOpen: isOpen(key), closesOnLeft: closesOnLeft)] + (isOpen(key) ? children() : [])
+        func section(_ key: String, _ children: () -> [Node]) -> [Node] {
+            [.header(key, isOpen: isOpen(key))] + (isOpen(key) ? children() : [])
         }
         var result: [Node] = [.item(.changes)]
         if !model.stashes.isEmpty {
-            result += section("stashes", closesOnLeft: true) { model.stashes.map { .item(.stash($0.sha), parent: "stashes") } }
+            // 見出しだが、フォルダと同じように、開いていても止まって ← で閉じられるようにする
+            let isOpen = isOpen("stashes")
+            result.append(.folder("stashes", isOpen: isOpen))
+            if isOpen { result += model.stashes.map { .item(.stash($0.sha), parent: "stashes") } }
         }
         result += section("branches") {
             (detachedHead == nil ? [] : [.item(.ref("HEAD"), parent: "branches")])

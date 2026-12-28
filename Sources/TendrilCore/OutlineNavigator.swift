@@ -13,17 +13,16 @@ public struct OutlineNavigator<ID: Hashable> {
         public let isOpen: Bool
         /// 開いている見出しは、↑↓ では飛ばす
         let isHeader: Bool
-        /// 中の行で ← を押したら、これを閉じる
-        let closesOnLeft: Bool
 
         public static func item(_ id: ID, parent: String? = nil) -> Node {
-            Node(position: .item(id), parent: parent, isOpen: false, isHeader: false, closesOnLeft: false)
+            Node(position: .item(id), parent: parent, isOpen: false, isHeader: false)
         }
-        public static func header(_ key: String, isOpen: Bool, closesOnLeft: Bool = false) -> Node {
-            Node(position: .group(key), parent: nil, isOpen: isOpen, isHeader: true, closesOnLeft: closesOnLeft)
+        public static func header(_ key: String, isOpen: Bool) -> Node {
+            Node(position: .group(key), parent: nil, isOpen: isOpen, isHeader: true)
         }
-        public static func folder(_ key: String, isOpen: Bool, parent: String) -> Node {
-            Node(position: .group(key), parent: parent, isOpen: isOpen, isHeader: false, closesOnLeft: false)
+        /// 開いていても ↑↓ で止まる
+        public static func folder(_ key: String, isOpen: Bool, parent: String? = nil) -> Node {
+            Node(position: .group(key), parent: parent, isOpen: isOpen, isHeader: false)
         }
     }
     public enum Key: Sendable { case up, down, left, right, collapse }
@@ -68,11 +67,8 @@ public struct OutlineNavigator<ID: Hashable> {
             return index + 1 < nodes.count && nodes[index + 1].parent == key ? .move(nodes[index + 1].position) : .none
         case .left:
             if case .group(let key) = node.position, node.isOpen { return .close(key) }
-            if let parent = node.parent {
-                if nodes.contains(where: { $0.position == .group(parent) && $0.closesOnLeft }) { return .close(parent) }
-                if !hasPreviousPane { return .move(.group(parent)) }
-            }
-            return hasPreviousPane ? .previousPane : .none
+            if hasPreviousPane { return .previousPane }
+            return node.parent.map { .move(.group($0)) } ?? .none
         case .collapse:
             if case .group(let key) = node.position, node.isOpen { return .close(key) }
             return node.parent.map { .close($0) } ?? .none

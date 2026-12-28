@@ -371,12 +371,16 @@ private func texts(_ diff: FileDiff, _ kind: DiffLine.Kind) -> [String] {
         #expect(n.action(for: .collapse, at: .item("wc")) == .none)
     }
 
-    @Test func leftInStashesClosesThenLeaves() {
+    @Test func stashesBehaveLikeFolder() {
         func nav(_ isOpen: Bool) -> Nav {
-            Nav(nodes: [.header("stashes", isOpen: isOpen, closesOnLeft: true)] + (isOpen ? [.item("s", parent: "stashes")] : []),
+            Nav(nodes: [.item("changes"), .folder("stashes", isOpen: isOpen)] + (isOpen ? [.item("s", parent: "stashes")] : []),
                 hasPreviousPane: true)
         }
-        #expect(nav(true).action(for: .left, at: .item("s")) == .close("stashes"))
+        #expect(nav(true).action(for: .left, at: .item("s")) == .previousPane)
+        #expect(nav(true).action(for: .collapse, at: .item("s")) == .close("stashes"))
+        #expect(nav(true).action(for: .up, at: .item("s")) == .move(.group("stashes")))
+        #expect(nav(true).action(for: .down, at: .item("changes")) == .move(.group("stashes")))
+        #expect(nav(true).action(for: .left, at: .group("stashes")) == .close("stashes"))
         #expect(nav(false).action(for: .left, at: .group("stashes")) == .previousPane)
     }
 
