@@ -321,6 +321,8 @@ final class CommitCell: NSTableCellView {
         return NSGradient(colors: stride(from: 0, through: 1, by: 0.125).map { (t: CGFloat) in
             func mix(_ x: CGFloat, _ y: CGFloat) -> CGFloat { x + (y - x) * t }
             let hue = (a.hueComponent + turn * t + 1).truncatingRemainder(dividingBy: 1)
+        // 青とオレンジのように反対側の色どうしだと、途中で緑や黄を通って虹のように見えるので、そのまま混ぜる
+        if abs(turn) > 0.42 { return NSGradient(starting: a, ending: b) }
             return NSColor(colorSpace: .sRGB, hue: hue, saturation: mix(a.saturationComponent, b.saturationComponent),
                            brightness: mix(a.brightnessComponent, b.brightnessComponent), alpha: 1)
         })

@@ -10,8 +10,10 @@ enum Palette {
     static let untracked = NSColor.systemGray
 
     /// 履歴の線。先頭が手元のブランチで、続きは枝が増えたときに使う。
-    /// 2 本目は、上流にだけあるコミットの線（ティール）と見分けやすい色にする
-    static let branches: [NSColor] = [.systemBlue, .systemIndigo, .systemTeal, .systemGreen]
+    /// 5 本目までは寒色。ティールは上流にだけあるコミットの線、赤は削除や失敗、黄はタグに使うので入れない。
+    /// ミントはティールと近いので、出番の少ない後ろのほうに置く
+    static let branches: [NSColor] = [.systemBlue, .systemIndigo, .systemGreen, .systemPurple,
+                                      .systemMint, .systemOrange, .systemPink, .systemBrown]
     /// 上流にだけあるコミットの線。リモートのラベルと同じ色
     static let remoteBranch = NSColor.systemTeal
 
