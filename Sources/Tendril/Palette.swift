@@ -6,6 +6,9 @@ enum Palette {
     /// 選択中の行の青。macOS 標準の一覧と同じ色で、今いるブランチの塗りとドロップ先の枠にも使う
     static let selection = NSColor.selectedContentBackgroundColor
 
+    /// お知らせの帯。後ろの画面に溶け込まず、反転ほど強くもない、一段違うグレー
+    static let toast = NSColor.unemphasizedSelectedContentBackgroundColor
+
     static let added = NSColor.systemGreen
     static let removed = NSColor.systemRed
     static let modified = NSColor.systemBlue

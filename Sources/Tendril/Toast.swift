@@ -39,10 +39,36 @@ struct ToastView: View {
             Text(verbatim: toast.text).lineLimit(2).truncationMode(.middle)
         }
         .padding(.leading, 14).padding(.trailing, 18).padding(.vertical, 10)
-        .background(.regularMaterial, in: Capsule())
+        // 影は帯だけに付ける。全体に付けると、文字にも影が出る
+        .background { Capsule().fill(Color(nsColor: Palette.toast)).shadow(color: .black.opacity(0.25), radius: 10, y: 4) }
         .overlay { Capsule().strokeBorder(.separator) }
         .frame(maxWidth: 520)
         .allowsHitTesting(false)
-        .transition(.opacity)
+    }
+}
+
+/// お知らせの出し入れ。iOS の通知バナーに似せて、上端の外から降りてきて、上へ戻って消える
+struct ToastLayer: View {
+    let toast: Toast?
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    /// ツールバーと 2 行の帯の高さを足しても、ウインドウの外に隠れる距離
+    private static let hiddenOffset: CGFloat = -130
+
+    private var animation: Animation {
+        if reducesMotion { return .easeOut(duration: 0.2) }
+        // 消えるときは、目を引かないように弾ませない
+        return toast == nil ? .smooth(duration: 0.35) : .spring(duration: 0.5, bounce: 0.15)
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            if let toast {
+                ToastView(toast: toast)
+                    .padding(.top, 10)
+                    .transition(reducesMotion ? .opacity : .offset(y: Self.hiddenOffset))
+            }
+        }
+        // 後ろの画面の変化まで弾まないように、ここだけに付ける
+        .animation(animation, value: toast)
     }
 }
