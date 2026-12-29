@@ -202,6 +202,32 @@ import Testing
         guard case .pushed = try await push(s, force: true) else { Issue.record("上書きしない force は記録しない"); return }
     }
 
+    @Test func knowsWhetherPushIsNeeded() async throws {
+        func need(_ s: Sandbox) async throws -> PushNeed { try await client.pushNeed(refs: client.refs(in: s.repo), in: s.repo) }
+        #expect(try await need(sandbox(pushed: false)) == .push)
+        let s = try sandbox()
+        #expect(try await need(s) == .none)
+        // 未コミットの変更は、送るものに入らない
+        try s.write("b.txt", "2\n")
+        #expect(try await need(s) == .none)
+        try s.git("checkout", "-q", "b.txt")
+        // リモートだけが進んでいる
+        try theyPush(s, "c.txt", "c\n"); try await client.fetch(in: s.repo)
+        #expect(try await need(s) == .forceOnly)
+        // 両方が進んでいる
+        try s.write("b.txt", "2\n"); try s.commit("mine")
+        #expect(try await need(s) == .push)
+        // 差が無くても、同じ名前のリモートブランチがまだ無い
+        try s.git("switch", "-q", "-c", "feat", "--track", "origin/main")
+        #expect(try await need(s) == .push)
+        _ = try await push(s)
+        #expect(try await need(s) == .none)
+        // 送り済みでも、統合できる Fixup がある
+        try s.write("d.txt", "1\n"); try s.commit("D"); try s.write("d.txt", "2\n"); try s.commit("fixup! D")
+        _ = try await push(s)
+        #expect(try await need(s) == .push)
+    }
+
     /// origin/main から作ったブランチを push しても、main は書き換えない
     @Test func neverPushesToDifferentName() async throws {
         let s = try sandbox()

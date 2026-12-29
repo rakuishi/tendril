@@ -93,6 +93,8 @@ final class AppModel {
     private(set) var commitTargets = CommitTargets()
     /// commitTargets のうち、まだ push していないもの
     private(set) var unpushedTargets: Set<String> = []
+    /// 今のブランチに、プッシュするものがあるか。調べ終わるまでは、あるものとみなす
+    private(set) var pushNeed = PushNeed.push
     var isCommitting = false
     var confirmation: Confirmation?
     /// Stash する前に、名前を入れる画面を出しているか
@@ -264,7 +266,7 @@ final class AppModel {
                     // 差分を読んでいる間に、時間切れで先に出すことがある。そのときは取り消されて、ここには来ない
                     switchTask = nil // 自分を取り消さない
                     finishSwitch(to: path, contents)
-                    if let newTargets { (commitTargets, unpushedTargets, targetsSource) = newTargets }
+                    if let newTargets { (commitTargets, unpushedTargets, pushNeed, targetsSource) = newTargets }
                     if let newDiffs, file != nil { diffTask?.cancel(); fileDiffs = newDiffs }
                 } else {
                     apply(contents, path: path)
@@ -311,7 +313,7 @@ final class AppModel {
         branchToReveal = nil
         sidebarSettler.cancel()
         refs = RefSnapshot(); stashes = []; sidebarItem = .changes
-        commitTargets = CommitTargets(); unpushedTargets = []; targetsSource = nil
+        commitTargets = CommitTargets(); unpushedTargets = []; pushNeed = .push; targetsSource = nil
         clearHistory()
     }
 
@@ -356,7 +358,7 @@ final class AppModel {
                 if targetsSource?.head != contents.status.head || targetsSource?.refs != contents.refs {
                     let targets = try await commitTargets(contents.status, contents.refs, path: path)
                     try Task.checkCancellation()
-                    if worktreePath == path { (commitTargets, unpushedTargets, targetsSource) = targets }
+                    if worktreePath == path { (commitTargets, unpushedTargets, pushNeed, targetsSource) = targets }
                 }
             } catch {
                 report(error)
@@ -378,7 +380,7 @@ final class AppModel {
         return try await WorktreeContents(status: status, refs: refs, stashes: stashes)
     }
 
-    private typealias Targets = (CommitTargets, Set<String>, (head: String?, refs: RefSnapshot)?)
+    private typealias Targets = (CommitTargets, Set<String>, PushNeed, (head: String?, refs: RefSnapshot)?)
 
     private func commitTargets(_ status: WorkingStatus, _ refs: RefSnapshot, path: String) async throws -> Targets {
         let targets = try await client.commitTargets(refs: refs, in: path)
@@ -386,7 +388,7 @@ final class AppModel {
         let upstream = head.flatMap { $0.isUpstreamGone ? nil : $0.upstream }
         let unpushed = refs.remotes.isEmpty || targets.last == nil ? []
             : try await client.unpushedCommits(of: "HEAD", upstream: upstream, limit: 1000, worktree: path)
-        return (targets, unpushed, (status.head, refs))
+        return (targets, unpushed, await client.pushNeed(refs: refs, in: path), (status.head, refs))
     }
 
     private func update(_ status: WorkingStatus, at path: String) {

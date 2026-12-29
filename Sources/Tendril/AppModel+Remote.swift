@@ -6,7 +6,9 @@ enum RemoteAction { case fetch, pull, push }
 // MARK: リモートとのやりとり
 
 extension AppModel {
-    var canPush: Bool { remoteAction == nil && status.branch != nil && status.head != nil }
+    func canPush(force: Bool) -> Bool {
+        remoteAction == nil && status.branch != nil && status.head != nil && (pushNeed == .push || (force && pushNeed == .forceOnly))
+    }
     var canPull: Bool {
         remoteAction == nil && status.upstream != nil && refs.locals.first(where: \.isHead)?.isUpstreamGone == false
     }
@@ -76,7 +78,7 @@ extension AppModel {
     }
 
     func push(force: Bool) {
-        guard canPush, let path = operablePath else { return }
+        guard canPush(force: force), let path = operablePath else { return }
         Task {
             let target: PushTarget
             do { target = try await client.pushTarget(in: path) } catch {
@@ -257,7 +259,7 @@ private struct PushButton: View {
             RemoteLabel(title: isForce ? "Force Push" : "Push", icon: isForce ? .warning : .push,
                         count: model.status.ahead, isRunning: model.remoteAction == .push)
         }
-        .disabled(!model.canPush)
+        .disabled(!model.canPush(force: isForce))
         .help("Hold ⌥ to force push")
         .onModifierKeysChanged(mask: .option) { isForce = $1.contains(.option) }
     }

@@ -38,6 +38,15 @@ public enum PushResult: Sendable {
     case forced(UndoEntry)
 }
 
+/// 今のブランチに、プッシュするものがあるか
+public enum PushNeed: Sendable {
+    /// プッシュ先と同じ
+    case none
+    /// プッシュ先のほうが進んでいるだけ。送るなら、上書きになる
+    case forceOnly
+    case push
+}
+
 /// リモートとのやりとり
 extension GitClient {
     public func hasRemote(in worktree: String) async -> Bool {
@@ -118,6 +127,17 @@ extension GitClient {
         return PushTarget(remote: remote, branch: branch,
                           replacedUpstream: isSame ? nil : (upstreamRemote == "." ? upstream : upstreamRemote + "/" + upstream),
                           setsUpstream: !isSame)
+    }
+
+    /// 上流が変わるときや、統合できる Fixup があるときは、差が無くてもプッシュする意味がある。
+    /// 調べられないときは、押せば理由がわかるように、あるものとみなす
+    public func pushNeed(refs: RefSnapshot, in worktree: String) async -> PushNeed {
+        guard let target = try? await pushTarget(in: worktree), !target.setsUpstream,
+              let head = try? await line(["rev-parse", "HEAD"], in: worktree),
+              let remote = try? await line(["rev-parse", "-q", "--verify", target.trackingRef], in: worktree),
+              (try? await runner.run(["merge-base", "--is-ancestor", head, remote], in: worktree)) != nil,
+              let commits = try? await ownCommits(refs: refs, in: worktree), FixupSteps(commits) == nil else { return .push }
+        return head == remote ? .none : .forceOnly
     }
 
     /// force でも、手元に取り込んでいない変更がリモートにあれば、git が断る
