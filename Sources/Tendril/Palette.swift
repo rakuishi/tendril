@@ -51,17 +51,17 @@ enum Palette {
     static let addedText = NSColor.systemGreen.withAlphaComponent(0.25)
     static let removedText = NSColor.systemRed.withAlphaComponent(0.25)
 
-    /// コードの色分け。システムカラーは、ライトの淡い緑と赤の上では薄いので、Claude のアプリの標準テーマに合わせる
+    /// コードの色分け。システムカラーは、ライトの淡い緑と赤の上では薄いので、GitHub の配色に合わせる
     static func syntax(_ kind: Syntax.Kind) -> NSColor { syntaxColors[kind] ?? .labelColor }
 
     private static let syntaxColors: [Syntax.Kind: NSColor] = [
-        .comment: adaptive(light: 0x6e7687, dark: 0x818898),
-        .keyword: adaptive(light: 0x8100c2, dark: 0xcc7bf4),
-        .string: adaptive(light: 0x008000, dark: 0x9be963),
-        .constant: adaptive(light: 0x007f80, dark: 0x5eeded),
-        .function: adaptive(light: 0x0051c2, dark: 0x70b8ff),
-        .key: adaptive(light: 0x0051c2, dark: 0x70b8ff),
-        .type: adaptive(light: 0xb24a00, dark: 0xfbad60),
+        .comment: adaptive(light: 0x59636e, dark: 0x8b949e),
+        .keyword: adaptive(light: 0xcf222e, dark: 0xff7b72),
+        .string: adaptive(light: 0x0a3069, dark: 0xa5d6ff),
+        .constant: adaptive(light: 0x0550ae, dark: 0x79c0ff),
+        .function: adaptive(light: 0x6639ba, dark: 0xd2a8ff),
+        .key: adaptive(light: 0x0550ae, dark: 0x79c0ff),
+        .type: adaptive(light: 0x953800, dark: 0xffa657),
     ]
 
     private static func adaptive(light: Int, dark: Int) -> NSColor {
